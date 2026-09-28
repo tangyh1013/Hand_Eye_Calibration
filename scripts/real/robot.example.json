@@ -1,0 +1,119 @@
+{
+  "_purpose": "Calibration example based on durability/real_arm/sw1_arm_pose_switch_config.json. Torque limits copied from SDK example/cfg/quick_start_config.json; verify against actual hardware and removed-hand payload before use.",
+  "controllers": {
+    "left_arm": {
+      "type": "advanced_arm",
+      "dynamics_parameters": "",
+      "friction_enabled": false,
+      "network_interface": "",
+      "urdf_path": "src/stark_sdk_py/descriptor/scout_w1/scout_w1_hand2_split_0601/arm_urdf_L/arm_l.urdf",
+      "package_dirs": "src/stark_sdk_py/descriptor/scout_w1/scout_w1_hand2_split_0601/arm_urdf_L",
+      "arm_dofs": 7,
+      "initial_positions": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "kp_default": [
+        400.0,
+        400.0,
+        400.0,
+        400.0,
+        200.0,
+        200.0,
+        200.0
+      ],
+      "kd_default": [
+        5.0,
+        5.0,
+        5.0,
+        5.0,
+        5.0,
+        5.0,
+        5.0
+      ],
+      "read_fps": 500,
+      "write_fps": 500,
+      "debug": false,
+      "torque_max_limit": [
+        67.0,
+        67.0,
+        67.0,
+        24.0,
+        19.0,
+        19.0,
+        19.0
+      ],
+      "torque_rated_limit": [
+        48.0,
+        48.0,
+        48.0,
+        9.5,
+        7.7,
+        7.7,
+        7.7
+      ]
+    },
+    "right_arm": {
+      "type": "advanced_arm",
+      "dynamics_parameters": "",
+      "friction_enabled": false,
+      "network_interface": "",
+      "urdf_path": "src/stark_sdk_py/descriptor/scout_w1/scout_w1_hand2_split_0601/arm_urdf_R/arm_r.urdf",
+      "package_dirs": "src/stark_sdk_py/descriptor/scout_w1/scout_w1_hand2_split_0601/arm_urdf_R",
+      "arm_dofs": 7,
+      "initial_positions": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "kp_default": [
+        400.0,
+        400.0,
+        400.0,
+        400.0,
+        200.0,
+        200.0,
+        200.0
+      ],
+      "kd_default": [
+        5.0,
+        5.0,
+        5.0,
+        5.0,
+        5.0,
+        5.0,
+        5.0
+      ],
+      "read_fps": 500,
+      "write_fps": 500,
+      "debug": false,
+      "torque_max_limit": [
+        67.0,
+        67.0,
+        67.0,
+        24.0,
+        19.0,
+        19.0,
+        19.0
+      ],
+      "torque_rated_limit": [
+        48.0,
+        48.0,
+        48.0,
+        9.5,
+        7.7,
+        7.7,
+        7.7
+      ]
+    }
+  }
+}

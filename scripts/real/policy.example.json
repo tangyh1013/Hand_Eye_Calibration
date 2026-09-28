@@ -1,0 +1,18 @@
+{
+  "max_velocity_rad_s": 0.15,
+  "max_acceleration_rad_s2": 0.3,
+  "minimum_segment_s": 5.0,
+  "command_period_s": 0.02,
+  "max_loop_delay_s": 0.1,
+  "state_timeout_s": 3.0,
+  "stale_s": 0.2,
+  "tracking_rad": 0.15,
+  "start_tolerance_rad": 0.03,
+  "settle_position_rad": 0.015,
+  "settle_velocity_rad_s": 0.02,
+  "settle_hold_s": 1.0,
+  "settle_timeout_s": 8.0,
+  "dds_timeout_s": 10.0,
+  "handoff_timeout_s": 8.0,
+  "drive_stable_s": 2.0
+}

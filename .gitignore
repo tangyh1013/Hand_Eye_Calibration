@@ -1,0 +1,8 @@
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.py[cod]
+artifacts/urdf_preview/*.png
+artifacts/calibration_motion/
+artifacts/real_candidate.json
+artifacts/real_motion/
