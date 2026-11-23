@@ -148,6 +148,7 @@ class Plan:
     urdf_path: Path
     speed: float
     fingerprints: dict
+    board: dict
 
     def export(self):
         return {
@@ -164,6 +165,7 @@ class Plan:
             "source_urdf_sha256": self.fingerprints["urdf"],
             "joint_names": ARM_NAMES,
             "required_waist_pose2_rad": self.waist.tolist(),
+            "required_fixed_board": self.board,
             "speed": self.speed,
             "control_hz": 200,
             "interpolation": "quintic_smoothstep",
@@ -390,4 +392,5 @@ def prepare_plan(source_path, config_path, sdk_root, *, side="both", speed=0.5):
         urdf,
         speed,
         fingerprints,
+        source["board"],
     )

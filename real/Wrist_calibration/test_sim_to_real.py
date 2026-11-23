@@ -51,6 +51,7 @@ class PlanTests(unittest.TestCase):
             self.assertAlmostEqual(segment.move_s, source["move_s"] * 2)
             self.assertEqual(segment.hold_s, source["hold_s"])
         self.assertFalse(plan.export()["hardware_validated"])
+        self.assertEqual(plan.export()["required_fixed_board"], self.source["board"])
 
     def test_right_only_starts_and_finishes_with_both_arms_zero(self):
         plan = self.load(side="right")

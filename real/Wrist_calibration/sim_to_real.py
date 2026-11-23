@@ -135,7 +135,10 @@ def dry_run(plan, writer):
         ):
             elapsed = started + local
             q, dq, _ = segment.sample(local)
-            now = 1000000.0 + elapsed
+            # Quantise both sides of the synthetic clock identically; otherwise
+            # float/ns round trips can make a virtual publication look future-dated.
+            now_ns = int((1000000.0 + elapsed) * 1e9)
+            now = now_ns / 1e9
             tick += 1
             states = {}
             for group, names in GROUP_NAMES.items():
@@ -150,7 +153,7 @@ def dry_run(plan, writer):
                     motor_status=np.full(len(names), 0x27, dtype=np.uint32),
                     tick=tick,
                     sample_tick=tick,
-                    published_monotonic_ns=int(now * 1e9),
+                    published_monotonic_ns=now_ns,
                 )
             guard.check(states, now, q, plan.waist)
             desired, _, _, event = runner.step(
@@ -398,6 +401,9 @@ def main(argv=None):
         f"[{label}] arm={args.arm}, captures={exported['capture_count']}, nominal={exported['nominal_duration_s']:.1f}s + startup/settling"
     )
     print(f"[output] {log_dir}")
+    print(
+        f"[board] required center in base_link, m: {exported['required_fixed_board']['center_base_m']}"
+    )
     try:
         report.update(
             execute(plan, args, log_dir, writer)
