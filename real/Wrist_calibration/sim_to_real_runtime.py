@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from sim_to_real_plan import GROUP_NAMES, vector
+from sim_to_real_plan import ARM_GROUP_NAMES, GROUP_NAMES, vector
 
 START_TOLERANCE = 0.03
 TRACKING_TOLERANCE = 0.10
@@ -42,7 +42,7 @@ class FeedbackGuard:
         if np.max(np.abs(observed_velocity)) > SETTLED_VELOCITY:
             raise RuntimeError("Robot must be stationary before starting calibration")
 
-    def check(self, states, now, desired_q, waist_hold):
+    def check(self, states, now, desired_q, waist_reference):
         for group, names in GROUP_NAMES.items():
             state = states[group]
             for field in ("position", "velocity", "torque"):
@@ -59,6 +59,10 @@ class FeedbackGuard:
                 self.last_ticks[group], self.last_progress[group] = tick, now
             if now - self.last_progress[group] > STALE_S:
                 raise RuntimeError(f"{group}: feedback counter stopped advancing")
+            if group not in ARM_GROUP_NAMES:
+                # A mechanically locked waist need not be OPERATION ENABLED.
+                # It has no command/torque controller in this application.
+                continue
             status = np.asarray(state.motor_status)
             if (
                 status.shape != (len(names),)
@@ -83,7 +87,7 @@ class FeedbackGuard:
             raise RuntimeError("Observed arm position exceeds model limits")
         if np.max(np.abs(observed_q - desired_q)) > TRACKING_TOLERANCE:
             raise RuntimeError("Arm tracking error exceeds 0.10 rad")
-        if np.max(np.abs(states["waist"].position - waist_hold)) > START_TOLERANCE:
+        if np.max(np.abs(states["waist"].position - waist_reference)) > START_TOLERANCE:
             raise RuntimeError("Waist drift exceeds 0.03 rad")
 
 

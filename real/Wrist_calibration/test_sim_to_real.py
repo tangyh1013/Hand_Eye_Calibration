@@ -16,7 +16,13 @@ from unittest.mock import patch
 import numpy as np
 
 import sim_to_real
-from sim_to_real_plan import GROUP_NAMES, GripperKinematics, Segment, prepare_plan
+from sim_to_real_plan import (
+    ARM_GROUP_NAMES,
+    GROUP_NAMES,
+    GripperKinematics,
+    Segment,
+    prepare_plan,
+)
 from sim_to_real_runtime import FeedbackGuard, SettledReplay
 
 HERE = Path(__file__).resolve().parent
@@ -40,6 +46,9 @@ class PlanTests(unittest.TestCase):
             if config is not None:
                 config_path = Path(temp) / "robot.json"
                 config_path.write_text(json.dumps(config))
+                (Path(temp) / "arms_only_busi.yaml").write_bytes(
+                    (HERE / "arms_only_busi.yaml").read_bytes()
+                )
             return prepare_plan(path, config_path, SDK, **options)
 
     def test_actual_plan_maps_all_joints_and_keeps_every_capture(self):
@@ -92,6 +101,15 @@ class PlanTests(unittest.TestCase):
         config["controllers"]["left_arm"]["torque_max_limit"][0] = 6779999977.0
         with self.assertRaises(ValueError):
             self.load(config=config)
+
+    def test_waist_controller_is_rejected_and_export_is_arms_only(self):
+        config = json.loads(CONFIG.read_text())
+        config["controllers"]["waist"] = {"type": "advanced_waist"}
+        with self.assertRaisesRegex(ValueError, "Only left_arm"):
+            self.load(config=config)
+        exported = self.load().export()
+        self.assertEqual(exported["controlled_groups"], ["left_arm", "right_arm"])
+        self.assertEqual(exported["read_only_groups"], ["waist"])
 
     def test_superseded_unconstrained_plan_is_rejected(self):
         source = copy.deepcopy(self.source)
@@ -151,6 +169,16 @@ class FeedbackFixtures:
 
 
 class RuntimeTests(FeedbackFixtures, unittest.TestCase):
+    def test_locked_waist_may_be_disabled_but_must_not_drift(self):
+        states = self.states()
+        states["waist"].motor_status[:] = 0x40
+        guard = FeedbackGuard(self.plan)
+        guard.check(states, 10, np.zeros(14), self.plan.waist)
+        guard.check_start(states)
+        states["waist"].position[0] += 0.04
+        with self.assertRaisesRegex(RuntimeError, "Waist drift"):
+            guard.check(states, 10, np.zeros(14), self.plan.waist)
+
     def test_start_and_runtime_guards(self):
         guard = FeedbackGuard(self.plan)
         states = self.states()
@@ -302,22 +330,56 @@ class HardwareLifecycleTests(FeedbackFixtures, unittest.TestCase):
                 return state
 
             def set_positions(self, q, *, velocities, accelerations):
+                test.assertIn(self.group, ARM_GROUP_NAMES)
                 test.assertEqual(len(q), len(GROUP_NAMES[self.group]))
                 test.assertTrue(np.isfinite(accelerations).all())
                 states[self.group].position = np.array(q)
                 states[self.group].velocity = np.array(velocities)
                 history.append("send_" + self.group)
 
+            def set_gravity_source(self, read):
+                np.testing.assert_allclose(read(), [0, 0, -9.81])
+                history.append("gravity_" + self.group)
+
+        class Observer:
+            def __init__(self, interface, urdf):
+                history.append("observe_waist")
+
+            def wait_ready(self, **kwargs):
+                pass
+
+            def get_state(self):
+                if failure == "observer_fault" and "resume" in history:
+                    raise RuntimeError("Read-only observer failed")
+                state = states["waist"]
+                state.tick += 1
+                state.published_monotonic_ns = time.monotonic_ns()
+                return state
+
+            def gravity(self):
+                return np.array([0, 0, -9.81])
+
+            def close(self):
+                history.append("observer_close")
+
         class Robot:
             def __init__(self):
-                self.controllers = {g: Controller(g) for g in GROUP_NAMES}
-                self.controllers["upper_body"] = object()
+                self.controllers = {g: Controller(g) for g in ARM_GROUP_NAMES}
                 self.stopped = False
 
             @classmethod
             def load_from_config(cls, **kwargs):
                 history.append("load")
-                return cls()
+                config = json.loads(Path(kwargs["file_path"]).read_text())
+                test.assertEqual(set(config["controllers"]), set(ARM_GROUP_NAMES))
+                robot = cls()
+                robot.start()
+                return robot
+
+            def start(self):
+                test.assertIn("gravity_left_arm", history)
+                test.assertIn("gravity_right_arm", history)
+                history.append("start")
 
             def stop(self):
                 history.append("hold")
@@ -330,7 +392,7 @@ class HardwareLifecycleTests(FeedbackFixtures, unittest.TestCase):
 
             def add_control_loop(self, callback, *controllers, **kwargs):
                 self.callback, self.owned = callback, controllers
-                test.assertEqual(len(controllers), 3)
+                test.assertEqual(len(controllers), 2)
 
             def stop_control_loops(self):
                 self.stopped = True
@@ -368,33 +430,15 @@ class HardwareLifecycleTests(FeedbackFixtures, unittest.TestCase):
             def restore(self, **kwargs):
                 history.append("gc_restore")
 
-        class Client:
-            api_control_may_be_claimed = False
-
-            def __init__(self, interface):
-                history.append("client")
-
-            def close(self):
-                history.append("client_close")
-
-        def acquire(client, **kwargs):
-            history.append("acquire")
-            client.api_control_may_be_claimed = True
-            if failure == "handoff":
-                raise RuntimeError("Simulated handoff timeout")
-
         fake_modules = {
             "_hardware": SimpleNamespace(
                 ArmDriveStartupGate=Gate,
-                LocalControllerControlClient=Client,
-                acquire_pc_control=acquire,
-                return_to_local_hold=lambda *a, **k: history.append("local_hold"),
                 verify_post_handoff_arm_drives=lambda *a, **k: history.append(
                     "drive_check"
                 ),
             ),
             "_pose_replay": SimpleNamespace(
-                POSE_GROUPS=(),
+                ARM_GROUPS=tuple(ARM_GROUP_NAMES),
                 wait_for_fresh_state=lambda *a, **k: history.append("fresh"),
             ),
             "_continuous_replay": SimpleNamespace(
@@ -407,6 +451,7 @@ class HardwareLifecycleTests(FeedbackFixtures, unittest.TestCase):
             "stark_telemetry": SimpleNamespace(defer_console=nullcontext),
             "stark_sdk_py": SimpleNamespace(STARK_SDK_PY_ROOT_DIR=str(SDK)),
             "stark_sdk_py.robot": SimpleNamespace(Robot=Robot),
+            "waist_observer": SimpleNamespace(WaistObserver=Observer),
         }
         segment = Segment(
             np.zeros(14),
@@ -427,7 +472,7 @@ class HardwareLifecycleTests(FeedbackFixtures, unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp)
-            (output / "robot_config.json").write_bytes(CONFIG.read_bytes())
+            sim_to_real.write_run_inputs(plan, output)
             with patch.dict(sys.modules, fake_modules):
                 try:
                     result = sim_to_real.execute(plan, args, output, writer)
@@ -442,32 +487,29 @@ class HardwareLifecycleTests(FeedbackFixtures, unittest.TestCase):
         self.assertEqual(len(records), 1)
         self.assertLess(history.index("hold"), history.index("resume"))
         self.assertLess(history.index("close"), history.index("telemetry_close"))
+        self.assertIn("send_left_arm", history)
+        self.assertIn("send_right_arm", history)
+        self.assertNotIn("send_waist", history)
+        self.assertLess(history.index("close"), history.index("observer_close"))
 
     def test_fault_interrupt_and_wrong_start_close_without_capture(self):
-        for failure in ("drive_fault", "interrupt", "start_pose"):
+        for failure in ("drive_fault", "interrupt", "start_pose", "observer_fault"):
             with self.subTest(failure=failure):
                 result, history, records = self.run_fake(failure)
                 self.assertIsInstance(result, BaseException)
-                self.assertIn("close", history)
-                self.assertIn("telemetry_close", history)
+                self.assertIn("observer_close", history)
                 self.assertEqual(records, [])
                 if failure == "start_pose":
+                    self.assertNotIn("load", history)
                     self.assertNotIn("resume", history)
                     self.assertFalse(any(h.startswith("send_") for h in history))
+                else:
+                    self.assertIn("close", history)
+                    self.assertIn("telemetry_close", history)
 
-    def test_handoff_returns_control_only_after_robot_close(self):
-        result, history, records = self.run_fake(control_mode="handoff")
-        self.assertIsInstance(result, dict, result)
-        self.assertLess(history.index("acquire"), history.index("load"))
-        self.assertLess(history.index("close"), history.index("local_hold"))
-        self.assertLess(history.index("local_hold"), history.index("client_close"))
-
-    def test_partial_handoff_is_cleaned_up_without_creating_robot(self):
-        result, history, records = self.run_fake("handoff", control_mode="handoff")
-        self.assertIsInstance(result, RuntimeError)
-        self.assertNotIn("load", history)
-        self.assertIn("local_hold", history)
-        self.assertIn("client_close", history)
+    def test_automatic_whole_body_handoff_is_not_available(self):
+        with self.assertRaises(SystemExit):
+            sim_to_real.main(["eth0", "--execute", "--control-mode", "handoff"])
 
 
 if __name__ == "__main__":

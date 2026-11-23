@@ -70,4 +70,4 @@ MUJOCO_GL=egl /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
 
 `search_board_layout.py` 比较 9 组较远板位，以左右各自累计投影覆盖估计评分，结果保存在 `artifacts/cumulative_board_layout_search.json`。粗搜索只用于筛选；当前 [1.25, 0, 0.95] 板位随后以每臂 524,288 个样本、实际图片和分割掩码验证。旧近板方案保存在 `artifacts/calibration_motion_near_20261123/`，早期 1.80 m 方案在 `calibration_motion_far_20261123/`；均不是当前回放和真机适配器的输入。
 
-真机代码位于同级 `real/Wrist_calibration/`，默认只做离线转换和虚拟反馈验证。
+真机代码位于同级 `real/Wrist_calibration/`，默认只做离线转换和虚拟反馈验证。真机适配器仅注册、下发双臂 14 个关节，腰部须已处于 pose2 并机械自锁；腰部位姿和机身 IMU 只读，用于漂移检查、重力补偿及手眼变换计算。其专用 bridge 不配置腰部槽位，SDK 固定整机帧中的腰部字段为零，但整机固件 Hold 启停保护仍保留。最新离线导出位于 `real/Wrist_calibration/artifacts/arms_only_cumulative_85/`。

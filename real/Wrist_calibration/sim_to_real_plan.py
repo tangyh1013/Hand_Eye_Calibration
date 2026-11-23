@@ -8,6 +8,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 import numpy as np
+import yaml
 
 # Share the renderer-independent geometry contract with the simulation planner.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "sim/Wrist_calibration"))
@@ -22,11 +23,11 @@ from camera_geometry import (  # noqa: E402
 
 ARM_NAMES = tuple(f"arm_j{i}_{side}" for side in ("l", "r") for i in range(1, 8))
 WAIST_NAMES = ("waist_joint1", "waist_joint2", "waist_joint3", "body_face_joint")
-GROUP_NAMES = {
+ARM_GROUP_NAMES = {
     "left_arm": ARM_NAMES[:7],
     "right_arm": ARM_NAMES[7:],
-    "waist": WAIST_NAMES,
 }
+GROUP_NAMES = {**ARM_GROUP_NAMES, "waist": WAIST_NAMES}  # Feedback and FK only.
 MAX_VELOCITY = 0.35
 MAX_ACCELERATION = 0.6
 
@@ -149,11 +150,13 @@ class Plan:
     speed: float
     fingerprints: dict
     board: dict
+    bridge_path: Path
 
     def export(self):
         return {
             "format": "sw1_wrist_sim_to_real_v1",
             "geometry_revision": GEOMETRY_REVISION,
+            "execution_revision": "arms_only_self_locked_waist_v1",
             "view_constraints": VIEW_CONSTRAINTS,
             "hardware_validated": False,
             "source_simulation_only": True,
@@ -166,6 +169,11 @@ class Plan:
             "joint_names": ARM_NAMES,
             "required_waist_pose2_rad": self.waist.tolist(),
             "required_fixed_board": self.board,
+            "controlled_groups": list(ARM_GROUP_NAMES),
+            "read_only_groups": ["waist"],
+            "waist_support": "mechanical self-lock at pose2; no commanded waist slot",
+            "bridge_config_sha256": self.fingerprints["bridge"],
+            "firmware_hold_scope": "SDK global Hold retained for startup/stop/exit",
             "speed": self.speed,
             "control_hz": 200,
             "interpolation": "quintic_smoothstep",
@@ -223,19 +231,41 @@ def prepare_plan(source_path, config_path, sdk_root, *, side="both", speed=0.5):
         raise ValueError("The fixed waist must match the planned pose2")
 
     config = json.loads(config_path.read_text())["controllers"]
-    if set(config) != {*GROUP_NAMES, "upper_body"} or config["upper_body"] != {
-        "type": "upper_body"
-    }:
+    if set(config) != set(ARM_GROUP_NAMES):
+        raise ValueError("Only left_arm and right_arm controllers are permitted")
+    bridge_paths = {
+        (config_path.parent / c["dds_bridge_busi"]).resolve() for c in config.values()
+    }
+    if len(bridge_paths) != 1:
+        raise ValueError("Both arms must use one arms-only bridge configuration")
+    bridge_path = bridge_paths.pop()
+    bridge = yaml.safe_load(bridge_path.read_text())
+    pc = bridge["pc_bridge"]
+    expected_slots = [("left_arm", 2, 12, 7), ("right_arm", 3, 19, 7)]
+    slots = [
+        (s["name"], s["shm_slot_index"], s["global_start_idx"], s["dof"])
+        for s in pc["slots"]
+    ]
+    if sorted(slots) != expected_slots:
         raise ValueError(
-            "Require arms + waist with the SDK upper_body gravity/load binding"
+            "Bridge must contain only arm motor ranges 12..18 and 19..25; no waist hold slot"
+        )
+    if not all(
+        pc.get(k) is True
+        for k in (
+            "enable_control_state_api",
+            "hold_on_exit",
+            "stop_on_parent_exit",
+            "publish_only_after_first_state",
+        )
+    ):
+        raise ValueError(
+            "SDK Hold/feedback/parent-exit protections must remain enabled"
         )
     torque_limits = {}
-    for group, group_names in GROUP_NAMES.items():
+    for group, group_names in ARM_GROUP_NAMES.items():
         entry = config[group]
-        if (
-            entry["type"] != ("advanced_waist" if group == "waist" else "advanced_arm")
-            or entry["control_fps"] != 200
-        ):
+        if entry["type"] != "advanced_arm" or entry["control_fps"] != 200:
             raise ValueError(f"{group}: expected a 200 Hz advanced controller")
         split_joints = joints(sdk_root / entry["urdf_path"])
         active_names = {
@@ -259,12 +289,8 @@ def prepare_plan(source_path, config_path, sdk_root, *, side="both", speed=0.5):
         rated = vector(
             entry["torque_rated_limit"], len(group_names), f"{group}.rated torque"
         )
-        sdk_peak = np.array(
-            [194, 194, 102, 102] if group == "waist" else [67, 67, 67, 24, 19, 19, 19]
-        )
-        sdk_rated = np.array(
-            [83, 83, 49, 49] if group == "waist" else [48, 48, 48, 9.5, 7.7, 7.7, 7.7]
-        )
+        sdk_peak = np.array([67, 67, 67, 24, 19, 19, 19])
+        sdk_rated = np.array([48, 48, 48, 9.5, 7.7, 7.7, 7.7])
         if (
             np.any(peak <= 0)
             or np.any(peak > np.minimum(effort, sdk_peak))
@@ -279,7 +305,7 @@ def prepare_plan(source_path, config_path, sdk_root, *, side="both", speed=0.5):
         initial = vector(
             entry["initial_positions"], len(group_names), f"{group}.initial_positions"
         )
-        if not np.array_equal(initial, waist if group == "waist" else np.zeros(7)):
+        if not np.array_equal(initial, np.zeros(7)):
             raise ValueError(
                 f"{group}: configuration entry pose differs from the simulation"
             )
@@ -380,6 +406,7 @@ def prepare_plan(source_path, config_path, sdk_root, *, side="both", speed=0.5):
         "source": digest(source_path),
         "config": digest(config_path),
         "urdf": digest(urdf),
+        "bridge": digest(bridge_path),
     }
     return Plan(
         tuple(segments),
@@ -393,4 +420,5 @@ def prepare_plan(source_path, config_path, sdk_root, *, side="both", speed=0.5):
         speed,
         fingerprints,
         source["board"],
+        bridge_path,
     )

@@ -19,6 +19,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from sim_to_real_plan import (
+    ARM_GROUP_NAMES,
     GROUP_NAMES,
     GripperKinematics,
     Segment,
@@ -34,6 +35,21 @@ SIM_PLAN = (
     HERE.parents[1]
     / "sim/Wrist_calibration/artifacts/calibration_motion/trajectory.json"
 )
+
+
+def runtime_config(plan, log_dir):
+    config = json.loads(plan.config_path.read_text())
+    for controller in config["controllers"].values():
+        controller["dds_bridge_busi"] = str((log_dir / "arms_only_busi.yaml").resolve())
+    return config
+
+
+def write_run_inputs(plan, log_dir):
+    (log_dir / "source_robot_config.json").write_bytes(plan.config_path.read_bytes())
+    (log_dir / "arms_only_busi.yaml").write_bytes(plan.bridge_path.read_bytes())
+    (log_dir / "robot_config.json").write_text(
+        json.dumps(runtime_config(plan, log_dir), indent=2) + "\n"
+    )
 
 
 def capture_record(event, states, desired, *, synthetic=False):
@@ -181,15 +197,20 @@ def execute(plan, args, log_dir, writer):
     import stark_telemetry as tlm
     from stark_sdk_py import STARK_SDK_PY_ROOT_DIR
     from stark_sdk_py.robot import Robot
+    from waist_observer import WaistObserver
 
     if Path(STARK_SDK_PY_ROOT_DIR).resolve() != args.sdk_root.resolve():
         raise ValueError("The imported SDK does not match the validated --sdk-root")
-    runtime_config = log_dir / "robot_config.json"
-    if digest(runtime_config) != plan.fingerprints["config"]:
+    config_path = log_dir / "robot_config.json"
+    if (
+        digest(plan.config_path) != plan.fingerprints["config"]
+        or json.loads(config_path.read_text()) != runtime_config(plan, log_dir)
+        or digest(log_dir / "arms_only_busi.yaml") != plan.fingerprints["bridge"]
+    ):
         raise ValueError("The runtime configuration changed after offline validation")
 
     robot = None
-    client = None
+    waist_observer = None
     telemetry_started = False
     control_closed = False
     running = False
@@ -214,34 +235,50 @@ def execute(plan, args, log_dir, writer):
             gate.wait_until_arms_ready(timeout_s=5)
         finally:
             gate.close()
+        waist_observer = WaistObserver(args.network_interface, plan.urdf_path)
+        waist_observer.wait_ready(timeout_s=5)
+        # Check the fixed pose before constructing any command-producing object.
+        observed_waist = waist_observer.get_state()
+        if (
+            np.max(np.abs(observed_waist.position - plan.waist)) > 0.03
+            or np.max(np.abs(observed_waist.velocity)) > 0.03
+        ):
+            raise RuntimeError(
+                "Mechanically locked waist must already be stationary at pose2"
+            )
+
+        class ArmOnlyRobot(Robot):
+            def start(self):
+                if set(self.controllers) != set(ARM_GROUP_NAMES):
+                    raise RuntimeError("Only arm controller registration is permitted")
+                for controller in self.controllers.values():
+                    controller.set_gravity_source(waist_observer.gravity)
+                super().start()
+
         telemetry_started = True
         start_telemetry(log_dir, enabled=True, topics=("rt/lowcmd", "rt/lowstate"))
-        if args.control_mode == "handoff":
-            client = hardware.LocalControllerControlClient(args.network_interface)
-            hardware.acquire_pc_control(client, timeout_s=8)
-        else:
-            print(
-                "[control] direct mode requires local_controller and other LowCmd publishers to be stopped"
-            )
-        robot = Robot.load_from_config(
-            file_path=str(runtime_config),
+        print(
+            "[control] arms only; waist mechanically locked/read-only; SDK global Hold retained"
+        )
+        robot = ArmOnlyRobot.load_from_config(
+            file_path=str(config_path),
             network_interface=args.network_interface,
             load_visualizers=False,
         )
-        if set(robot.controllers) != {*GROUP_NAMES, "upper_body"}:
+        if set(robot.controllers) != set(ARM_GROUP_NAMES):
             raise RuntimeError("Unexpected registered controller set")
-        replay.wait_for_fresh_state(robot, timeout_s=5, groups=replay.POSE_GROUPS)
+        replay.wait_for_fresh_state(robot, timeout_s=5, groups=replay.ARM_GROUPS)
         robot.stop()
-        controllers = {name: robot.controllers[name] for name in GROUP_NAMES}
+        controllers = {name: robot.controllers[name] for name in ARM_GROUP_NAMES}
         states = {name: ctrl.get_state() for name, ctrl in controllers.items()}
+        states["waist"] = waist_observer.get_state()
         guard = FeedbackGuard(plan)
         guard.check(states, time.monotonic(), np.zeros(14), plan.waist)
         guard.check_start(states)
-        waist_hold = states["waist"].position.copy()
+        waist_reference = states["waist"].position.copy()
         runner = SettledReplay(startup_segments(plan, arm_feedback(states)))
-        zeros = np.zeros(4)
 
-        def callback(loop, left, right, waist):
+        def callback(loop, left, right):
             if stop_requested.is_set():
                 robot.stop_control_loops()
                 return
@@ -250,12 +287,12 @@ def execute(plan, args, log_dir, writer):
             states = {
                 "left_arm": left.get_state(),
                 "right_arm": right.get_state(),
-                "waist": waist.get_state(),
+                "waist": waist_observer.get_state(),
             }
             desired, dq, ddq, event = runner.step(
                 loop.elapsed_s, arm_feedback(states), velocities(states)
             )
-            guard.check(states, time.monotonic(), desired, waist_hold)
+            guard.check(states, time.monotonic(), desired, waist_reference)
             if not runner.done:
                 left.set_positions(
                     desired[:7], velocities=dq[:7], accelerations=ddq[:7]
@@ -263,7 +300,6 @@ def execute(plan, args, log_dir, writer):
                 right.set_positions(
                     desired[7:], velocities=dq[7:], accelerations=ddq[7:]
                 )
-                waist.set_positions(waist_hold, velocities=zeros, accelerations=zeros)
             if event:
                 writer.submit(capture_record(event, states, desired))
             if runner.done:
@@ -278,10 +314,11 @@ def execute(plan, args, log_dir, writer):
         gc_pause.start()
         robot.resume()
         hardware.verify_post_handoff_arm_drives(args.network_interface, timeout_s=5)
-        # The handoff can take seconds. Refresh the entry check before the first command.
+        # Drive checks can take seconds. Refresh the entry before trajectory commands.
         states = {name: ctrl.get_state() for name, ctrl in controllers.items()}
+        states["waist"] = waist_observer.get_state()
         guard = FeedbackGuard(plan)
-        guard.check(states, time.monotonic(), np.zeros(14), waist_hold)
+        guard.check(states, time.monotonic(), np.zeros(14), waist_reference)
         guard.check_start(states)
         runner = SettledReplay(startup_segments(plan, arm_feedback(states)))
         running = True
@@ -319,14 +356,9 @@ def execute(plan, args, log_dir, writer):
                 gc_pause.restore(control_closed=True)
             except BaseException as exc:
                 cleanup_errors.append(exc)
-        if client is not None:
+        if control_closed and waist_observer is not None:
             try:
-                if control_closed and client.api_control_may_be_claimed:
-                    hardware.return_to_local_hold(client, timeout_s=8)
-            except BaseException as exc:
-                cleanup_errors.append(exc)
-            try:
-                client.close()
+                waist_observer.close()
             except BaseException as exc:
                 cleanup_errors.append(exc)
         if control_closed and telemetry_started:
@@ -369,7 +401,10 @@ def main(argv=None):
         help="movement time scale in (0,1]; dwell durations stay unchanged",
     )
     parser.add_argument(
-        "--control-mode", choices=("direct", "handoff"), default="direct"
+        "--control-mode",
+        choices=("direct",),
+        default="direct",
+        help="No automatic whole-body control handoff; PC mode must already be ready",
     )
     parser.add_argument(
         "--output",
@@ -390,7 +425,7 @@ def main(argv=None):
     log_dir.mkdir(parents=True, exist_ok=False)
     exported = plan.export()
     (log_dir / "trajectory.json").write_text(json.dumps(exported, indent=2) + "\n")
-    (log_dir / "robot_config.json").write_bytes(plan.config_path.read_bytes())
+    write_run_inputs(plan, log_dir)
     writer = CaptureWriter(log_dir, plan, quiet=not args.execute)
     report = {
         "mode": label,
