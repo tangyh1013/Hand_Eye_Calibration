@@ -5,7 +5,7 @@
 本目录集中保存腕部相机标定仿真的脚本、配置、图片和报告。文中的相对路径均以本目录为起点。
 
 ```text
-sim/腕部相机标定/
+sim/Wrist_calibration/
 ├── README.md                      # 方案与启动说明
 ├── view_calibration_setup.py      # 整机与双腕实时预览
 ├── wrist_camera_preview.py        # 腕部相机渲染
@@ -40,7 +40,7 @@ sim/腕部相机标定/
 启动实时预览
 
 ```bash
-cd /home/tang/Project/Hand_Eye_Calibration/sim/腕部相机标定
+cd /home/tang/Project/Hand_Eye_Calibration/sim/Wrist_calibration
 env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python view_calibration_setup.py \
   --trajectory artifacts/calibration_motion/trajectory.json --speed 4 \
   --wrist-snapshots artifacts/calibration_motion/live_cameras
