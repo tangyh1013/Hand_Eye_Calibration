@@ -63,6 +63,52 @@ class CameraGeometryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Obsolete"):
             validate_manifest({"format": "sw1_wrist_calibration_preview_v1"})
 
+    def test_board_and_supports_move_together(self):
+        center = np.array([1.0, 0.04, 0.9])
+        _, model, data = build_scene(movable_arms=True, board_center=center)
+        np.testing.assert_allclose(data.body("calibration_board").xpos, center)
+        for side, offset in (("left", 0.3), ("right", -0.3)):
+            support = data.geom(f"board_support_{side}")
+            np.testing.assert_allclose(support.xpos, [1.07, 0.04 + offset, 0.41])
+            self.assertAlmostEqual(
+                float(model.geom(f"board_support_{side}").size[2]), 0.41
+            )
+        # Changing the board must not change the fixed pose2 robot or camera mounting.
+        d0 = mujoco.MjData(self.model)
+        mujoco.mj_forward(self.model, d0)
+        for side in ("left", "right"):
+            np.testing.assert_allclose(
+                camera_pose(data, side)[0], camera_pose(d0, side)[0]
+            )
+
+    def test_board_clearance_bound_contains_every_robot_mesh_vertex(self):
+        from plan_calibration_motion import SceneChecks
+
+        _, model, data = build_scene(movable_arms=True, board_center=[1.0, 0, 0.82])
+        checks = SceneChecks(model, data)
+        max_x = -np.inf
+        for g in checks.robot_geoms:
+            mesh = model.geom_dataid[g]
+            start = model.mesh_vertadr[mesh]
+            vertices = model.mesh_vert[start : start + model.mesh_vertnum[mesh]]
+            points = vertices @ data.geom_xmat[g].reshape(3, 3).T + data.geom_xpos[g]
+            max_x = max(max_x, points[:, 0].max())
+        actual_plane_separation = 1.0 - max_x - 0.0002
+        self.assertGreater(checks.board_clearance(), 0.02)
+        self.assertLessEqual(checks.board_clearance(), actual_plane_separation + 1e-7)
+
+    def test_fisheye_boundary_can_clip_while_all_four_vertices_fit(self):
+        from plan_calibration_motion import board_outline
+        from view_calibration_setup import BOARD_ROTATION
+        from wrist_camera_preview import project_points
+
+        pixels = project_points(
+            board_outline(np.zeros(3)), np.array([-0.14, 0, 0]), BOARD_ROTATION
+        )
+        vertices = pixels[::32]
+        self.assertTrue(np.all(vertices >= [0, 0]) and np.all(vertices <= [639, 479]))
+        self.assertFalse(np.all(pixels >= [0, 0]) and np.all(pixels <= [639, 479]))
+
 
 if __name__ == "__main__":
     unittest.main()

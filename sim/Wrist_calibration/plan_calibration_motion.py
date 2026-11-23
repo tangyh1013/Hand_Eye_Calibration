@@ -13,13 +13,11 @@ from pathlib import Path
 import cv2
 import mujoco
 import numpy as np
-from scipy.optimize import brentq
 from scipy.spatial.distance import cdist
 from scipy.spatial.transform import Rotation
 from scipy.stats import qmc
 
 from camera_geometry import (
-    FOV_HVD_DEG,
     GEOMETRY_REVISION,
     LENS_POSITION,
     OPTICAL_TO_HOUSING,
@@ -35,54 +33,54 @@ from view_calibration_setup import (
     URDF,
     build_scene,
 )
-from wrist_camera_preview import WristRenderer, camera_pose
+from wrist_camera_preview import WristRenderer, camera_pose, project_points as project
 
 ROOT = Path(__file__).resolve().parent
 MAX_STEP = 0.015
 FIT_COUNT, VALIDATION_COUNT = 48, 6
 V_MAX, A_MAX = 0.35, 0.6
 x, y = np.meshgrid((np.arange(11) - 5) * 0.06, (np.arange(8) - 3.5) * 0.06)
-CORNERS = BOARD_CENTER + np.c_[x.ravel(), y.ravel(), np.zeros(88)] @ BOARD_ROTATION.T
-OUTLINE = (
-    BOARD_CENTER
-    + np.array(
-        [[-0.4, -0.3, 0], [0.4, -0.3, 0], [0.4, 0.3, 0], [-0.4, 0.3, 0], [0, 0, 0]]
+
+
+def board_corners(center):
+    return center + np.c_[x.ravel(), y.ravel(), np.zeros(88)] @ BOARD_ROTATION.T
+
+
+def board_outline(center):
+    # Fisheye edges are curved: four projected vertices are insufficient to check
+    # that a close board fits. Sample the complete boundary, in cyclic order.
+    vertices = np.array(
+        [[-0.4, -0.3, 0], [0.4, -0.3, 0], [0.4, 0.3, 0], [-0.4, 0.3, 0]]
     )
-    @ BOARD_ROTATION.T
-)
-HF, VF, DF = np.deg2rad(FOV_HVD_DEG) / 2
-
-
-def radius(theta, k):
-    return theta * (1 + k * theta**2)
-
-
-K_RADIAL = brentq(
-    lambda k: radius(DF, k) ** 2 - radius(HF, k) ** 2 - radius(VF, k) ** 2, 0, 1
-)
-
-
-def project(points, position, rotation):
-    optical = (points - position) @ rotation
-    radial = np.linalg.norm(optical[:, :2], axis=1)
-    theta = np.arctan2(radial, optical[:, 2])
-    scale = np.divide(
-        radius(theta, K_RADIAL), radial, out=np.zeros_like(radial), where=radial > 1e-12
+    points = np.concatenate(
+        [
+            a + np.linspace(0, 1, 32, endpoint=False)[:, None] * (b - a)
+            for a, b in zip(vertices, np.roll(vertices, -1, axis=0))
+        ]
     )
-    return (
-        optical[:, :2]
-        * scale[:, None]
-        / [radius(HF, K_RADIAL), radius(VF, K_RADIAL)]
-        * 0.5
-        + 0.5
-    ) * [640, 480] - 0.5
+    return center + points @ BOARD_ROTATION.T
+
+
+CORNERS = board_corners(BOARD_CENTER)
+OUTLINE = board_outline(BOARD_CENTER)
 
 
 class SceneChecks:
     def __init__(self, model, data):
         self.model, self.data = model, data
+        self.center = data.body("calibration_board").xpos.copy()
+        self.corners, self.outline = (
+            board_corners(self.center),
+            board_outline(self.center),
+        )
+        self.robot_geoms = np.flatnonzero(model.geom_type == mujoco.mjtGeom.mjGEOM_MESH)
         self.baseline = {}
         for c in data.contact:
+            if any(
+                model.geom_bodyid[g] in (0, model.body("calibration_board").id)
+                for g in c.geom
+            ):
+                continue
             key = tuple(sorted(c.geom))
             self.baseline[key] = min(self.baseline.get(key, 0.0), float(c.dist))
         self.ray_groups = np.array([1, 1, 0, 0, 1, 1], dtype=np.uint8)
@@ -113,20 +111,41 @@ class SceneChecks:
         for side in ("left", "right"):
             position, rotation = camera_pose(self.data, side)
             try:
-                require_board_facing(position, rotation, BOARD_CENTER)
+                require_board_facing(position, rotation, self.center)
             except ValueError:
                 return False
-            outline = project(OUTLINE, position, rotation)
+            outline = project(self.outline, position, rotation)
             if np.any(outline < [8, 8]) or np.any(outline > [631, 471]):
                 return False
-            if not self.unobstructed(position, OUTLINE):
+            if not self.unobstructed(
+                position, np.vstack([self.outline[::16], self.center])
+            ):
                 return False
         for c in self.data.contact:
             key = tuple(sorted(c.geom))
             allowed = self.baseline[key] - 0.0005 if key in self.baseline else -1e-5
             if c.dist < allowed:
                 return False
+        if self.board_clearance() < 0.02 - 1e-10:
+            return False
         return True
+
+    def board_clearance(self):
+        """Conservative mesh-AABB separation from the board plane; hands included.
+
+        Every vertex lies inside its transformed local AABB. Its support along
+        the plane normal therefore bounds the true closest separation from below.
+        This also keeps the robot on the camera-facing side of the whole plane.
+        """
+        rotations = self.data.geom_xmat[self.robot_geoms].reshape(-1, 3, 3)
+        boxes = self.model.geom_aabb[self.robot_geoms]
+        centers = self.data.geom_xpos[self.robot_geoms] + np.einsum(
+            "nij,nj->ni", rotations, boxes[:, :3]
+        )
+        normal = BOARD_ROTATION[:, 2]
+        local_normal = np.einsum("nij,i->nj", rotations, normal)
+        support = np.sum(np.abs(local_normal) * boxes[:, 3:], axis=1)
+        return float(np.min((self.center - centers) @ normal - support) - 0.0002)
 
     def path(self, origin, target):
         n = max(2, int(np.ceil(np.abs(target - origin).max() / MAX_STEP)) + 1)
@@ -162,18 +181,18 @@ def candidates(model, data, checks, side, power):
         position = housing.xpos + rot @ LENS_POSITION[side]
         rotation = rot @ OPTICAL_TO_HOUSING
         if not (
-            0.9 < BOARD_CENTER[0] - position[0] < 1.55 and 0.55 < position[2] < 1.15
+            0.15 < checks.center[0] - position[0] < 1.55 and 0.55 < position[2] < 1.15
         ):
             continue
         try:
             metrics = require_board_facing(
-                position, rotation, BOARD_CENTER, margin_deg=3
+                position, rotation, checks.center, margin_deg=3
             )
         except ValueError:
             continue
-        if not checks.pose(q) or not checks.unobstructed(position, CORNERS):
+        if not checks.pose(q) or not checks.unobstructed(position, checks.corners):
             continue
-        corners = project(CORNERS, position, rotation)
+        corners = project(checks.corners, position, rotation)
         grid = corners.reshape(8, 11, 2)
         spacing = min(
             np.linalg.norm(np.diff(grid, axis=0), axis=2).min(),
@@ -188,6 +207,12 @@ def candidates(model, data, checks, side, power):
                 rotation=rotation.copy(),
                 corners=corners,
                 min_spacing=float(spacing),
+                projected_board_fraction=float(
+                    cv2.contourArea(
+                        project(checks.outline, position, rotation).astype(np.float32)
+                    )
+                )
+                / (640 * 480),
                 metrics=metrics,
             )
         )
@@ -198,13 +223,20 @@ def candidates(model, data, checks, side, power):
     return pool
 
 
-def select(pool, model, data, checks, renderer, side, output):
+def select(pool, model, data, checks, renderer, side, output, min_board_fraction=0.0):
+    pool = [p for p in pool if p["projected_board_fraction"] >= min_board_fraction]
     if len(pool) < FIT_COUNT + VALIDATION_COUNT:
         raise RuntimeError(f"{side}: insufficient board-facing candidates")
     home = np.zeros(14)
     rotations = np.array([p["rotation"] for p in pool])
     relative = Rotation.from_matrix(rotations[0].T @ rotations).as_rotvec()
     features = np.c_[np.array([p["position"] for p in pool]) * 4, relative * 1.5]
+    hulls = np.zeros((len(pool), 120, 160), dtype=np.uint8)
+    for i, point in enumerate(pool):
+        cv2.fillConvexPoly(
+            hulls[i], cv2.convexHull((point["corners"] / 4).round().astype(np.int32)), 1
+        )
+    seen = np.zeros((120, 160), dtype=np.uint8)
     used = set()
     selected_indices = []
     selected = []
@@ -213,8 +245,10 @@ def select(pool, model, data, checks, renderer, side, output):
     while len(selected) < FIT_COUNT + VALIDATION_COUNT:
         if selected_indices:
             score = cdist(features, features[selected_indices]).min(axis=1)
+            if len(selected) < FIT_COUNT:
+                score += 8 * np.mean(hulls & (1 - seen), axis=(1, 2))
         else:
-            score = -np.linalg.norm([p["q"] for p in pool], axis=1)
+            score = np.array([p["projected_board_fraction"] for p in pool])
         for i in used:
             score[i] = -np.inf
         if not np.isfinite(score).any():
@@ -242,13 +276,24 @@ def select(pool, model, data, checks, renderer, side, output):
         if error > 1.5 or len(set(distances.argmin(axis=1))) != 88:
             rejects["corners"] += 1
             continue
+        board_mask = renderer.render_board_mask(data, side)
+        board_fraction = float(board_mask.mean())
+        if board_fraction < min_board_fraction:
+            rejects["corners"] += 1
+            continue
         selected_indices.append(index)
+        if len(selected) < FIT_COUNT:
+            seen |= hulls[index]
         current = p["q"].copy()
         number = len(selected) + 1
         image_path = output / "captures" / side / f"{number:03}.png"
         image_path.parent.mkdir(parents=True, exist_ok=True)
         if not cv2.imwrite(str(image_path), cv2.cvtColor(frame, cv2.COLOR_RGB2BGR)):
             raise OSError(f"Could not write {image_path}")
+        mask_path = output / "masks" / side / f"{number:03}.png"
+        mask_path.parent.mkdir(parents=True, exist_ok=True)
+        if not cv2.imwrite(str(mask_path), board_mask * 255):
+            raise OSError(f"Could not write {mask_path}")
         gripper = data.body(f"arm_link7_{side[0]}")
         transform = np.eye(4)
         transform[:3, :3], transform[:3, 3] = gripper.xmat.reshape(3, 3), gripper.xpos
@@ -263,6 +308,10 @@ def select(pool, model, data, checks, renderer, side, output):
             "use": "fit" if number <= FIT_COUNT else "validation",
             "image_path": str(image_path.relative_to(ROOT)),
             "image_sha256": hashlib.sha256(image_path.read_bytes()).hexdigest(),
+            "board_mask_path": str(mask_path.relative_to(ROOT)),
+            "board_mask_sha256": hashlib.sha256(mask_path.read_bytes()).hexdigest(),
+            "board_pixel_fraction": board_fraction,
+            "robot_board_clearance_lower_bound_m": checks.board_clearance(),
             "position": p["position"].tolist(),
             "rotation": p["rotation"].tolist(),
             "min_spacing": p["min_spacing"],
@@ -302,6 +351,13 @@ def statistics(selected):
         "validation_count": VALIDATION_COUNT,
         "fit_corner_hull_union_fraction": float(union.mean()),
         "single_frame_inner_corner_hull_area_fraction_range": [min(areas), max(areas)],
+        "single_frame_board_pixel_fraction_range": [
+            min(c["board_pixel_fraction"] for c in captures),
+            max(c["board_pixel_fraction"] for c in captures),
+        ],
+        "robot_board_clearance_lower_bound_m": min(
+            c["robot_board_clearance_lower_bound_m"] for c in captures
+        ),
         "camera_to_board_center_m_range": [
             min(c["camera_to_board_center_m"] for c in captures),
             max(c["camera_to_board_center_m"] for c in captures),
@@ -328,13 +384,31 @@ def main():
     parser.add_argument(
         "--output", type=Path, default=ROOT / "artifacts/calibration_motion"
     )
-    parser.add_argument("--sample-power", type=int, default=16)
+    parser.add_argument("--sample-power", type=int, default=18)
+    parser.add_argument(
+        "--board-center", nargs=3, type=float, default=BOARD_CENTER.tolist()
+    )
+    parser.add_argument(
+        "--min-board-fraction",
+        type=float,
+        default=0.30,
+        help="Minimum actual board pixel area per capture, between 0 and 1",
+    )
     args = parser.parse_args()
+    if (
+        not np.isfinite(args.min_board_fraction)
+        or not 0 <= args.min_board_fraction <= 1
+    ):
+        parser.error("--min-board-fraction must be between 0 and 1")
     output = args.output.resolve()
     output.relative_to(ROOT)
     output.mkdir(parents=True, exist_ok=False)
-    spec, model, data = build_scene(movable_arms=True)
+    spec, model, data = build_scene(movable_arms=True, board_center=args.board_center)
     checks = SceneChecks(model, data)
+    if not checks.pose(np.zeros(14)):
+        raise ValueError(
+            "The proposed board placement fails the pose2 entry view/clearance checks"
+        )
     segments, stats, pool_counts = [], {}, {}
     current = np.zeros(14)
     clock = 0.0
@@ -343,7 +417,16 @@ def main():
         for side in ("left", "right"):
             pool = candidates(model, data, checks, side, args.sample_power)
             pool_counts[side] = len(pool)
-            selected = select(pool, model, data, checks, renderer, side, output)
+            selected = select(
+                pool,
+                model,
+                data,
+                checks,
+                renderer,
+                side,
+                output,
+                args.min_board_fraction,
+            )
             stats[side] = statistics(selected)
             started = clock
             for target, capture in [*selected, (np.zeros(14), None)]:
@@ -382,7 +465,7 @@ def main():
         "fixed_waist_pose2_rad": [0.6, -0.7, 0, 0],
         "board": {
             "model": "Q12-800-60",
-            "center_base_m": BOARD_CENTER.tolist(),
+            "center_base_m": checks.center.tolist(),
             "rotation_world_from_board": BOARD_ROTATION.tolist(),
             "outer_size_m": BOARD_SIZE.tolist(),
             "square_size_m": 0.06,
@@ -406,6 +489,7 @@ def main():
             "fit_image_count_per_arm": FIT_COUNT,
             "held_out_image_count_per_arm": VALIDATION_COUNT,
             "coverage_is_single_frame_area": False,
+            "min_board_pixel_fraction": args.min_board_fraction,
         },
         "collision_check": {
             "method": "sampled convex visual mesh contacts",
@@ -413,6 +497,7 @@ def main():
             "max_joint_sample_step_rad": MAX_STEP,
             "new_penetration_tolerance_m": 1e-5,
             "existing_overlap_depth_increase_tolerance_m": 0.0005,
+            "minimum_robot_board_clearance_m": 0.02,
             "baseline_overlaps": [
                 {"geom_ids": [int(g) for g in key], "signed_distance_m": depth}
                 for key, depth in checks.baseline.items()

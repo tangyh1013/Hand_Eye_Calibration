@@ -8,6 +8,7 @@ renders support the supplied diagonal FOV above 180 degrees.
 import cv2
 import mujoco
 import numpy as np
+from functools import lru_cache
 from scipy.optimize import brentq
 
 from camera_geometry import FOV_HVD_DEG, LENS_POSITION, OPTICAL_TO_HOUSING, view_metrics
@@ -90,6 +91,40 @@ def pointing_status(data, center):
     return " | ".join(parts)
 
 
+@lru_cache(maxsize=1)
+def projection_parameters():
+    horizontal, vertical, diagonal = np.deg2rad(FOV_HVD_DEG) / 2
+
+    def radius(theta, k):
+        return theta * (1 + k * theta**2)
+
+    k = brentq(
+        lambda k: radius(diagonal, k) ** 2
+        - radius(horizontal, k) ** 2
+        - radius(vertical, k) ** 2,
+        0,
+        1,
+    )
+    return k, np.array([radius(horizontal, k), radius(vertical, k)])
+
+
+def project_points(points, position, rotation):
+    k, scale_xy = projection_parameters()
+    optical = (points - position) @ rotation
+    radial = np.linalg.norm(optical[:, :2], axis=1)
+    theta = np.arctan2(radial, optical[:, 2])
+    scale = np.divide(
+        theta * (1 + k * theta**2),
+        radial,
+        out=np.zeros_like(radial),
+        where=radial > 1e-12,
+    )
+    return (optical[:, :2] * scale[:, None] / scale_xy * 0.5 + 0.5) * [
+        WIDTH,
+        HEIGHT,
+    ] - 0.5
+
+
 def nominal_rays():
     """Fit r(theta)=theta*(1+k*theta^2) to the three nominal FOV values."""
     horizontal, vertical, diagonal = np.deg2rad(FOV_HVD_DEG) / 2
@@ -122,6 +157,24 @@ def nominal_rays():
 
 class WristRenderer:
     def __init__(self, model):
+        self.board_geoms = np.flatnonzero(
+            model.geom_bodyid == model.body("calibration_board").id
+        )
+        half = model.geom("board_backing").size[:2]
+        vertices = np.array(
+            [
+                [-half[0], -half[1], 0],
+                [half[0], -half[1], 0],
+                [half[0], half[1], 0],
+                [-half[0], half[1], 0],
+            ]
+        )
+        self.board_boundary = np.concatenate(
+            [
+                a + np.linspace(0, 1, 32, endpoint=False)[:, None] * (b - a)
+                for a, b in zip(vertices, np.roll(vertices, -1, axis=0))
+            ]
+        )
         rays = nominal_rays()
         directions = np.array(list(FACE_DIRECTIONS.values()))
         faces = np.argmax(rays @ directions.T, axis=-1)
@@ -144,6 +197,20 @@ class WristRenderer:
     def render(self, data):
         return {side: self.render_camera(data, side) for side in SIDES}
 
+    def board_statistics(self, data, side):
+        mask = self.render_board_mask(data, side)
+        board = data.body("calibration_board")
+        points = self.board_boundary @ board.xmat.reshape(3, 3).T + board.xpos
+        position, rotation = camera_pose(data, side)
+        pixels = project_points(points, position, rotation)
+        optical = (points - position) @ rotation
+        full = bool(
+            np.all(optical[:, 2] > 0)
+            and np.all(pixels >= [0, 0])
+            and np.all(pixels <= [WIDTH - 1, HEIGHT - 1])
+        )
+        return {"board_pixel_fraction": float(mask.mean()), "full_board_in_frame": full}
+
     def render_camera(self, data, side):
         image = np.empty((HEIGHT, WIDTH, 3), dtype=np.uint8)
         for face, mask, u, v in self.maps:
@@ -160,8 +227,32 @@ class WristRenderer:
     def close(self):
         self.renderer.close()
 
+    def render_board_mask(self, data, side):
+        """Count actual visible board pixels, including curved edges and occlusion."""
+        result = np.zeros((HEIGHT, WIDTH), dtype=np.uint8)
+        self.renderer.enable_segmentation_rendering()
+        try:
+            for face, mask, u, v in self.maps:
+                self.renderer.update_scene(
+                    data, camera=f"{side}_wrist_{face}", scene_option=self.options
+                )
+                segmented = self.renderer.render()
+                board = (
+                    (segmented[..., 1] == mujoco.mjtObj.mjOBJ_GEOM)
+                    & np.isin(segmented[..., 0], self.board_geoms)
+                ).astype(np.uint8)
+                projected = cv2.remap(
+                    board, u, v, cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE
+                )
+                result[mask] = projected[mask]
+        finally:
+            self.renderer.disable_segmentation_rendering()
+        return result
 
-def combined_preview(frames, frame_number=0, fps=0.0, status="", pointing=""):
+
+def combined_preview(
+    frames, frame_number=0, fps=0.0, status="", pointing="", board_stats=None
+):
     """Add labels around the RGB frames for the live window and saved preview."""
     preview = np.full(
         (HEIGHT + (130 if status else 104), WIDTH * 2, 3), (21, 31, 42), dtype=np.uint8
@@ -169,9 +260,15 @@ def combined_preview(frames, frame_number=0, fps=0.0, status="", pointing=""):
     for index, side in enumerate(SIDES):
         x = index * WIDTH
         preview[44 : 44 + HEIGHT, x : x + WIDTH] = frames[side]
+        if board_stats is None:
+            label = f"{side.upper()} WRIST | SIMULATION | 640 x 480"
+        else:
+            info = board_stats[side]
+            framing = "FULL BOARD" if info["full_board_in_frame"] else "CLIPPED"
+            label = f"{side.upper()} | BOARD {info['board_pixel_fraction'] * 100:.1f}% | {framing} | SIM 640x480"
         cv2.putText(
             preview,
-            f"{side.upper()} WRIST  |  SIMULATION  |  640 x 480",
+            label,
             (x + 14, 28),
             cv2.FONT_HERSHEY_SIMPLEX,
             0.58,

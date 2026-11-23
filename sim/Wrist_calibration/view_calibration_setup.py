@@ -34,7 +34,7 @@ URDF = SDK_ROOT / (
     "scout_w1_wujihand2_wristcam_1022.urdf"
 )
 POSE_CONFIG = SDK_ROOT / "example/cfg/sw1_pose_sequence_demo.json"
-BOARD_CENTER = np.array([1.80, 0.00, 0.82])
+BOARD_CENTER = np.array([1.00, 0.00, 0.82])
 BOARD_SIZE = np.array([0.80, 0.60])
 SQUARE_SIZE = 0.06
 BOARD_COLUMNS, BOARD_ROWS = 12, 9
@@ -107,14 +107,23 @@ def load_fixed_robot(movable_arms=False):
     return spec, model, data
 
 
-def build_scene(movable_arms=False):
+def build_scene(movable_arms=False, board_center=None):
+    board_center = np.asarray(
+        BOARD_CENTER if board_center is None else board_center, dtype=float
+    )
+    if (
+        board_center.shape != (3,)
+        or not np.isfinite(board_center).all()
+        or board_center[2] <= 0.32
+    ):
+        raise ValueError("Board center must be a finite xyz vector above the floor")
     spec, original_model, original_data = load_fixed_robot(movable_arms)
     spec.modelname = "SW1_V2_pose2_Q12_800_60"
     add_wrist_cameras(spec)
     quat_wxyz = np.empty(4)
     mujoco.mju_mat2Quat(quat_wxyz, BOARD_ROTATION.ravel())
     board = spec.worldbody.add_body(
-        name="calibration_board", pos=BOARD_CENTER, quat=quat_wxyz
+        name="calibration_board", pos=board_center, quat=quat_wxyz
     )
     # The 12 mm backing thickness and stand are visual layout placeholders.
     board.add_geom(
@@ -141,17 +150,18 @@ def build_scene(movable_arms=False):
                 group=2,
             )
     for side, lateral in (("left", 0.30), ("right", -0.30)):
+        support_height = board_center[2] - 0.08
         spec.worldbody.add_geom(
             name=f"board_support_{side}",
             type=mujoco.mjtGeom.mjGEOM_BOX,
-            pos=[1.87, lateral, 0.37],
-            size=[0.02, 0.02, 0.37],
+            pos=[board_center[0] + 0.07, board_center[1] + lateral, support_height / 2],
+            size=[0.02, 0.02, support_height / 2],
             rgba=[0.18, 0.23, 0.28, 1],
         )
         spec.worldbody.add_geom(
             name=f"board_foot_{side}",
             type=mujoco.mjtGeom.mjGEOM_BOX,
-            pos=[1.87, lateral, 0.015],
+            pos=[board_center[0] + 0.07, board_center[1] + lateral, 0.015],
             size=[0.20, 0.04, 0.015],
             rgba=[0.18, 0.23, 0.28, 1],
         )
@@ -188,10 +198,11 @@ def build_scene(movable_arms=False):
     return spec, model, data
 
 
-def overview_camera():
+def overview_camera(board_center=None):
+    board_center = BOARD_CENTER if board_center is None else board_center
     camera = mujoco.MjvCamera()
-    camera.lookat[:] = [0.98, 0, 0.67]
-    camera.distance = 3.05
+    camera.lookat[:] = [(board_center[0] + 0.16) / 2, board_center[1] / 2, 0.67]
+    camera.distance = 2.25 + 0.45 * board_center[0]
     camera.azimuth = 82
     camera.elevation = -16
     return camera
@@ -202,6 +213,12 @@ def main():
     parser.add_argument("--save-scene", type=Path)
     parser.add_argument("--render", type=Path)
     parser.add_argument("--trajectory", type=Path)
+    parser.add_argument(
+        "--board-center",
+        nargs=3,
+        type=float,
+        help="Static scene board center xyz in base_link, metres",
+    )
     parser.add_argument("--speed", type=float, default=1.0)
     parser.add_argument(
         "--paused", action="store_true", help="Open trajectory paused at --start-at"
@@ -221,7 +238,19 @@ def main():
         parser.error("--start-at must be finite and nonnegative")
     if args.start_at and not args.trajectory:
         parser.error("--start-at requires --trajectory")
-    spec, model, data = build_scene(movable_arms=bool(args.trajectory))
+    if args.trajectory:
+        if args.board_center is not None:
+            parser.error("A trajectory supplies its own fixed board center")
+        board_center = np.asarray(
+            json.loads(args.trajectory.read_text())["board"]["center_base_m"]
+        )
+    else:
+        board_center = (
+            BOARD_CENTER if args.board_center is None else np.asarray(args.board_center)
+        )
+    spec, model, data = build_scene(
+        movable_arms=bool(args.trajectory), board_center=board_center
+    )
     motion = None
     status = ""
     if args.trajectory:
@@ -233,14 +262,14 @@ def main():
         print(
             f"Simulation trajectory: {len(motion.segments)} segments, {motion.duration:.1f} s, {args.speed:g}x playback"
         )
-    camera = overview_camera()
+    camera = overview_camera(board_center)
     for name in ("wrist_camera_l_link", "wrist_camera_r_link"):
         position = data.body(name).xpos
         print(f"{name} origin in base_link, m: {position.round(4).tolist()}")
         print(
-            f"Distance to board centre, m: {np.linalg.norm(BOARD_CENTER - position):.3f}"
+            f"Distance to board centre, m: {np.linalg.norm(board_center - position):.3f}"
         )
-    print(f"Board centre in base_link, m: {BOARD_CENTER.tolist()}")
+    print(f"Board centre in base_link, m: {board_center.tolist()}")
     if args.save_scene:
         args.save_scene.parent.mkdir(parents=True, exist_ok=True)
         args.save_scene.write_text(spec.to_xml())
@@ -259,11 +288,18 @@ def main():
                 )
                 Image.fromarray(renderer.render()).save(args.render)
             frames = wrist_renderer.render(data)
+            board_stats = {
+                side: wrist_renderer.board_statistics(data, side)
+                for side in ("left", "right")
+            }
             save_frames(
                 args.wrist_snapshots,
                 frames,
                 combined_preview(
-                    frames, status=status, pointing=pointing_status(data, BOARD_CENTER)
+                    frames,
+                    status=status,
+                    pointing=pointing_status(data, board_center),
+                    board_stats=board_stats,
                 ),
             )
         finally:
@@ -307,6 +343,10 @@ def main():
                         data.qpos[:], status = motion.sample(elapsed)
                     mujoco.mj_forward(model, data)
                     frames = wrist_renderer.render(data)
+                    board_stats = {
+                        side: wrist_renderer.board_statistics(data, side)
+                        for side in ("left", "right")
+                    }
                 now = time.monotonic()
                 frame_number += 1
                 display_status = (
@@ -319,7 +359,8 @@ def main():
                     frame_number,
                     1 / (now - last_frame),
                     display_status,
-                    pointing_status(data, BOARD_CENTER),
+                    pointing_status(data, board_center),
+                    board_stats,
                 )
                 last_frame = now
                 cv2.imshow(title, cv2.cvtColor(preview, cv2.COLOR_RGB2BGR))

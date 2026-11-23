@@ -14,8 +14,8 @@ import numpy as np
 from scipy.spatial.distance import cdist
 from calibration_motion import CalibrationMotion
 from camera_geometry import require_board_facing
-from plan_calibration_motion import CORNERS, SceneChecks, project
-from view_calibration_setup import build_scene, URDF, POSE_CONFIG, BOARD_CENTER
+from plan_calibration_motion import board_corners, SceneChecks, project
+from view_calibration_setup import build_scene, URDF, POSE_CONFIG
 from wrist_camera_preview import camera_pose
 
 root = Path(__file__).resolve().parent
@@ -24,7 +24,9 @@ parser.add_argument(
     "--plan", type=Path, default=root / "artifacts/calibration_motion/trajectory.json"
 )
 args = parser.parse_args()
-_, m, d = build_scene(movable_arms=True)
+board_center = np.array(json.loads(args.plan.read_text())["board"]["center_base_m"])
+corners_world = board_corners(board_center)
+_, m, d = build_scene(movable_arms=True, board_center=board_center)
 motion = CalibrationMotion(args.plan, m, URDF, POSE_CONFIG)
 fixed = [m.body(name).id for name in ("base_link", "body_face", "calibration_board")]
 fixed_pos = d.xpos[fixed].copy()
@@ -56,7 +58,7 @@ for i, s in enumerate(motion.segments):
         assert checks.pose(q), (i, t, "view direction, board visibility or collision")
         for side in view_samples:
             view_samples[side].append(
-                require_board_facing(*camera_pose(d, side), BOARD_CENTER)
+                require_board_facing(*camera_pose(d, side), board_center)
             )
         np.testing.assert_allclose(d.xpos[fixed], fixed_pos, atol=1e-12)
         np.testing.assert_allclose(d.xmat[fixed], fixed_rot, atol=1e-12)
@@ -76,6 +78,7 @@ assert maxvel <= 0.35 + 1e-10 and maxacc <= 0.6 + 1e-10
 for side in ("left", "right"):
     mask = np.zeros((480, 640), np.uint8)
     counts = {"fit": 0, "validation": 0}
+    board_fractions = []
     for s in motion.segments:
         c = s["capture"]
         if s["side"] != side or c is None:
@@ -99,9 +102,24 @@ for side in ("left", "right"):
             cv2.CALIB_CB_NORMALIZE_IMAGE,
         )
         assert ok and len(corners) == 88
-        distances = cdist(project(CORNERS, position, rotation), corners.reshape(-1, 2))
+        distances = cdist(
+            project(corners_world, position, rotation), corners.reshape(-1, 2)
+        )
         assert distances.min(axis=1).max() < 1.5
         assert len(set(distances.argmin(axis=1))) == 88
+        if "board_mask_path" in c:
+            mask_path = root / c["board_mask_path"]
+            assert (
+                hashlib.sha256(mask_path.read_bytes()).hexdigest()
+                == c["board_mask_sha256"]
+            )
+            board_mask = cv2.imread(str(mask_path), cv2.IMREAD_GRAYSCALE)
+            assert board_mask is not None and board_mask.shape == (480, 640)
+            assert set(np.unique(board_mask)) <= {0, 255}
+            fraction = float((board_mask > 0).mean())
+            assert abs(fraction - c["board_pixel_fraction"]) < 1e-12
+            assert fraction >= motion.plan["generation"]["min_board_pixel_fraction"]
+            board_fractions.append(fraction)
         counts[c["use"]] += 1
         if c["use"] == "fit":
             cv2.fillConvexPoly(
@@ -114,6 +132,12 @@ for side in ("left", "right"):
         "images": counts,
         "all_88_corners_detected": True,
         "fit_corner_hull_union_fraction": float(mask.mean()),
+        "single_frame_board_pixel_fraction_range": [
+            min(board_fractions),
+            max(board_fractions),
+        ]
+        if board_fractions
+        else None,
     }
 report = {
     "result": "pass",
@@ -142,6 +166,8 @@ report = {
         for side, values in view_samples.items()
     },
     "simulation_only": True,
+    "board_center_base_m": board_center.tolist(),
+    "robot_board_clearance_at_least_m": 0.02,
 }
 (args.plan.parent / "validation_report.json").write_text(
     json.dumps(report, indent=2) + "\n"
