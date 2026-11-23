@@ -1,0 +1,212 @@
+"""Show the SW1 V2 pose2 and a fixed Q12-800-60 board in MuJoCo.
+
+Use the SDK's Python environment. With no arguments, open the scene viewer.
+--save-scene writes a reusable MJCF with absolute references to the SDK meshes.
+--render writes an overview PNG and exits. MUJOCO_GL=egl supports headless rendering.
+The board position is an initial layout in base_link coordinates, in metres.
+"""
+
+import argparse
+import json
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import mujoco
+import numpy as np
+
+
+SDK_ROOT = Path("/home/tang/Project/Stark/stark_sdk_py")
+URDF = SDK_ROOT / (
+    "src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/urdf/"
+    "scout_w1_wujihand2_wristcam_1022.urdf"
+)
+POSE_CONFIG = SDK_ROOT / "example/cfg/sw1_pose_sequence_demo.json"
+BOARD_CENTER = np.array([1.80, 0.00, 0.82])
+BOARD_SIZE = np.array([0.80, 0.60])
+SQUARE_SIZE = 0.06
+BOARD_COLUMNS, BOARD_ROWS = 12, 9
+# Board coordinates have +X right, +Y down, +Z into the printed surface.
+BOARD_ROTATION = np.array([[0.0, 0.0, 1.0], [-1.0, 0.0, 0.0], [0.0, -1.0, 0.0]])
+
+
+def load_fixed_robot():
+    """Bake the SDK pose2 into fixed body transforms, preserving all hand meshes."""
+    root = ET.parse(URDF).getroot()
+    compiler = ET.SubElement(ET.SubElement(root, "mujoco"), "compiler")
+    compiler.attrib.update(
+        discardvisual="false",
+        strippath="false",
+        fusestatic="false",
+        balanceinertia="true",
+    )
+    for link in root.findall("link"):
+        for collision in link.findall("collision"):
+            link.remove(collision)
+    for mesh in root.findall(".//mesh"):
+        filename = mesh.attrib["filename"]
+        if filename.startswith("package://"):
+            mesh_path = URDF.parent.parent / filename.split("/", 3)[3]
+        else:
+            mesh_path = URDF.parent / filename
+        mesh.set("filename", str(mesh_path.resolve(strict=True)))
+
+    spec = mujoco.MjSpec.from_string(ET.tostring(root, encoding="unicode"))
+    model = spec.compile()
+    data = mujoco.MjData(model)
+    pose = next(
+        p for p in json.loads(POSE_CONFIG.read_text())["poses"] if p["name"] == "pose2"
+    )
+    groups = {
+        "waist": ["waist_joint1", "waist_joint2", "waist_joint3", "body_face_joint"],
+        "left_arm": [f"arm_j{i}_l" for i in range(1, 8)],
+        "right_arm": [f"arm_j{i}_r" for i in range(1, 8)],
+    }
+    for group, names in groups.items():
+        for name, angle in zip(names, pose[group], strict=True):
+            data.qpos[model.joint(name).qposadr[0]] = angle
+    mujoco.mj_forward(model, data)
+
+    for body in spec.bodies:
+        if body.name == "world":
+            continue
+        index = model.body(body.name).id
+        parent = model.body_parentid[index]
+        parent_rotation = data.xmat[parent].reshape(3, 3)
+        body.pos = parent_rotation.T @ (data.xpos[index] - data.xpos[parent])
+        rotation = parent_rotation.T @ data.xmat[index].reshape(3, 3)
+        quat_wxyz = np.empty(4)
+        mujoco.mju_mat2Quat(quat_wxyz, rotation.ravel())
+        body.quat = quat_wxyz
+    for joint in list(spec.joints):
+        spec.delete(joint)
+    for geom in spec.geoms:
+        geom.contype = 0
+        geom.conaffinity = 0
+        if geom.parent.name.startswith("wrist_camera_"):
+            geom.rgba = [0.08, 0.60, 0.65, 1]
+    return spec, model, data
+
+
+def build_scene():
+    spec, original_model, original_data = load_fixed_robot()
+    spec.modelname = "SW1_V2_pose2_Q12_800_60"
+    quat_wxyz = np.empty(4)
+    mujoco.mju_mat2Quat(quat_wxyz, BOARD_ROTATION.ravel())
+    board = spec.worldbody.add_body(
+        name="calibration_board", pos=BOARD_CENTER, quat=quat_wxyz
+    )
+    # The 12 mm backing thickness and stand are visual layout placeholders.
+    board.add_geom(
+        name="board_backing",
+        type=mujoco.mjtGeom.mjGEOM_BOX,
+        size=[BOARD_SIZE[0] / 2, BOARD_SIZE[1] / 2, 0.006],
+        pos=[0, 0, 0.006],
+        rgba=[0.88, 0.88, 0.88, 1],
+    )
+    for row in range(BOARD_ROWS):
+        for column in range(BOARD_COLUMNS):
+            shade = 0.02 if (row + column) % 2 == 0 else 0.88
+            board.add_geom(
+                name=f"square_{row}_{column}",
+                type=mujoco.mjtGeom.mjGEOM_BOX,
+                size=[SQUARE_SIZE / 2, SQUARE_SIZE / 2, 0.0001],
+                pos=[
+                    (column - (BOARD_COLUMNS - 1) / 2) * SQUARE_SIZE,
+                    (row - (BOARD_ROWS - 1) / 2) * SQUARE_SIZE,
+                    -0.0001,
+                ],
+                rgba=[shade, shade, shade, 1],
+            )
+    for side, lateral in (("left", 0.30), ("right", -0.30)):
+        spec.worldbody.add_geom(
+            name=f"board_support_{side}",
+            type=mujoco.mjtGeom.mjGEOM_BOX,
+            pos=[1.87, lateral, 0.37],
+            size=[0.02, 0.02, 0.37],
+            rgba=[0.18, 0.23, 0.28, 1],
+        )
+        spec.worldbody.add_geom(
+            name=f"board_foot_{side}",
+            type=mujoco.mjtGeom.mjGEOM_BOX,
+            pos=[1.87, lateral, 0.015],
+            size=[0.20, 0.04, 0.015],
+            rgba=[0.18, 0.23, 0.28, 1],
+        )
+    spec.worldbody.add_geom(
+        name="floor",
+        type=mujoco.mjtGeom.mjGEOM_PLANE,
+        size=[4, 3, 0.05],
+        rgba=[0.20, 0.24, 0.29, 1],
+    )
+    spec.worldbody.add_light(
+        pos=[0.7, -2.2, 3.0], dir=[0.1, 0.7, -1.0], diffuse=[0.60, 0.60, 0.60]
+    )
+    spec.visual.global_.offwidth = 1500
+    spec.visual.global_.offheight = 1000
+    spec.visual.headlight.ambient[:] = [0.30, 0.30, 0.30]
+    spec.visual.headlight.diffuse[:] = [0.55, 0.55, 0.55]
+    spec.visual.headlight.specular[:] = [0.15, 0.15, 0.15]
+    model = spec.compile()
+    data = mujoco.MjData(model)
+    mujoco.mj_forward(model, data)
+    assert model.nq == 0 and model.nv == 0
+    for index in range(1, original_model.nbody):
+        body = data.body(original_model.body(index).name)
+        np.testing.assert_allclose(body.xpos, original_data.xpos[index], atol=1e-10)
+        np.testing.assert_allclose(body.xmat, original_data.xmat[index], atol=1e-10)
+    return spec, model, data
+
+
+def overview_camera():
+    camera = mujoco.MjvCamera()
+    camera.lookat[:] = [0.98, 0, 0.67]
+    camera.distance = 3.05
+    camera.azimuth = 82
+    camera.elevation = -16
+    return camera
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--save-scene", type=Path)
+    parser.add_argument("--render", type=Path)
+    args = parser.parse_args()
+    spec, model, data = build_scene()
+    camera = overview_camera()
+    for name in ("wrist_camera_l_link", "wrist_camera_r_link"):
+        position = data.body(name).xpos
+        print(f"{name} origin in base_link, m: {position.round(4).tolist()}")
+        print(
+            f"Distance to board centre, m: {np.linalg.norm(BOARD_CENTER - position):.3f}"
+        )
+    print(f"Board centre in base_link, m: {BOARD_CENTER.tolist()}")
+    if args.save_scene:
+        args.save_scene.parent.mkdir(parents=True, exist_ok=True)
+        args.save_scene.write_text(spec.to_xml())
+    if args.render:
+        from PIL import Image
+
+        args.render.parent.mkdir(parents=True, exist_ok=True)
+        with mujoco.Renderer(model, height=1000, width=1500) as renderer:
+            renderer.update_scene(data, camera=camera)
+            Image.fromarray(renderer.render()).save(args.render)
+        return
+
+    import mujoco.viewer as viewer_module
+
+    with viewer_module.launch_passive(
+        model, data, show_left_ui=False, show_right_ui=False
+    ) as viewer:
+        with viewer.lock():
+            viewer.cam.lookat[:] = camera.lookat
+            viewer.cam.distance = camera.distance
+            viewer.cam.azimuth = camera.azimuth
+            viewer.cam.elevation = camera.elevation
+        while viewer.is_running():
+            viewer.sync()
+            time.sleep(0.05)
+
+
+if __name__ == "__main__":
+    main()
