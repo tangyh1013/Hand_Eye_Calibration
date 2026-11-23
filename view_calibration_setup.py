@@ -15,6 +15,8 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
+from wrist_camera_preview import add_wrist_cameras
+
 
 SDK_ROOT = Path("/home/tang/Project/Stark/stark_sdk_py")
 URDF = SDK_ROOT / (
@@ -83,6 +85,12 @@ def load_fixed_robot():
     for geom in spec.geoms:
         geom.contype = 0
         geom.conaffinity = 0
+        ancestor = model.body(geom.parent.name).id
+        while ancestor:
+            if model.body(ancestor).name in ("l_wrist", "r_wrist"):
+                geom.group = 3
+                break
+            ancestor = model.body_parentid[ancestor]
         if geom.parent.name.startswith("wrist_camera_"):
             geom.rgba = [0.08, 0.60, 0.65, 1]
     return spec, model, data
@@ -91,6 +99,7 @@ def load_fixed_robot():
 def build_scene():
     spec, original_model, original_data = load_fixed_robot()
     spec.modelname = "SW1_V2_pose2_Q12_800_60"
+    add_wrist_cameras(spec)
     quat_wxyz = np.empty(4)
     mujoco.mju_mat2Quat(quat_wxyz, BOARD_ROTATION.ravel())
     board = spec.worldbody.add_body(

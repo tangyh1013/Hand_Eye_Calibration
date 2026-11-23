@@ -1,0 +1,162 @@
+"""Nominal wide-angle views of the two simulated wrist cameras.
+
+The lens-tip position is estimated from the SDK camera mesh. Sensor orientation
+and the radial projection are assumptions pending camera calibration. Cubemap
+renders support the supplied diagonal FOV above 180 degrees.
+"""
+
+import cv2
+import mujoco
+import numpy as np
+from scipy.optimize import brentq
+
+
+WIDTH, HEIGHT = 640, 480
+FACE_SIZE = 400
+FOV_HVD_DEG = (161.0, 129.0, 197.0)
+SIDES = {"left": "l", "right": "r"}
+# Image right, image down, optical forward in the URDF camera housing frame.
+# This selects an upright preview at pose2; physical sensor roll is unmeasured.
+OPTICAL_TO_HOUSING = np.array([[0, -1, 0], [-1, 0, 0], [0, 0, -1]], dtype=float)
+LENS_POSITION = {"left": [0, -0.056114, -0.016], "right": [0, 0.056114, -0.016]}
+FACE_DIRECTIONS = {
+    "front": [0, 0, 1],
+    "right": [1, 0, 0],
+    "left": [-1, 0, 0],
+    "down": [0, 1, 0],
+    "up": [0, -1, 0],
+    "back": [0, 0, -1],
+}
+
+
+def face_rotation(direction):
+    """MuJoCo camera axes expressed in the nominal optical coordinate system."""
+    forward = np.asarray(direction, dtype=float)
+    up = np.array([0, 0, 1] if abs(forward[1]) > 0.5 else [0, -1, 0])
+    right = np.cross(forward, up)
+    up = np.cross(right, forward)
+    return np.column_stack((right, up, -forward))
+
+
+def add_wrist_cameras(spec):
+    for side, suffix in SIDES.items():
+        housing = spec.body(f"wrist_camera_{suffix}_link")
+        for face, direction in FACE_DIRECTIONS.items():
+            rotation = OPTICAL_TO_HOUSING @ face_rotation(direction)
+            quat_wxyz = np.empty(4)
+            mujoco.mju_mat2Quat(quat_wxyz, rotation.ravel())
+            housing.add_camera(
+                name=f"{side}_wrist_{face}",
+                pos=LENS_POSITION[side],
+                quat=quat_wxyz,
+                fovy=90,
+            )
+
+
+def nominal_rays():
+    """Fit r(theta)=theta*(1+k*theta^2) to the three nominal FOV values."""
+    horizontal, vertical, diagonal = np.deg2rad(FOV_HVD_DEG) / 2
+
+    def radius(theta, coefficient):
+        return theta * (1 + coefficient * theta**2)
+
+    coefficient = brentq(
+        lambda k: radius(diagonal, k) ** 2
+        - radius(horizontal, k) ** 2
+        - radius(vertical, k) ** 2,
+        0,
+        1,
+    )
+    x, y = np.meshgrid(
+        (np.arange(WIDTH) + 0.5) / WIDTH * 2 - 1,
+        (np.arange(HEIGHT) + 0.5) / HEIGHT * 2 - 1,
+    )
+    x *= radius(horizontal, coefficient)
+    y *= radius(vertical, coefficient)
+    radial = np.hypot(x, y)
+    theta = radial.copy()
+    for _ in range(8):
+        theta -= (radius(theta, coefficient) - radial) / (
+            1 + 3 * coefficient * theta**2
+        )
+    scale = np.divide(np.sin(theta), radial, out=np.ones_like(radial), where=radial > 0)
+    return np.stack((scale * x, scale * y, np.cos(theta)), axis=-1)
+
+
+class WristRenderer:
+    def __init__(self, model):
+        rays = nominal_rays()
+        directions = np.array(list(FACE_DIRECTIONS.values()))
+        faces = np.argmax(rays @ directions.T, axis=-1)
+        self.maps = []
+        for index, (face, direction) in enumerate(FACE_DIRECTIONS.items()):
+            mask = faces == index
+            if not mask.any():
+                continue
+            camera_rays = rays @ face_rotation(direction)
+            depth = np.maximum(-camera_rays[..., 2], 1e-8)
+            u = FACE_SIZE / 2 * camera_rays[..., 0] / depth + (FACE_SIZE - 1) / 2
+            v = -FACE_SIZE / 2 * camera_rays[..., 1] / depth + (FACE_SIZE - 1) / 2
+            self.maps.append((face, mask, u.astype(np.float32), v.astype(np.float32)))
+        self.options = mujoco.MjvOption()
+        # Group 3 contains the dexterous hands. The user specified unobstructed capture.
+        self.options.geomgroup[3] = 0
+        self.renderer = mujoco.Renderer(model, width=FACE_SIZE, height=FACE_SIZE)
+
+    def render(self, data):
+        frames = {}
+        for side in SIDES:
+            image = np.empty((HEIGHT, WIDTH, 3), dtype=np.uint8)
+            for face, mask, u, v in self.maps:
+                self.renderer.update_scene(
+                    data, camera=f"{side}_wrist_{face}", scene_option=self.options
+                )
+                face_image = self.renderer.render()
+                projected = cv2.remap(
+                    face_image, u, v, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE
+                )
+                image[mask] = projected[mask]
+            frames[side] = image
+        return frames
+
+    def close(self):
+        self.renderer.close()
+
+
+def combined_preview(frames, frame_number=0, fps=0.0):
+    """Add labels around the RGB frames for the live window and saved preview."""
+    preview = np.full((HEIGHT + 76, WIDTH * 2, 3), (21, 31, 42), dtype=np.uint8)
+    for index, side in enumerate(SIDES):
+        x = index * WIDTH
+        preview[44 : 44 + HEIGHT, x : x + WIDTH] = frames[side]
+        cv2.putText(
+            preview,
+            f"{side.upper()} WRIST  |  SIMULATION  |  640 x 480",
+            (x + 14, 28),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.58,
+            (226, 236, 245),
+            1,
+            cv2.LINE_AA,
+        )
+    footer = f"Nominal FOV + mounting | Hands hidden | Frame {frame_number} | {fps:.1f} fps | S save | Q close"
+    cv2.putText(
+        preview,
+        footer,
+        (14, HEIGHT + 66),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.52,
+        (193, 211, 225),
+        1,
+        cv2.LINE_AA,
+    )
+    return preview
+
+
+def save_frames(directory, frames, preview):
+    from PIL import Image
+
+    directory.mkdir(parents=True, exist_ok=True)
+    for side, frame in frames.items():
+        Image.fromarray(frame).save(directory / f"{side}_wrist_sim.png")
+    Image.fromarray(preview).save(directory / "both_wrists_sim.png")
