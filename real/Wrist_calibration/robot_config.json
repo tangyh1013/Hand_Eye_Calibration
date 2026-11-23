@@ -1,0 +1,165 @@
+{
+  "_purpose": "SW1 V2 wrist calibration. Both arms share one control worker; waist holds its measured pose2 position. No base or hand controller.",
+  "_limits": "Torque caps are bounded by the V2 URDF effort and normal SDK examples. The aging test torque overrides are not used.",
+  "_gains": "PD gains follow stark_eno_test/durability/real_arm/sw1_arm_load_pose_sequence_config.json.",
+  "controllers": {
+    "left_arm": {
+      "type": "advanced_arm",
+      "control_fps": 200,
+      "network_interface": "",
+      "urdf_path": "src/stark_sdk_py/descriptor/es1_v2_wujibeta2_split/arm_urdf_L/arm_l_wujibeta2_wristcam_fixed_hand.urdf",
+      "package_dirs": "src/stark_sdk_py/descriptor/es1_v2_wujibeta2_split/arm_urdf_L",
+      "arm_dofs": 7,
+      "initial_positions": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "kp_default": [
+        400.0,
+        400.0,
+        400.0,
+        400.0,
+        200.0,
+        200.0,
+        200.0
+      ],
+      "kd_default": [
+        45.0,
+        45.0,
+        45.0,
+        45.0,
+        25.0,
+        25.0,
+        25.0
+      ],
+      "torque_max_limit": [
+        48.0,
+        48.0,
+        48.0,
+        18.0,
+        13.0,
+        13.0,
+        13.0
+      ],
+      "torque_rated_limit": [
+        48.0,
+        48.0,
+        48.0,
+        9.5,
+        7.7,
+        7.7,
+        7.7
+      ],
+      "dynamics_parameters": "",
+      "gravity_enabled": true,
+      "friction_enabled": false,
+      "inertia_coriolis_enabled": false
+    },
+    "right_arm": {
+      "type": "advanced_arm",
+      "control_fps": 200,
+      "network_interface": "",
+      "urdf_path": "src/stark_sdk_py/descriptor/es1_v2_wujibeta2_split/arm_urdf_R/arm_r_wujibeta2_wristcam_fixed_hand.urdf",
+      "package_dirs": "src/stark_sdk_py/descriptor/es1_v2_wujibeta2_split/arm_urdf_R",
+      "arm_dofs": 7,
+      "initial_positions": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "kp_default": [
+        400.0,
+        400.0,
+        400.0,
+        400.0,
+        200.0,
+        200.0,
+        200.0
+      ],
+      "kd_default": [
+        45.0,
+        45.0,
+        45.0,
+        45.0,
+        25.0,
+        25.0,
+        25.0
+      ],
+      "torque_max_limit": [
+        48.0,
+        48.0,
+        48.0,
+        18.0,
+        13.0,
+        13.0,
+        13.0
+      ],
+      "torque_rated_limit": [
+        48.0,
+        48.0,
+        48.0,
+        9.5,
+        7.7,
+        7.7,
+        7.7
+      ],
+      "dynamics_parameters": "",
+      "gravity_enabled": true,
+      "friction_enabled": false,
+      "inertia_coriolis_enabled": false
+    },
+    "waist": {
+      "type": "advanced_waist",
+      "control_fps": 200,
+      "network_interface": "",
+      "urdf_path": "src/stark_sdk_py/descriptor/es1_v2_nohand_split/sw1_waist_urdf/sw1_waist.urdf",
+      "package_dirs": "src/stark_sdk_py/descriptor/es1_v2_nohand_split/sw1_waist_urdf",
+      "initial_positions": [
+        0.6,
+        -0.7,
+        0.0,
+        0.0
+      ],
+      "kp_default": [
+        10000.0,
+        10000.0,
+        10000.0,
+        1000.0
+      ],
+      "kd_default": [
+        300.0,
+        300.0,
+        300.0,
+        300.0
+      ],
+      "torque_max_limit": [
+        194.0,
+        194.0,
+        102.0,
+        61.0
+      ],
+      "torque_rated_limit": [
+        83.0,
+        83.0,
+        49.0,
+        49.0
+      ],
+      "dynamics_parameters": "",
+      "gravity_enabled": true,
+      "friction_enabled": false,
+      "inertia_coriolis_enabled": false
+    },
+    "upper_body": {
+      "type": "upper_body"
+    }
+  }
+}
