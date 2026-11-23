@@ -1,8 +1,10 @@
 """Show the SW1 V2 pose2 and a fixed Q12-800-60 board in MuJoCo.
 
-Use the SDK's Python environment. With no arguments, open the scene viewer.
+Use the SDK's Python environment. With no arguments, open the scene viewer and
+live left/right wrist previews. S saves both camera frames; Q closes both windows.
 --save-scene writes a reusable MJCF with absolute references to the SDK meshes.
---render writes an overview PNG and exits. MUJOCO_GL=egl supports headless rendering.
+--render writes an overview PNG and both wrist frames, then exits.
+MUJOCO_GL=egl supports headless rendering.
 The board position is an initial layout in base_link coordinates, in metres.
 """
 
@@ -15,7 +17,12 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
-from wrist_camera_preview import add_wrist_cameras
+from wrist_camera_preview import (
+    WristRenderer,
+    add_wrist_cameras,
+    combined_preview,
+    save_frames,
+)
 
 
 SDK_ROOT = Path("/home/tang/Project/Stark/stark_sdk_py")
@@ -180,6 +187,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--save-scene", type=Path)
     parser.add_argument("--render", type=Path)
+    parser.add_argument(
+        "--wrist-snapshots",
+        type=Path,
+        default=Path(__file__).parent / "artifacts/calibration_setup/cameras",
+    )
     args = parser.parse_args()
     spec, model, data = build_scene()
     camera = overview_camera()
@@ -193,28 +205,65 @@ def main():
     if args.save_scene:
         args.save_scene.parent.mkdir(parents=True, exist_ok=True)
         args.save_scene.write_text(spec.to_xml())
+    wrist_renderer = WristRenderer(model)
     if args.render:
         from PIL import Image
 
-        args.render.parent.mkdir(parents=True, exist_ok=True)
-        with mujoco.Renderer(model, height=1000, width=1500) as renderer:
-            renderer.update_scene(data, camera=camera)
-            Image.fromarray(renderer.render()).save(args.render)
+        try:
+            args.render.parent.mkdir(parents=True, exist_ok=True)
+            with mujoco.Renderer(model, height=1000, width=1500) as renderer:
+                renderer.update_scene(data, camera=camera)
+                Image.fromarray(renderer.render()).save(args.render)
+            frames = wrist_renderer.render(data)
+            save_frames(args.wrist_snapshots, frames, combined_preview(frames))
+        finally:
+            wrist_renderer.close()
         return
 
+    import cv2
     import mujoco.viewer as viewer_module
 
-    with viewer_module.launch_passive(
-        model, data, show_left_ui=False, show_right_ui=False
-    ) as viewer:
-        with viewer.lock():
-            viewer.cam.lookat[:] = camera.lookat
-            viewer.cam.distance = camera.distance
-            viewer.cam.azimuth = camera.azimuth
-            viewer.cam.elevation = camera.elevation
-        while viewer.is_running():
-            viewer.sync()
-            time.sleep(0.05)
+    title = "SW1 V2 - Left wrist + Right wrist - SIMULATION"
+    try:
+        with viewer_module.launch_passive(
+            model, data, show_left_ui=False, show_right_ui=False
+        ) as viewer:
+            with viewer.lock():
+                viewer.cam.lookat[:] = camera.lookat
+                viewer.cam.distance = camera.distance
+                viewer.cam.azimuth = camera.azimuth
+                viewer.cam.elevation = camera.elevation
+            cv2.namedWindow(title, cv2.WINDOW_NORMAL | cv2.WINDOW_GUI_NORMAL)
+            cv2.resizeWindow(title, 1280, 556)
+            cv2.moveWindow(title, 30, 35)
+            last_frame = time.monotonic()
+            frame_number = 0
+            while viewer.is_running():
+                frame_started = time.monotonic()
+                with viewer.lock():
+                    mujoco.mj_forward(model, data)
+                    frames = wrist_renderer.render(data)
+                now = time.monotonic()
+                frame_number += 1
+                preview = combined_preview(frames, frame_number, 1 / (now - last_frame))
+                last_frame = now
+                cv2.imshow(title, cv2.cvtColor(preview, cv2.COLOR_RGB2BGR))
+                key = cv2.waitKey(1) & 0xFF
+                if frame_number == 1 or key == ord("s"):
+                    save_frames(args.wrist_snapshots, frames, preview)
+                    print(
+                        f"Saved both wrist views to {args.wrist_snapshots}", flush=True
+                    )
+                if (
+                    key in (ord("q"), 27)
+                    or cv2.getWindowProperty(title, cv2.WND_PROP_VISIBLE) < 1
+                ):
+                    break
+                viewer.sync()
+                time.sleep(max(0, 1 / 15 - (time.monotonic() - frame_started)))
+    finally:
+        wrist_renderer.close()
+        cv2.destroyAllWindows()
 
 
 if __name__ == "__main__":
