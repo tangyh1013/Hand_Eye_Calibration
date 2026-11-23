@@ -4,6 +4,8 @@
 
 控制流程参考 `/home/tang/Project/Stark/stark_eno_test/durability/real_arm/sw1_arm_load_test.py` 和 `sw1_arm_pose_switch_enoa1.py`，直接复用 `durability/common` 中的 DDS 启动检查、控制权切换、时序预算和遥测收尾。当前实现已通过离线和模拟硬件测试，尚未在真机上执行。
 
+当前只接受 `board_facing_v2` 轨迹。旧规划允许镜头朝下、从超广角边缘看到板，已经失效；`artifacts/validated_plan/` 等旧导出结果不能继续使用。新的离线转换会按关节角和 URDF 重算运动段的相机朝向，检查板中心偏角 ≤25°、仰角 −15° 至 +30°、滚转 ±30°，不会信任文件中声称的相机位姿。几何约束共享自 `sim/Wrist_calibration/camera_geometry.py`。这些是名义安装与 pose2 下的离线检查，不代表真机光轴已经实测。
+
 ## 文件
 
 | 文件 | 用途 |
@@ -35,7 +37,7 @@ cd /home/tang/Project/Hand_Eye_Calibration
   real/Wrist_calibration/sim_to_real.py eth0 --execute --arm both --speed 0.5
 ```
 
-`--arm` 可选 `left`、`right`、`both`。默认先左臂 54 点并归位，再右臂 54 点并归位。两侧各 48 个拟合停点、6 个独立验证停点。`--speed` 范围为 `(0, 1]`，默认 0.5，仅延长运动段，保持每个拍摄点至少连续稳定 1 秒。默认完整轨迹约 22 分 30 秒，另计启动检查和实际到位等待。
+`--arm` 可选 `left`、`right`、`both`。默认先左臂 54 点并归位，再右臂 54 点并归位。两侧各 48 个拟合停点、6 个独立验证停点。`--speed` 范围为 `(0, 1]`，默认 0.5，仅延长运动段，保持每个拍摄点至少连续稳定 1 秒。新轨迹默认完整时间约 21 分 14 秒，另计启动检查和实际到位等待。
 
 如果使用运行中的 local_controller 管理控制权，显式增加 `--control-mode handoff`。该模式调用老化测试的 `acquire_pc_control`，在关闭 PC 控制器后调用 `return_to_local_hold`。默认 `direct` 与原 `enoa1` 入口的前提相同，不调用 local_controller API，不会替用户终止其他控制进程。
 
@@ -61,7 +63,7 @@ SW1 V2 双臂拆分模型与仿真整机模型的关节名称、轴、原点和�
 
 每次运行还保存 `trajectory.json`、`robot_config.json` 和 `run_report.json`。真实模式另启用老化测试相同的遥测，记录 `rt/lowcmd` 与 `rt/lowstate`。原仿真文件的 `simulation_only` 标记保留，转换结果标记 `hardware_validated: false`，运行报告区分完成、停止和失败。
 
-当前轨迹仍来自名义 FOV、估计相机安装位置和固定板位的仿真规划，真实输出内参、光学安装、手部姿态与现场间隙还需实测核对。已有仿真碰撞检查包含原模型的装配重叠容差，不代表真机间隙已验证。87% 左右的指标是整组图像累计覆盖率，单张标定板占画面 85% 的目标尚未实现。
+当前轨迹仍来自名义 FOV、估计相机安装位置和固定板位的仿真规划，真实输出内参、光学安装、手部姿态与现场间隙还需实测核对。已有仿真碰撞检查包含原模型的装配重叠容差，不代表真机间隙已验证。旧的 87% 累计覆盖指标已作废；新轨迹累计覆盖约 15%，单张内角点凸包面积约 1.5%–3.2%。单张标定板占画面 85% 的目标尚未实现。
 
 ## 离线测试
 

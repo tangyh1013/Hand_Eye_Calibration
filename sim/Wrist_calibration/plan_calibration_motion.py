@@ -1,0 +1,430 @@
+"""Generate board-facing wrist trajectories and render every accepted capture.
+
+Offline MuJoCo only. Run with MUJOCO_GL=egl and the SDK Python environment.
+The fixed camera transform is never aimed or adjusted independently of the wrist.
+"""
+
+import argparse
+import hashlib
+import json
+import math
+from pathlib import Path
+
+import cv2
+import mujoco
+import numpy as np
+from scipy.optimize import brentq
+from scipy.spatial.distance import cdist
+from scipy.spatial.transform import Rotation
+from scipy.stats import qmc
+
+from camera_geometry import (
+    FOV_HVD_DEG,
+    GEOMETRY_REVISION,
+    LENS_POSITION,
+    OPTICAL_TO_HOUSING,
+    VIEW_CONSTRAINTS,
+    camera_assumptions,
+    require_board_facing,
+)
+from view_calibration_setup import (
+    BOARD_CENTER,
+    BOARD_ROTATION,
+    BOARD_SIZE,
+    POSE_CONFIG,
+    URDF,
+    build_scene,
+)
+from wrist_camera_preview import WristRenderer, camera_pose
+
+ROOT = Path(__file__).resolve().parent
+MAX_STEP = 0.015
+FIT_COUNT, VALIDATION_COUNT = 48, 6
+V_MAX, A_MAX = 0.35, 0.6
+x, y = np.meshgrid((np.arange(11) - 5) * 0.06, (np.arange(8) - 3.5) * 0.06)
+CORNERS = BOARD_CENTER + np.c_[x.ravel(), y.ravel(), np.zeros(88)] @ BOARD_ROTATION.T
+OUTLINE = (
+    BOARD_CENTER
+    + np.array(
+        [[-0.4, -0.3, 0], [0.4, -0.3, 0], [0.4, 0.3, 0], [-0.4, 0.3, 0], [0, 0, 0]]
+    )
+    @ BOARD_ROTATION.T
+)
+HF, VF, DF = np.deg2rad(FOV_HVD_DEG) / 2
+
+
+def radius(theta, k):
+    return theta * (1 + k * theta**2)
+
+
+K_RADIAL = brentq(
+    lambda k: radius(DF, k) ** 2 - radius(HF, k) ** 2 - radius(VF, k) ** 2, 0, 1
+)
+
+
+def project(points, position, rotation):
+    optical = (points - position) @ rotation
+    radial = np.linalg.norm(optical[:, :2], axis=1)
+    theta = np.arctan2(radial, optical[:, 2])
+    scale = np.divide(
+        radius(theta, K_RADIAL), radial, out=np.zeros_like(radial), where=radial > 1e-12
+    )
+    return (
+        optical[:, :2]
+        * scale[:, None]
+        / [radius(HF, K_RADIAL), radius(VF, K_RADIAL)]
+        * 0.5
+        + 0.5
+    ) * [640, 480] - 0.5
+
+
+class SceneChecks:
+    def __init__(self, model, data):
+        self.model, self.data = model, data
+        self.baseline = {}
+        for c in data.contact:
+            key = tuple(sorted(c.geom))
+            self.baseline[key] = min(self.baseline.get(key, 0.0), float(c.dist))
+        self.ray_groups = np.array([1, 1, 0, 0, 1, 1], dtype=np.uint8)
+
+    def unobstructed(self, position, points):
+        delta = points - position
+        lengths = np.linalg.norm(delta, axis=1)
+        distances = np.zeros(len(points))
+        ids = np.zeros(len(points), dtype=np.int32)
+        mujoco.mj_multiRay(
+            self.model,
+            self.data,
+            position,
+            (delta / lengths[:, None]).ravel(),
+            self.ray_groups,
+            True,
+            -1,
+            ids,
+            distances,
+            len(points),
+            3,
+        )
+        return not np.any((distances >= 0) & (distances < lengths - 1e-5))
+
+    def pose(self, q):
+        self.data.qpos[:] = q
+        mujoco.mj_fwdPosition(self.model, self.data)
+        for side in ("left", "right"):
+            position, rotation = camera_pose(self.data, side)
+            try:
+                require_board_facing(position, rotation, BOARD_CENTER)
+            except ValueError:
+                return False
+            outline = project(OUTLINE, position, rotation)
+            if np.any(outline < [8, 8]) or np.any(outline > [631, 471]):
+                return False
+            if not self.unobstructed(position, OUTLINE):
+                return False
+        for c in self.data.contact:
+            key = tuple(sorted(c.geom))
+            allowed = self.baseline[key] - 0.0005 if key in self.baseline else -1e-5
+            if c.dist < allowed:
+                return False
+        return True
+
+    def path(self, origin, target):
+        n = max(2, int(np.ceil(np.abs(target - origin).max() / MAX_STEP)) + 1)
+        return all(
+            self.pose(origin + u * (target - origin)) for u in np.linspace(0, 1, n)
+        )
+
+
+def candidates(model, data, checks, side, power):
+    suffix = side[0]
+    addresses = np.array(
+        [model.joint(f"arm_j{i}_{suffix}").qposadr[0] for i in range(1, 8)]
+    )
+    # Explore modest shoulder/elbow motion near pose2. Wrist orientation is filtered
+    # from FK; independent virtual camera rotations are never optimisation variables.
+    lo = np.array([-1.2, -0.15, -0.8, -0.5, -0.9, -0.65, -0.4])
+    hi = np.array([0.7, 1.2, 0.8, 1.5, 0.9, 0.4, 0.4])
+    if side == "right":
+        lo[1], hi[1] = -hi[1], -lo[1]
+    lo = np.maximum(lo, model.jnt_range[addresses, 0] + 0.025)
+    hi = np.minimum(hi, model.jnt_range[addresses, 1] - 0.025)
+    raw = qmc.scale(
+        qmc.Sobol(7, scramble=True, seed=20261123).random_base2(power), lo, hi
+    )
+    pool = []
+    for values in np.vstack([np.zeros(7), raw]):
+        q = np.zeros(14)
+        q[addresses] = values
+        data.qpos[:] = q
+        mujoco.mj_kinematics(model, data)
+        housing = data.body(f"wrist_camera_{suffix}_link")
+        rot = housing.xmat.reshape(3, 3)
+        position = housing.xpos + rot @ LENS_POSITION[side]
+        rotation = rot @ OPTICAL_TO_HOUSING
+        if not (
+            0.9 < BOARD_CENTER[0] - position[0] < 1.55 and 0.55 < position[2] < 1.15
+        ):
+            continue
+        try:
+            metrics = require_board_facing(
+                position, rotation, BOARD_CENTER, margin_deg=3
+            )
+        except ValueError:
+            continue
+        if not checks.pose(q) or not checks.unobstructed(position, CORNERS):
+            continue
+        corners = project(CORNERS, position, rotation)
+        grid = corners.reshape(8, 11, 2)
+        spacing = min(
+            np.linalg.norm(np.diff(grid, axis=0), axis=2).min(),
+            np.linalg.norm(np.diff(grid, axis=1), axis=2).min(),
+        )
+        if spacing < 5:
+            continue
+        pool.append(
+            dict(
+                q=q,
+                position=position.copy(),
+                rotation=rotation.copy(),
+                corners=corners,
+                min_spacing=float(spacing),
+                metrics=metrics,
+            )
+        )
+    print(
+        f"{side}: {len(pool)} board-facing candidates from {len(raw)} samples",
+        flush=True,
+    )
+    return pool
+
+
+def select(pool, model, data, checks, renderer, side, output):
+    if len(pool) < FIT_COUNT + VALIDATION_COUNT:
+        raise RuntimeError(f"{side}: insufficient board-facing candidates")
+    home = np.zeros(14)
+    rotations = np.array([p["rotation"] for p in pool])
+    relative = Rotation.from_matrix(rotations[0].T @ rotations).as_rotvec()
+    features = np.c_[np.array([p["position"] for p in pool]) * 4, relative * 1.5]
+    used = set()
+    selected_indices = []
+    selected = []
+    current = home.copy()
+    rejects = dict(path=0, corners=0)
+    while len(selected) < FIT_COUNT + VALIDATION_COUNT:
+        if selected_indices:
+            score = cdist(features, features[selected_indices]).min(axis=1)
+        else:
+            score = -np.linalg.norm([p["q"] for p in pool], axis=1)
+        for i in used:
+            score[i] = -np.inf
+        if not np.isfinite(score).any():
+            raise RuntimeError(
+                f"{side}: only {len(selected)} valid connected captures, {rejects}"
+            )
+        index = int(score.argmax())
+        used.add(index)
+        p = pool[index]
+        # Verify entry, every transition and the eventual return, including view angles.
+        if not checks.path(p["q"], home) or not checks.path(current, p["q"]):
+            rejects["path"] += 1
+            continue
+        frame = renderer.render_camera(data, side)
+        found, corners = cv2.findChessboardCornersSB(
+            cv2.cvtColor(frame, cv2.COLOR_RGB2GRAY),
+            (11, 8),
+            cv2.CALIB_CB_NORMALIZE_IMAGE,
+        )
+        if not found:
+            rejects["corners"] += 1
+            continue
+        distances = cdist(p["corners"], corners.reshape(-1, 2))
+        error = float(distances.min(axis=1).max())
+        if error > 1.5 or len(set(distances.argmin(axis=1))) != 88:
+            rejects["corners"] += 1
+            continue
+        selected_indices.append(index)
+        current = p["q"].copy()
+        number = len(selected) + 1
+        image_path = output / "captures" / side / f"{number:03}.png"
+        image_path.parent.mkdir(parents=True, exist_ok=True)
+        if not cv2.imwrite(str(image_path), cv2.cvtColor(frame, cv2.COLOR_RGB2BGR)):
+            raise OSError(f"Could not write {image_path}")
+        gripper = data.body(f"arm_link7_{side[0]}")
+        transform = np.eye(4)
+        transform[:3, :3], transform[:3, 3] = gripper.xmat.reshape(3, 3), gripper.xpos
+        optical = np.eye(4)
+        optical[:3, :3], optical[:3, 3] = (
+            camera_pose(data, side)[1],
+            camera_pose(data, side)[0],
+        )
+        capture = {
+            "id": f"{side}_{number:03}",
+            "index": number,
+            "use": "fit" if number <= FIT_COUNT else "validation",
+            "image_path": str(image_path.relative_to(ROOT)),
+            "image_sha256": hashlib.sha256(image_path.read_bytes()).hexdigest(),
+            "position": p["position"].tolist(),
+            "rotation": p["rotation"].tolist(),
+            "min_spacing": p["min_spacing"],
+            "max_corner_error_px": error,
+            "predicted_corners_px": p["corners"].tolist(),
+            "detected_corners_px": corners.reshape(-1, 2).tolist(),
+            "gripper_frame": f"arm_link7_{side[0]}",
+            "T_base_gripper_planned": transform.tolist(),
+            "T_base_optical_nominal": optical.tolist(),
+            **p["metrics"],
+        }
+        selected.append((p["q"], capture))
+        if number % 9 == 0:
+            print(
+                f"{side}: rendered and detected {number}/54 captures; rejected {rejects}",
+                flush=True,
+            )
+    return selected
+
+
+def statistics(selected):
+    captures = [c for _, c in selected]
+    union = np.zeros((480, 640), np.uint8)
+    areas = []
+    for c in captures:
+        hull = cv2.convexHull(np.array(c["detected_corners_px"], np.float32))
+        areas.append(float(cv2.contourArea(hull)) / (640 * 480))
+        if c["use"] == "fit":
+            rounded = np.array(c["detected_corners_px"]).round().astype(np.int32)
+            cv2.fillConvexPoly(union, cv2.convexHull(rounded), 1)
+    positions = np.array([c["position"] for c in captures])
+    rotations = np.array([c["rotation"] for c in captures])
+    rotvec = Rotation.from_matrix(rotations[0].T @ rotations).as_rotvec()
+    return {
+        "capture_count": len(captures),
+        "fit_count": FIT_COUNT,
+        "validation_count": VALIDATION_COUNT,
+        "fit_corner_hull_union_fraction": float(union.mean()),
+        "single_frame_inner_corner_hull_area_fraction_range": [min(areas), max(areas)],
+        "camera_to_board_center_m_range": [
+            min(c["camera_to_board_center_m"] for c in captures),
+            max(c["camera_to_board_center_m"] for c in captures),
+        ],
+        "camera_position_xyz_m_bounds": [
+            positions.min(0).tolist(),
+            positions.max(0).tolist(),
+        ],
+        "relative_rotation_vector_singular_values": np.linalg.svd(
+            rotvec - rotvec.mean(0), compute_uv=False
+        ).tolist(),
+        "max_board_center_off_axis_deg": max(
+            c["board_center_off_axis_deg"] for c in captures
+        ),
+        "optical_elevation_deg_range": [
+            min(c["optical_elevation_deg"] for c in captures),
+            max(c["optical_elevation_deg"] for c in captures),
+        ],
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--output", type=Path, default=ROOT / "artifacts/calibration_motion"
+    )
+    parser.add_argument("--sample-power", type=int, default=16)
+    args = parser.parse_args()
+    output = args.output.resolve()
+    output.relative_to(ROOT)
+    output.mkdir(parents=True, exist_ok=False)
+    spec, model, data = build_scene(movable_arms=True)
+    checks = SceneChecks(model, data)
+    segments, stats, pool_counts = [], {}, {}
+    current = np.zeros(14)
+    clock = 0.0
+    renderer = WristRenderer(model)
+    try:
+        for side in ("left", "right"):
+            pool = candidates(model, data, checks, side, args.sample_power)
+            pool_counts[side] = len(pool)
+            selected = select(pool, model, data, checks, renderer, side, output)
+            stats[side] = statistics(selected)
+            started = clock
+            for target, capture in [*selected, (np.zeros(14), None)]:
+                delta = float(np.abs(target - current).max())
+                move = max(
+                    2.0,
+                    1.875 * delta / V_MAX,
+                    math.sqrt(10 / math.sqrt(3) * delta / A_MAX),
+                )
+                hold = 1.0 if capture is not None else 0.3
+                if capture:
+                    capture["time_s"] = clock + move + hold
+                segments.append(
+                    dict(
+                        start_s=clock,
+                        end_s=clock + move + hold,
+                        move_s=move,
+                        hold_s=hold,
+                        side=side,
+                        target_qpos=target.tolist(),
+                        capture=capture,
+                    )
+                )
+                clock += move + hold
+                current = target.copy()
+            stats[side]["duration_s"] = clock - started
+    finally:
+        renderer.close()
+    plan = {
+        "format": "sw1_wrist_calibration_preview_v1",
+        "geometry_revision": GEOMETRY_REVISION,
+        "simulation_only": True,
+        "source_urdf": str(URDF),
+        "source_urdf_sha256": hashlib.sha256(URDF.read_bytes()).hexdigest(),
+        "pose_config_sha256": hashlib.sha256(POSE_CONFIG.read_bytes()).hexdigest(),
+        "fixed_waist_pose2_rad": [0.6, -0.7, 0, 0],
+        "board": {
+            "model": "Q12-800-60",
+            "center_base_m": BOARD_CENTER.tolist(),
+            "rotation_world_from_board": BOARD_ROTATION.tolist(),
+            "outer_size_m": BOARD_SIZE.tolist(),
+            "square_size_m": 0.06,
+            "inner_corners": [11, 8],
+        },
+        "camera_assumptions": camera_assumptions(),
+        "view_constraints": VIEW_CONSTRAINTS,
+        "joint_names": [model.joint(i).name for i in range(model.njnt)],
+        "initial_qpos": np.zeros(14).tolist(),
+        "interpolation": "quintic_smoothstep",
+        "max_joint_velocity_rad_s": V_MAX,
+        "max_joint_acceleration_rad_s2": A_MAX,
+        "total_duration_s": clock,
+        "statistics": stats,
+        "segments": segments,
+        "generation": {
+            "sampling": "scrambled Sobol; FK board-facing constraints, pose diversity, collision and visibility checks",
+            "seed": 20261123,
+            "samples_per_arm": 2**args.sample_power,
+            "feasible_candidate_count": pool_counts,
+            "fit_image_count_per_arm": FIT_COUNT,
+            "held_out_image_count_per_arm": VALIDATION_COUNT,
+            "coverage_is_single_frame_area": False,
+        },
+        "collision_check": {
+            "method": "sampled convex visual mesh contacts",
+            "hands_included": True,
+            "max_joint_sample_step_rad": MAX_STEP,
+            "new_penetration_tolerance_m": 1e-5,
+            "existing_overlap_depth_increase_tolerance_m": 0.0005,
+            "baseline_overlaps": [
+                {"geom_ids": [int(g) for g in key], "signed_distance_m": depth}
+                for key, depth in checks.baseline.items()
+            ],
+            "continuous_collision_proof": False,
+            "dynamics_or_hardware_validated": False,
+        },
+    }
+    (output / "trajectory.json").write_text(json.dumps(plan, indent=2) + "\n")
+    (output / "sw1_v2_motion_scene.xml").write_text(spec.to_xml())
+    print(json.dumps({"duration_s": clock, "statistics": stats}, indent=2), flush=True)
+
+
+if __name__ == "__main__":
+    main()
