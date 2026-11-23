@@ -4,6 +4,8 @@ Use the SDK's Python environment. With no arguments, open the scene viewer and
 live left/right wrist previews. S saves both camera frames; Q closes both windows.
 --save-scene writes a reusable MJCF with absolute references to the SDK meshes.
 --render writes an overview PNG and both wrist frames, then exits.
+--trajectory replays an exported arm trajectory with the base, waist and board fixed.
+--speed changes simulation playback speed. Space pauses and R restarts playback.
 MUJOCO_GL=egl supports headless rendering.
 The board position is an initial layout in base_link coordinates, in metres.
 """
@@ -39,8 +41,8 @@ BOARD_COLUMNS, BOARD_ROWS = 12, 9
 BOARD_ROTATION = np.array([[0.0, 0.0, 1.0], [-1.0, 0.0, 0.0], [0.0, -1.0, 0.0]])
 
 
-def load_fixed_robot():
-    """Bake the SDK pose2 into fixed body transforms, preserving all hand meshes."""
+def load_fixed_robot(movable_arms=False):
+    """Fix the SDK pose2 body transforms, optionally retaining both arm chains."""
     root = ET.parse(URDF).getroot()
     compiler = ET.SubElement(ET.SubElement(root, "mujoco"), "compiler")
     compiler.attrib.update(
@@ -88,7 +90,8 @@ def load_fixed_robot():
         mujoco.mju_mat2Quat(quat_wxyz, rotation.ravel())
         body.quat = quat_wxyz
     for joint in list(spec.joints):
-        spec.delete(joint)
+        if not (movable_arms and joint.name.startswith("arm_j")):
+            spec.delete(joint)
     for geom in spec.geoms:
         geom.contype = 0
         geom.conaffinity = 0
@@ -103,8 +106,8 @@ def load_fixed_robot():
     return spec, model, data
 
 
-def build_scene():
-    spec, original_model, original_data = load_fixed_robot()
+def build_scene(movable_arms=False):
+    spec, original_model, original_data = load_fixed_robot(movable_arms)
     spec.modelname = "SW1_V2_pose2_Q12_800_60"
     add_wrist_cameras(spec)
     quat_wxyz = np.empty(4)
@@ -163,10 +166,18 @@ def build_scene():
     spec.visual.headlight.ambient[:] = [0.30, 0.30, 0.30]
     spec.visual.headlight.diffuse[:] = [0.55, 0.55, 0.55]
     spec.visual.headlight.specular[:] = [0.15, 0.15, 0.15]
+    if movable_arms:
+        for geom in spec.geoms:
+            if geom.type == mujoco.mjtGeom.mjGEOM_MESH or geom.parent.name in (
+                "world",
+                "calibration_board",
+            ):
+                geom.contype = geom.conaffinity = 1
     model = spec.compile()
     data = mujoco.MjData(model)
     mujoco.mj_forward(model, data)
-    assert model.nq == 0 and model.nv == 0
+    expected_dofs = 14 if movable_arms else 0
+    assert model.nq == expected_dofs and model.nv == expected_dofs
     for index in range(1, original_model.nbody):
         body = data.body(original_model.body(index).name)
         np.testing.assert_allclose(body.xpos, original_data.xpos[index], atol=1e-10)
@@ -187,13 +198,35 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--save-scene", type=Path)
     parser.add_argument("--render", type=Path)
+    parser.add_argument("--trajectory", type=Path)
+    parser.add_argument("--speed", type=float, default=1.0)
+    parser.add_argument(
+        "--start-at", type=float, default=0.0, help="Simulation time in seconds"
+    )
     parser.add_argument(
         "--wrist-snapshots",
         type=Path,
         default=Path(__file__).parent / "artifacts/calibration_setup/cameras",
     )
     args = parser.parse_args()
-    spec, model, data = build_scene()
+    if not np.isfinite(args.speed) or args.speed <= 0:
+        parser.error("--speed must be finite and positive")
+    if not np.isfinite(args.start_at) or args.start_at < 0:
+        parser.error("--start-at must be finite and nonnegative")
+    if args.start_at and not args.trajectory:
+        parser.error("--start-at requires --trajectory")
+    spec, model, data = build_scene(movable_arms=bool(args.trajectory))
+    motion = None
+    status = ""
+    if args.trajectory:
+        from calibration_motion import CalibrationMotion
+
+        motion = CalibrationMotion(args.trajectory, model, URDF, POSE_CONFIG)
+        data.qpos[:], status = motion.sample(args.start_at)
+        mujoco.mj_forward(model, data)
+        print(
+            f"Simulation trajectory: {len(motion.segments)} segments, {motion.duration:.1f} s, {args.speed:g}x playback"
+        )
     camera = overview_camera()
     for name in ("wrist_camera_l_link", "wrist_camera_r_link"):
         position = data.body(name).xpos
@@ -212,10 +245,16 @@ def main():
         try:
             args.render.parent.mkdir(parents=True, exist_ok=True)
             with mujoco.Renderer(model, height=1000, width=1500) as renderer:
-                renderer.update_scene(data, camera=camera)
+                overview_options = mujoco.MjvOption()
+                overview_options.geomgroup[3] = 1
+                renderer.update_scene(
+                    data, camera=camera, scene_option=overview_options
+                )
                 Image.fromarray(renderer.render()).save(args.render)
             frames = wrist_renderer.render(data)
-            save_frames(args.wrist_snapshots, frames, combined_preview(frames))
+            save_frames(
+                args.wrist_snapshots, frames, combined_preview(frames, status=status)
+            )
         finally:
             wrist_renderer.close()
         return
@@ -229,26 +268,51 @@ def main():
             model, data, show_left_ui=False, show_right_ui=False
         ) as viewer:
             with viewer.lock():
+                viewer.opt.geomgroup[3] = 1
                 viewer.cam.lookat[:] = camera.lookat
                 viewer.cam.distance = camera.distance
                 viewer.cam.azimuth = camera.azimuth
                 viewer.cam.elevation = camera.elevation
             cv2.namedWindow(title, cv2.WINDOW_NORMAL | cv2.WINDOW_GUI_NORMAL)
-            cv2.resizeWindow(title, 1280, 556)
+            cv2.resizeWindow(title, 1280, 584 if motion else 556)
             cv2.moveWindow(title, 30, 35)
             last_frame = time.monotonic()
             frame_number = 0
+            elapsed = args.start_at
+            playback_updated = time.monotonic()
+            paused = False
             while viewer.is_running():
                 frame_started = time.monotonic()
+                if motion:
+                    if not paused:
+                        elapsed = min(
+                            motion.duration,
+                            elapsed + (frame_started - playback_updated) * args.speed,
+                        )
+                    playback_updated = frame_started
                 with viewer.lock():
+                    if motion:
+                        data.qpos[:], status = motion.sample(elapsed)
                     mujoco.mj_forward(model, data)
                     frames = wrist_renderer.render(data)
                 now = time.monotonic()
                 frame_number += 1
-                preview = combined_preview(frames, frame_number, 1 / (now - last_frame))
+                display_status = (
+                    f"{status} | {args.speed:g}x | {'PAUSED' if paused else 'PLAY'} | Space pause | R restart"
+                    if motion
+                    else ""
+                )
+                preview = combined_preview(
+                    frames, frame_number, 1 / (now - last_frame), display_status
+                )
                 last_frame = now
                 cv2.imshow(title, cv2.cvtColor(preview, cv2.COLOR_RGB2BGR))
                 key = cv2.waitKey(1) & 0xFF
+                if motion and key == ord(" "):
+                    paused = not paused
+                if motion and key == ord("r"):
+                    elapsed = 0.0
+                    paused = False
                 if frame_number == 1 or key == ord("s"):
                     save_frames(args.wrist_snapshots, frames, preview)
                     print(

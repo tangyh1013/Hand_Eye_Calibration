@@ -104,28 +104,30 @@ class WristRenderer:
         self.renderer = mujoco.Renderer(model, width=FACE_SIZE, height=FACE_SIZE)
 
     def render(self, data):
-        frames = {}
-        for side in SIDES:
-            image = np.empty((HEIGHT, WIDTH, 3), dtype=np.uint8)
-            for face, mask, u, v in self.maps:
-                self.renderer.update_scene(
-                    data, camera=f"{side}_wrist_{face}", scene_option=self.options
-                )
-                face_image = self.renderer.render()
-                projected = cv2.remap(
-                    face_image, u, v, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE
-                )
-                image[mask] = projected[mask]
-            frames[side] = image
-        return frames
+        return {side: self.render_camera(data, side) for side in SIDES}
+
+    def render_camera(self, data, side):
+        image = np.empty((HEIGHT, WIDTH, 3), dtype=np.uint8)
+        for face, mask, u, v in self.maps:
+            self.renderer.update_scene(
+                data, camera=f"{side}_wrist_{face}", scene_option=self.options
+            )
+            face_image = self.renderer.render()
+            projected = cv2.remap(
+                face_image, u, v, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE
+            )
+            image[mask] = projected[mask]
+        return image
 
     def close(self):
         self.renderer.close()
 
 
-def combined_preview(frames, frame_number=0, fps=0.0):
+def combined_preview(frames, frame_number=0, fps=0.0, status=""):
     """Add labels around the RGB frames for the live window and saved preview."""
-    preview = np.full((HEIGHT + 76, WIDTH * 2, 3), (21, 31, 42), dtype=np.uint8)
+    preview = np.full(
+        (HEIGHT + (104 if status else 76), WIDTH * 2, 3), (21, 31, 42), dtype=np.uint8
+    )
     for index, side in enumerate(SIDES):
         x = index * WIDTH
         preview[44 : 44 + HEIGHT, x : x + WIDTH] = frames[side]
@@ -150,6 +152,17 @@ def combined_preview(frames, frame_number=0, fps=0.0):
         1,
         cv2.LINE_AA,
     )
+    if status:
+        cv2.putText(
+            preview,
+            status,
+            (14, HEIGHT + 94),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.52,
+            (107, 221, 183),
+            1,
+            cv2.LINE_AA,
+        )
     return preview
 
 
