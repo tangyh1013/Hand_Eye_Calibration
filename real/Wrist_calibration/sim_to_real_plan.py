@@ -29,6 +29,10 @@ def vector(values, size, label):
         raw.shape != (size,)
         or raw.dtype.kind not in "iuf"
         or not np.isfinite(raw).all()
+        or any(
+            isinstance(v, (bool, np.bool_))
+            for v in np.asarray(values, dtype=object).flat
+        )
     ):
         raise ValueError(f"{label} requires {size} finite numbers")
     result = np.array(raw, dtype=float, copy=True)
@@ -46,6 +50,60 @@ def number(value, label, minimum=0.0, strict=False):
 
 def joints(path):
     return {j.attrib["name"]: j for j in ET.parse(path).getroot().findall("joint")}
+
+
+class GripperKinematics:
+    """URDF forward kinematics in base_link, evaluated outside control callbacks."""
+
+    def __init__(self, path):
+        from scipy.spatial.transform import Rotation
+
+        self.rotation = Rotation
+        self.by_child = {}
+        for joint in joints(path).values():
+            origin = joint.find("origin")
+            xyz = (
+                np.fromstring(origin.get("xyz", "0 0 0"), sep=" ")
+                if origin is not None
+                else np.zeros(3)
+            )
+            rpy = (
+                np.fromstring(origin.get("rpy", "0 0 0"), sep=" ")
+                if origin is not None
+                else np.zeros(3)
+            )
+            transform = np.eye(4)
+            transform[:3, :3] = Rotation.from_euler("xyz", rpy).as_matrix()
+            transform[:3, 3] = xyz
+            axis = joint.find("axis")
+            self.by_child[joint.find("child").get("link")] = (
+                joint.get("name"),
+                joint.get("type"),
+                joint.find("parent").get("link"),
+                transform,
+                np.fromstring(axis.get("xyz"), sep=" ")
+                if axis is not None
+                else np.zeros(3),
+            )
+
+    def transform(self, frame, positions):
+        chain = []
+        while frame != "base_link":
+            joint = self.by_child[frame]
+            chain.append(joint)
+            frame = joint[2]
+        result = np.eye(4)
+        for name, kind, _, origin, axis in reversed(chain):
+            motion = np.eye(4)
+            angle = positions.get(name, 0.0)
+            if kind in ("revolute", "continuous"):
+                motion[:3, :3] = self.rotation.from_rotvec(axis * angle).as_matrix()
+            elif kind == "prismatic":
+                motion[:3, 3] = axis * angle
+            elif kind != "fixed":
+                raise ValueError(f"Unsupported joint type: {kind}")
+            result = result @ origin @ motion
+        return result
 
 
 @dataclass(frozen=True)
@@ -97,6 +155,7 @@ class Plan:
             "interpolation": "quintic_smoothstep",
             "nominal_duration_s": sum(s.move_s + s.hold_s for s in self.segments),
             "startup_alignment_s": 2.0,
+            "startup_settle_s": 1.0,
             "startup_alignment_max_delta_rad": 0.03,
             "capture_count": sum(s.capture is not None for s in self.segments),
             "capture_kind": "settled event with feedback, not a camera exposure",
@@ -197,6 +256,20 @@ def prepare_plan(source_path, config_path, sdk_root, *, side="both", speed=0.5):
         ):
             raise ValueError(f"{group}: torque limits exceed the V2 URDF/SDK bounds")
         torque_limits[group] = peak
+        for field in ("kp_default", "kd_default"):
+            if np.any(vector(entry[field], len(group_names), f"{group}.{field}") < 0):
+                raise ValueError(f"{group}: gains must be nonnegative")
+        initial = vector(
+            entry["initial_positions"], len(group_names), f"{group}.initial_positions"
+        )
+        if not np.array_equal(initial, waist if group == "waist" else np.zeros(7)):
+            raise ValueError(
+                f"{group}: configuration entry pose differs from the simulation"
+            )
+        if entry.get("network_interface", ""):
+            raise ValueError(
+                f"{group}: leave network_interface empty to use the explicit CLI interface"
+            )
 
     lower = np.array(
         [float(full_joints[n].find("limit").get("lower")) for n in ARM_NAMES]
@@ -235,6 +308,12 @@ def prepare_plan(source_path, config_path, sdk_root, *, side="both", speed=0.5):
                     "Capture IDs must be unique and holds at least one second"
                 )
             capture_ids.add(capture["id"])
+            expected_frame = "arm_link7_" + ("l" if moving_side == "left" else "r")
+            if capture["gripper_frame"] != expected_frame or capture["use"] not in (
+                "fit",
+                "validation",
+            ):
+                raise ValueError("Capture frame/use does not match its arm")
             capture = {k: capture[k] for k in ("id", "index", "use", "gripper_frame")}
         if side in ("both", moving_side):
             segments.append(
@@ -254,6 +333,14 @@ def prepare_plan(source_path, config_path, sdk_root, *, side="both", speed=0.5):
         or np.any(segments[-1].target != 0)
     ):
         raise ValueError("The selected trajectory must start and finish at pose2")
+    for selected_side in ("left", "right") if side == "both" else (side,):
+        if (
+            sum(s.side == selected_side and s.capture is not None for s in segments)
+            <= 30
+        ):
+            raise ValueError(
+                f"{selected_side}: calibration requires more than 30 capture stops"
+            )
     fingerprints = {
         "source": digest(source_path),
         "config": digest(config_path),
