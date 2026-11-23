@@ -59,6 +59,13 @@ class CameraGeometryTests(unittest.TestCase):
         for side in ("left", "right"):
             require_board_facing(*camera_pose(d, side), BOARD_CENTER)
 
+    def test_near_board_pose_is_rejected_even_when_optical_axis_is_aligned(self):
+        from view_calibration_setup import BOARD_ROTATION
+
+        with self.assertRaisesRegex(ValueError, "not facing"):
+            require_board_facing(np.array([-0.3, 0, 0]), BOARD_ROTATION, np.zeros(3))
+        require_board_facing(np.array([-0.7, 0, 0]), BOARD_ROTATION, np.zeros(3))
+
     def test_legacy_plan_cannot_silently_use_new_optics(self):
         with self.assertRaisesRegex(ValueError, "Obsolete"):
             validate_manifest({"format": "sw1_wrist_calibration_preview_v1"})

@@ -203,11 +203,8 @@ class WristRenderer:
         points = self.board_boundary @ board.xmat.reshape(3, 3).T + board.xpos
         position, rotation = camera_pose(data, side)
         pixels = project_points(points, position, rotation)
-        optical = (points - position) @ rotation
         full = bool(
-            np.all(optical[:, 2] > 0)
-            and np.all(pixels >= [0, 0])
-            and np.all(pixels <= [WIDTH - 1, HEIGHT - 1])
+            np.all(pixels >= [0, 0]) and np.all(pixels <= [WIDTH - 1, HEIGHT - 1])
         )
         return {"board_pixel_fraction": float(mask.mean()), "full_board_in_frame": full}
 
@@ -265,13 +262,19 @@ def combined_preview(
         else:
             info = board_stats[side]
             framing = "FULL BOARD" if info["full_board_in_frame"] else "CLIPPED"
-            label = f"{side.upper()} | BOARD {info['board_pixel_fraction'] * 100:.1f}% | {framing} | SIM 640x480"
+            if "fit_union_fraction" in info:
+                label = (
+                    f"{side.upper()} | SINGLE {info['board_pixel_fraction']:.1%} | "
+                    f"FIT UNION {info['fit_union_fraction']:.1%}/85% ({info['fit_capture_count']}) | {framing}"
+                )
+            else:
+                label = f"{side.upper()} | BOARD {info['board_pixel_fraction'] * 100:.1f}% | {framing} | SIM 640x480"
         cv2.putText(
             preview,
             label,
             (x + 14, 28),
             cv2.FONT_HERSHEY_SIMPLEX,
-            0.58,
+            0.49 if board_stats and "fit_union_fraction" in board_stats[side] else 0.58,
             (226, 236, 245),
             1,
             cv2.LINE_AA,

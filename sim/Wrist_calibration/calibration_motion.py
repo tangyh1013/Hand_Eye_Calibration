@@ -5,6 +5,7 @@ import json
 
 import numpy as np
 from camera_geometry import validate_manifest
+from coverage_metrics import coverage_history
 
 
 class CalibrationMotion:
@@ -58,6 +59,22 @@ class CalibrationMotion:
         self.starts = np.r_[0.0, self.ends[:-1]]
         self.duration = float(self.ends[-1])
         np.testing.assert_allclose(self.duration, self.plan["total_duration_s"])
+        self.coverage = {
+            side: coverage_history(self.plan, side)[2] for side in ("left", "right")
+        }
+
+    def coverage_at(self, elapsed):
+        """Replay saved fit-capture coverage; seeking/restarting never retains pixels."""
+        result = {}
+        for side, history in self.coverage.items():
+            count = int(
+                np.searchsorted([h["time_s"] for h in history], elapsed, side="right")
+            )
+            result[side] = {
+                "fit_capture_count": count,
+                "fit_union_fraction": history[count - 1]["fraction"] if count else 0.0,
+            }
+        return result
 
     def sample(self, elapsed):
         """Return joint angles and a display status, without stepping dynamics."""

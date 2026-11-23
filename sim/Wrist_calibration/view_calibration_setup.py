@@ -34,7 +34,7 @@ URDF = SDK_ROOT / (
     "scout_w1_wujihand2_wristcam_1022.urdf"
 )
 POSE_CONFIG = SDK_ROOT / "example/cfg/sw1_pose_sequence_demo.json"
-BOARD_CENTER = np.array([1.00, 0.00, 0.82])
+BOARD_CENTER = np.array([1.25, 0.00, 0.95])
 BOARD_SIZE = np.array([0.80, 0.60])
 SQUARE_SIZE = 0.06
 BOARD_COLUMNS, BOARD_ROWS = 12, 9
@@ -292,6 +292,9 @@ def main():
                 side: wrist_renderer.board_statistics(data, side)
                 for side in ("left", "right")
             }
+            if motion:
+                for side, info in motion.coverage_at(args.start_at).items():
+                    board_stats[side].update(info)
             save_frames(
                 args.wrist_snapshots,
                 frames,
@@ -347,6 +350,9 @@ def main():
                         side: wrist_renderer.board_statistics(data, side)
                         for side in ("left", "right")
                     }
+                    if motion:
+                        for side, info in motion.coverage_at(elapsed).items():
+                            board_stats[side].update(info)
                 now = time.monotonic()
                 frame_number += 1
                 display_status = (

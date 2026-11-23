@@ -34,6 +34,7 @@ from view_calibration_setup import (
     build_scene,
 )
 from wrist_camera_preview import WristRenderer, camera_pose, project_points as project
+from coverage_metrics import TARGET, read_board_mask
 
 ROOT = Path(__file__).resolve().parent
 MAX_STEP = 0.015
@@ -159,10 +160,10 @@ def candidates(model, data, checks, side, power):
     addresses = np.array(
         [model.joint(f"arm_j{i}_{suffix}").qposadr[0] for i in range(1, 8)]
     )
-    # Explore modest shoulder/elbow motion near pose2. Wrist orientation is filtered
-    # from FK; independent virtual camera rotations are never optimisation variables.
-    lo = np.array([-1.2, -0.15, -0.8, -0.5, -0.9, -0.65, -0.4])
-    hi = np.array([0.7, 1.2, 0.8, 1.5, 0.9, 0.4, 0.4])
+    # Include lateral sweeps and sensor roll for cumulative edge coverage. Optics
+    # remain rigid to the wrist; pitch, board distance and visibility are FK checks.
+    lo = np.array([-1.5, -0.23, -1.2, -0.6, -1.4, -0.75, -1.15])
+    hi = np.array([1.0, 1.4, 1.2, 1.8, 1.4, 0.58, 1.15])
     if side == "right":
         lo[1], hi[1] = -hi[1], -lo[1]
     lo = np.maximum(lo, model.jnt_range[addresses, 0] + 0.025)
@@ -180,13 +181,11 @@ def candidates(model, data, checks, side, power):
         rot = housing.xmat.reshape(3, 3)
         position = housing.xpos + rot @ LENS_POSITION[side]
         rotation = rot @ OPTICAL_TO_HOUSING
-        if not (
-            0.15 < checks.center[0] - position[0] < 1.55 and 0.55 < position[2] < 1.15
-        ):
+        if not 0.5 <= np.linalg.norm(checks.center - position) <= 0.9:
             continue
         try:
             metrics = require_board_facing(
-                position, rotation, checks.center, margin_deg=3
+                position, rotation, checks.center, margin_deg=1
             )
         except ValueError:
             continue
@@ -231,37 +230,59 @@ def select(pool, model, data, checks, renderer, side, output, min_board_fraction
     rotations = np.array([p["rotation"] for p in pool])
     relative = Rotation.from_matrix(rotations[0].T @ rotations).as_rotvec()
     features = np.c_[np.array([p["position"] for p in pool]) * 4, relative * 1.5]
-    hulls = np.zeros((len(pool), 120, 160), dtype=np.uint8)
+    footprints = np.zeros((len(pool), 120, 160), dtype=np.uint8)
     for i, point in enumerate(pool):
-        cv2.fillConvexPoly(
-            hulls[i], cv2.convexHull((point["corners"] / 4).round().astype(np.int32)), 1
+        cv2.fillPoly(
+            footprints[i],
+            [
+                (project(checks.outline, point["position"], point["rotation"]) / 4)
+                .round()
+                .astype(np.int32)
+            ],
+            1,
         )
     seen = np.zeros((120, 160), dtype=np.uint8)
+    actual_seen = np.zeros((480, 640), dtype=np.uint8)
     used = set()
     selected_indices = []
     selected = []
     current = home.copy()
     rejects = dict(path=0, corners=0)
-    while len(selected) < FIT_COUNT + VALIDATION_COUNT:
+    fit_count = validation_count = 0
+    while (
+        fit_count < FIT_COUNT
+        or actual_seen.mean() < TARGET
+        or validation_count < VALIDATION_COUNT
+    ):
+        is_fit = fit_count < FIT_COUNT or actual_seen.mean() < TARGET
+        if is_fit and fit_count >= 96:
+            raise RuntimeError(
+                f"{side}: target not reached after {fit_count} fit images: {actual_seen.mean():.3%}"
+            )
         if selected_indices:
             score = cdist(features, features[selected_indices]).min(axis=1)
-            if len(selected) < FIT_COUNT:
-                score += 8 * np.mean(hulls & (1 - seen), axis=(1, 2))
         else:
-            score = np.array([p["projected_board_fraction"] for p in pool])
+            score = np.zeros(len(pool))
+        if is_fit and actual_seen.mean() < TARGET + 0.005:
+            score += 1000 * np.mean(footprints & (1 - seen), axis=(1, 2))
         for i in used:
             score[i] = -np.inf
         if not np.isfinite(score).any():
             raise RuntimeError(
-                f"{side}: only {len(selected)} valid connected captures, {rejects}"
+                f"{side}: only {len(selected)} valid connected captures; coverage {actual_seen.mean():.3%}, {rejects}"
             )
         index = int(score.argmax())
         used.add(index)
         p = pool[index]
         # Verify entry, every transition and the eventual return, including view angles.
-        if not checks.path(p["q"], home) or not checks.path(current, p["q"]):
+        if not checks.path(p["q"], home):
             rejects["path"] += 1
             continue
+        via_pose2 = not checks.path(current, p["q"])
+        # Both paths through pose2 have already been checked, in either direction.
+        # The exported plan includes this transit when the direct path is invalid.
+        data.qpos[:] = p["q"]
+        mujoco.mj_fwdPosition(model, data)
         frame = renderer.render_camera(data, side)
         found, corners = cv2.findChessboardCornersSB(
             cv2.cvtColor(frame, cv2.COLOR_RGB2GRAY),
@@ -282,8 +303,12 @@ def select(pool, model, data, checks, renderer, side, output, min_board_fraction
             rejects["corners"] += 1
             continue
         selected_indices.append(index)
-        if len(selected) < FIT_COUNT:
-            seen |= hulls[index]
+        if is_fit:
+            actual_seen |= board_mask
+            seen = cv2.resize(actual_seen, (160, 120), interpolation=cv2.INTER_NEAREST)
+            fit_count += 1
+        else:
+            validation_count += 1
         current = p["q"].copy()
         number = len(selected) + 1
         image_path = output / "captures" / side / f"{number:03}.png"
@@ -305,12 +330,14 @@ def select(pool, model, data, checks, renderer, side, output, min_board_fraction
         capture = {
             "id": f"{side}_{number:03}",
             "index": number,
-            "use": "fit" if number <= FIT_COUNT else "validation",
+            "use": "fit" if is_fit else "validation",
+            "via_pose2": via_pose2,
             "image_path": str(image_path.relative_to(ROOT)),
             "image_sha256": hashlib.sha256(image_path.read_bytes()).hexdigest(),
             "board_mask_path": str(mask_path.relative_to(ROOT)),
             "board_mask_sha256": hashlib.sha256(mask_path.read_bytes()).hexdigest(),
             "board_pixel_fraction": board_fraction,
+            "fit_board_union_fraction_after_capture": float(actual_seen.mean()),
             "robot_board_clearance_lower_bound_m": checks.board_clearance(),
             "position": p["position"].tolist(),
             "rotation": p["rotation"].tolist(),
@@ -324,9 +351,9 @@ def select(pool, model, data, checks, renderer, side, output, min_board_fraction
             **p["metrics"],
         }
         selected.append((p["q"], capture))
-        if number % 9 == 0:
+        if number % 6 == 0 or number == 1:
             print(
-                f"{side}: rendered and detected {number}/54 captures; rejected {rejects}",
+                f"{side}: {fit_count} fit + {validation_count} validation, actual union {actual_seen.mean():.3%}; rejected {rejects}",
                 flush=True,
             )
     return selected
@@ -335,11 +362,13 @@ def select(pool, model, data, checks, renderer, side, output, min_board_fraction
 def statistics(selected):
     captures = [c for _, c in selected]
     union = np.zeros((480, 640), np.uint8)
+    board_union = np.zeros_like(union, dtype=bool)
     areas = []
     for c in captures:
         hull = cv2.convexHull(np.array(c["detected_corners_px"], np.float32))
         areas.append(float(cv2.contourArea(hull)) / (640 * 480))
         if c["use"] == "fit":
+            board_union |= read_board_mask(c)
             rounded = np.array(c["detected_corners_px"]).round().astype(np.int32)
             cv2.fillConvexPoly(union, cv2.convexHull(rounded), 1)
     positions = np.array([c["position"] for c in captures])
@@ -347,8 +376,11 @@ def statistics(selected):
     rotvec = Rotation.from_matrix(rotations[0].T @ rotations).as_rotvec()
     return {
         "capture_count": len(captures),
-        "fit_count": FIT_COUNT,
-        "validation_count": VALIDATION_COUNT,
+        "fit_count": sum(c["use"] == "fit" for c in captures),
+        "validation_count": sum(c["use"] == "validation" for c in captures),
+        "fit_board_mask_union_fraction": float(board_union.mean()),
+        "fit_board_mask_union_pixels": int(board_union.sum()),
+        "cumulative_board_coverage_target_met": bool(board_union.mean() >= TARGET),
         "fit_corner_hull_union_fraction": float(union.mean()),
         "single_frame_inner_corner_hull_area_fraction_range": [min(areas), max(areas)],
         "single_frame_board_pixel_fraction_range": [
@@ -379,19 +411,90 @@ def statistics(selected):
     }
 
 
+def move_duration(origin, target):
+    delta = float(np.abs(target - origin).max())
+    return max(
+        2.0,
+        1.875 * delta / V_MAX,
+        math.sqrt(10 / math.sqrt(3) * delta / A_MAX),
+    )
+
+
+def order_captures(selected, checks):
+    """Visit nearby validated poses, keeping held-out views after the fitting set."""
+    current = np.zeros(14)
+    ordered = []
+    union = np.zeros((480, 640), dtype=bool)
+    for use in ("fit", "validation"):
+        remaining = [item for item in selected if item[1]["use"] == use]
+        while remaining:
+            indices = sorted(
+                range(len(remaining)),
+                key=lambda i: move_duration(current, remaining[i][0]),
+            )
+            chosen, via_pose2 = indices[0], True
+            for index in indices:
+                if checks.path(current, remaining[index][0]):
+                    chosen, via_pose2 = index, False
+                    break
+            target, capture = remaining.pop(chosen)
+            if via_pose2 and not (
+                checks.path(current, np.zeros(14)) and checks.path(np.zeros(14), target)
+            ):
+                raise ValueError("No validated transition through pose2")
+            capture["via_pose2"] = via_pose2
+            capture["index"] = len(ordered) + 1
+            if use == "fit":
+                union |= read_board_mask(capture)
+            capture["fit_board_union_fraction_after_capture"] = float(union.mean())
+            ordered.append((target, capture))
+            current = target
+    return ordered
+
+
+def make_segments(selected, side, clock):
+    waypoints = []
+    for target, capture in selected:
+        if capture["via_pose2"]:
+            waypoints.append((np.zeros(14), None))
+        waypoints.append((target, capture))
+    waypoints.append((np.zeros(14), None))
+    current = np.zeros(14)
+    segments = []
+    for target, capture in waypoints:
+        move = move_duration(current, target)
+        hold = 1.0 if capture is not None else 0.3
+        if capture:
+            capture["time_s"] = clock + move + hold
+        segments.append(
+            dict(
+                start_s=clock,
+                end_s=clock + move + hold,
+                move_s=move,
+                hold_s=hold,
+                side=side,
+                target_qpos=target.tolist(),
+                capture=capture,
+            )
+        )
+        clock += move + hold
+        current = target
+    return segments, clock
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--output", type=Path, default=ROOT / "artifacts/calibration_motion"
     )
-    parser.add_argument("--sample-power", type=int, default=18)
+    parser.add_argument("--sample-power", type=int, default=19)
     parser.add_argument(
         "--board-center", nargs=3, type=float, default=BOARD_CENTER.tolist()
     )
     parser.add_argument(
         "--min-board-fraction",
         type=float,
-        default=0.30,
+        default=0.0,
         help="Minimum actual board pixel area per capture, between 0 and 1",
     )
     args = parser.parse_args()
@@ -410,13 +513,15 @@ def main():
             "The proposed board placement fails the pose2 entry view/clearance checks"
         )
     segments, stats, pool_counts = [], {}, {}
-    current = np.zeros(14)
     clock = 0.0
     renderer = WristRenderer(model)
     try:
         for side in ("left", "right"):
             pool = candidates(model, data, checks, side, args.sample_power)
             pool_counts[side] = len(pool)
+            np.savez_compressed(
+                output / f"candidates_{side}.npz", q=[p["q"] for p in pool]
+            )
             selected = select(
                 pool,
                 model,
@@ -427,31 +532,11 @@ def main():
                 output,
                 args.min_board_fraction,
             )
+            selected = order_captures(selected, checks)
             stats[side] = statistics(selected)
             started = clock
-            for target, capture in [*selected, (np.zeros(14), None)]:
-                delta = float(np.abs(target - current).max())
-                move = max(
-                    2.0,
-                    1.875 * delta / V_MAX,
-                    math.sqrt(10 / math.sqrt(3) * delta / A_MAX),
-                )
-                hold = 1.0 if capture is not None else 0.3
-                if capture:
-                    capture["time_s"] = clock + move + hold
-                segments.append(
-                    dict(
-                        start_s=clock,
-                        end_s=clock + move + hold,
-                        move_s=move,
-                        hold_s=hold,
-                        side=side,
-                        target_qpos=target.tolist(),
-                        capture=capture,
-                    )
-                )
-                clock += move + hold
-                current = target.copy()
+            side_segments, clock = make_segments(selected, side, clock)
+            segments.extend(side_segments)
             stats[side]["duration_s"] = clock - started
     finally:
         renderer.close()
@@ -482,13 +567,16 @@ def main():
         "statistics": stats,
         "segments": segments,
         "generation": {
-            "sampling": "scrambled Sobol; FK board-facing constraints, pose diversity, collision and visibility checks",
+            "sampling": "scrambled Sobol; greedy per-camera board-mask union, pose diversity, FK, collision and visibility checks",
             "seed": 20261123,
             "samples_per_arm": 2**args.sample_power,
             "feasible_candidate_count": pool_counts,
-            "fit_image_count_per_arm": FIT_COUNT,
+            "minimum_fit_image_count_per_arm": FIT_COUNT,
             "held_out_image_count_per_arm": VALIDATION_COUNT,
             "coverage_is_single_frame_area": False,
+            "coverage_definition": "union of actual board segmentation pixels across fit captures, computed separately per camera",
+            "target_cumulative_board_fraction": TARGET,
+            "capture_order": "nearest feasible joint-space transition; fit set before held-out validation; pose2 transit only if needed",
             "min_board_pixel_fraction": args.min_board_fraction,
         },
         "collision_check": {

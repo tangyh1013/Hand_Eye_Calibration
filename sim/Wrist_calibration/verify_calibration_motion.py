@@ -17,6 +17,7 @@ from camera_geometry import require_board_facing
 from plan_calibration_motion import board_corners, SceneChecks, project
 from view_calibration_setup import build_scene, URDF, POSE_CONFIG
 from wrist_camera_preview import camera_pose
+from coverage_metrics import coverage_report, TARGET
 
 root = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser(description=__doc__)
@@ -37,6 +38,7 @@ count = 0
 maxstep = 0.0
 maxvel = 0.0
 maxacc = 0.0
+minimum_board_clearance = float("inf")
 actual_counts = {}
 view_samples = {side: [] for side in ("left", "right")}
 for i, s in enumerate(motion.segments):
@@ -56,6 +58,7 @@ for i, s in enumerate(motion.segments):
                 assert abs(q[j]) < 1e-12
         d.qpos[:] = q
         assert checks.pose(q), (i, t, "view direction, board visibility or collision")
+        minimum_board_clearance = min(minimum_board_clearance, checks.board_clearance())
         for side in view_samples:
             view_samples[side].append(
                 require_board_facing(*camera_pose(d, side), board_center)
@@ -126,7 +129,11 @@ for side in ("left", "right"):
                 mask, cv2.convexHull(corners.reshape(-1, 2).round().astype(np.int32)), 1
             )
     expected = motion.plan["statistics"][side]
-    assert counts == {"fit": 48, "validation": 6}
+    assert counts == {
+        "fit": expected["fit_count"],
+        "validation": expected["validation_count"],
+    }
+    assert counts["fit"] >= 48 and counts["validation"] == 6
     assert abs(float(mask.mean()) - expected["fit_corner_hull_union_fraction"]) < 1e-12
     actual_counts[side] = {
         "images": counts,
@@ -139,8 +146,21 @@ for side in ("left", "right"):
         if board_fractions
         else None,
     }
+coverage = coverage_report(motion.plan)
+for side, result in coverage["sides"].items():
+    assert result["fit_union_fraction"] >= TARGET, (
+        side,
+        "cumulative coverage below target",
+    )
+    expected = motion.plan["statistics"][side]
+    assert (
+        abs(result["fit_union_fraction"] - expected["fit_board_mask_union_fraction"])
+        < 1e-12
+    )
+    actual_counts[side]["fit_board_mask_union_fraction"] = result["fit_union_fraction"]
 report = {
     "result": "pass",
+    "source_plan_sha256": hashlib.sha256(args.plan.read_bytes()).hexdigest(),
     "sampled_configurations": count,
     "largest_joint_sample_step_rad": maxstep,
     "max_joint_velocity_rad_s": float(maxvel),
@@ -161,6 +181,10 @@ report = {
                 max(v["optical_elevation_deg"] for v in values),
             ],
             "max_abs_image_roll_deg": max(abs(v["image_roll_deg"]) for v in values),
+            "camera_to_board_center_m_range": [
+                min(v["camera_to_board_center_m"] for v in values),
+                max(v["camera_to_board_center_m"] for v in values),
+            ],
             "outer_board_visible_throughout_sampled_path": True,
         }
         for side, values in view_samples.items()
@@ -168,6 +192,7 @@ report = {
     "simulation_only": True,
     "board_center_base_m": board_center.tolist(),
     "robot_board_clearance_at_least_m": 0.02,
+    "sampled_minimum_robot_board_clearance_lower_bound_m": minimum_board_clearance,
 }
 (args.plan.parent / "validation_report.json").write_text(
     json.dumps(report, indent=2) + "\n"

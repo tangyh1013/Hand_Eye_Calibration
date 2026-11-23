@@ -5,9 +5,11 @@ import json
 from pathlib import Path
 
 import numpy as np
+import cv2
 
 from plan_calibration_motion import SceneChecks, candidates
 from view_calibration_setup import build_scene
+from wrist_camera_preview import project_points
 
 
 def main():
@@ -17,11 +19,11 @@ def main():
         type=Path,
         default=Path(__file__).resolve().parent / "artifacts/board_layout_search.json",
     )
-    parser.add_argument("--sample-power", type=int, default=12)
+    parser.add_argument("--sample-power", type=int, default=14)
     args = parser.parse_args()
     rows = []
-    for x in (0.93, 0.96, 1.0, 1.04, 1.10):
-        for z in (0.76, 0.82, 0.88):
+    for x in (1.15, 1.25, 1.35):
+        for z in (0.85, 0.95, 1.05):
             center = [x, 0.0, z]
             _, model, data = build_scene(movable_arms=True, board_center=center)
             checks = SceneChecks(model, data)
@@ -33,30 +35,35 @@ def main():
             if row["pose2_valid"]:
                 for side in ("left", "right"):
                     pool = candidates(model, data, checks, side, args.sample_power)
-                    ordered = sorted(
-                        pool, key=lambda p: p["projected_board_fraction"], reverse=True
-                    )
-                    reachable = []
-                    # Check actual continuous joint-space entry/return samples for
-                    # the largest candidates; a good endpoint alone is insufficient.
-                    for point in ordered[:40]:
-                        if checks.path(np.zeros(14), point["q"]):
-                            reachable.append(point)
-                        if len(reachable) == 3:
+                    footprints = np.zeros((len(pool), 120, 160), dtype=np.uint8)
+                    for index, point in enumerate(pool):
+                        pixels = project_points(
+                            checks.outline, point["position"], point["rotation"]
+                        )
+                        cv2.fillPoly(
+                            footprints[index],
+                            [(pixels / 4).round().astype(np.int32)],
+                            1,
+                        )
+                    union = np.zeros((120, 160), dtype=np.uint8)
+                    used, accepted = set(), []
+                    while len(used) < len(pool) and len(accepted) < 48:
+                        gains = np.count_nonzero(footprints & (1 - union), axis=(1, 2))
+                        gains[list(used)] = -1
+                        index = int(gains.argmax())
+                        if gains[index] <= 0:
                             break
-                    fractions = [p["projected_board_fraction"] for p in pool]
+                        used.add(index)
+                        if checks.path(np.zeros(14), pool[index]["q"]):
+                            union |= footprints[index]
+                            accepted.append(index)
                     row["sides"][side] = {
                         "candidate_count": len(pool),
-                        "count_over_25_percent": sum(a >= 0.25 for a in fractions),
-                        "count_over_30_percent": sum(a >= 0.30 for a in fractions),
-                        "best_reachable_board_fraction": max(
-                            (p["projected_board_fraction"] for p in reachable),
-                            default=0.0,
-                        ),
-                        "best_qpos": reachable[0]["q"].tolist() if reachable else None,
+                        "greedy_reachable_count": len(accepted),
+                        "projected_union_estimate": float(union.mean()),
                     }
             row["score"] = min(
-                (s["best_reachable_board_fraction"] for s in row["sides"].values()),
+                (s["projected_union_estimate"] for s in row["sides"].values()),
                 default=0.0,
             )
             rows.append(row)
@@ -65,7 +72,9 @@ def main():
     report = {
         "simulation_only": True,
         "projection": "unchanged nominal FOV",
-        "score": "minimum of left/right best reachable projected board area",
+        "score": "minimum of left/right cumulative projected board footprint union",
+        "acceptance": "search estimates only; final plan must pass actual image detection and full-resolution segmentation union >=85% separately per eye",
+        "capture_distance_m_range": [0.5, 0.9],
         "hands_in_collision_checks": True,
         "minimum_robot_board_clearance_m": 0.02,
         "samples_per_arm_per_layout": 2**args.sample_power,

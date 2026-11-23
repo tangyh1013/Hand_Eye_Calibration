@@ -42,10 +42,11 @@ class PlanTests(unittest.TestCase):
                 config_path.write_text(json.dumps(config))
             return prepare_plan(path, config_path, SDK, **options)
 
-    def test_actual_plan_maps_all_joints_and_keeps_108_captures(self):
+    def test_actual_plan_maps_all_joints_and_keeps_every_capture(self):
         plan = self.load(speed=0.5)
-        self.assertEqual(sum(s.capture is not None for s in plan.segments), 108)
-        self.assertEqual(len(plan.segments), 110)
+        expected = sum(v["capture_count"] for v in self.source["statistics"].values())
+        self.assertEqual(sum(s.capture is not None for s in plan.segments), expected)
+        self.assertEqual(len(plan.segments), len(self.source["segments"]))
         for source, segment in zip(self.source["segments"], plan.segments):
             np.testing.assert_array_equal(segment.target, source["target_qpos"])
             self.assertAlmostEqual(segment.move_s, source["move_s"] * 2)
@@ -55,8 +56,14 @@ class PlanTests(unittest.TestCase):
 
     def test_right_only_starts_and_finishes_with_both_arms_zero(self):
         plan = self.load(side="right")
-        self.assertEqual(len(plan.segments), 55)
-        self.assertEqual(sum(s.capture is not None for s in plan.segments), 54)
+        self.assertEqual(
+            len(plan.segments),
+            sum(s["side"] == "right" for s in self.source["segments"]),
+        )
+        self.assertEqual(
+            sum(s.capture is not None for s in plan.segments),
+            self.source["statistics"]["right"]["capture_count"],
+        )
         np.testing.assert_array_equal(plan.segments[0].origin, np.zeros(14))
         np.testing.assert_array_equal(plan.segments[-1].target, np.zeros(14))
 
@@ -225,7 +232,7 @@ class RuntimeTests(FeedbackFixtures, unittest.TestCase):
                 atol=1e-9,
             )
 
-    def test_default_cli_is_offline_and_writes_all_108_events(self):
+    def test_default_cli_is_offline_and_writes_every_capture_event(self):
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / "run"
             with patch.object(
@@ -241,7 +248,12 @@ class RuntimeTests(FeedbackFixtures, unittest.TestCase):
             report = json.loads((output / "run_report.json").read_text())
             self.assertTrue(report["completed"])
             self.assertFalse(report["hardware_commands_enabled"])
-            self.assertEqual(len(events), 108)
+            source = json.loads(SIM_PLAN.read_text())
+            expected_ids = {
+                s["capture"]["id"] for s in source["segments"] if s["capture"]
+            }
+            self.assertEqual({e["id"] for e in events}, expected_ids)
+            self.assertEqual(len(events), len(expected_ids))
             self.assertTrue(all(e["synthetic_feedback"] for e in events))
             self.assertNotIn("stark_sdk_py.robot", sys.modules)
 
