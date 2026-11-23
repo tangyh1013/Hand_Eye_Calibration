@@ -27,7 +27,7 @@ ARM_GROUP_NAMES = {
     "left_arm": ARM_NAMES[:7],
     "right_arm": ARM_NAMES[7:],
 }
-GROUP_NAMES = {**ARM_GROUP_NAMES, "waist": WAIST_NAMES}  # Feedback and FK only.
+GROUP_NAMES = ARM_GROUP_NAMES
 MAX_VELOCITY = 0.35
 MAX_ACCELERATION = 0.6
 
@@ -99,9 +99,9 @@ class GripperKinematics:
                 else np.zeros(3),
             )
 
-    def transform(self, frame, positions):
+    def transform(self, frame, positions, reference_frame="base_link"):
         chain = []
-        while frame != "base_link":
+        while frame != reference_frame:
             joint = self.by_child[frame]
             chain.append(joint)
             frame = joint[2]
@@ -156,7 +156,7 @@ class Plan:
         return {
             "format": "sw1_wrist_sim_to_real_v1",
             "geometry_revision": GEOMETRY_REVISION,
-            "execution_revision": "arms_only_self_locked_waist_v1",
+            "execution_revision": "arm_joints_only_v2",
             "view_constraints": VIEW_CONSTRAINTS,
             "hardware_validated": False,
             "source_simulation_only": True,
@@ -167,11 +167,12 @@ class Plan:
             "source_urdf": str(self.urdf_path),
             "source_urdf_sha256": self.fingerprints["urdf"],
             "joint_names": ARM_NAMES,
-            "required_waist_pose2_rad": self.waist.tolist(),
+            "simulation_fixed_waist_pose2_rad": self.waist.tolist(),
             "required_fixed_board": self.board,
             "controlled_groups": list(ARM_GROUP_NAMES),
-            "read_only_groups": ["waist"],
-            "waist_support": "mechanical self-lock at pose2; no commanded waist slot",
+            "read_only_groups": [],
+            "feedback_scope": "14 arm joints only; no waist or IMU input",
+            "robot_reference_frame": "body_face",
             "bridge_config_sha256": self.fingerprints["bridge"],
             "firmware_hold_scope": "SDK global Hold retained for startup/stop/exit",
             "speed": self.speed,
@@ -266,7 +267,7 @@ def prepare_plan(source_path, config_path, sdk_root, *, side="both", speed=0.5):
     for group, group_names in ARM_GROUP_NAMES.items():
         entry = config[group]
         if entry["type"] != "advanced_arm" or entry["control_fps"] != 200:
-            raise ValueError(f"{group}: expected a 200 Hz advanced controller")
+            raise ValueError(f"{group}: expected a 200 Hz advanced arm controller")
         split_joints = joints(sdk_root / entry["urdf_path"])
         active_names = {
             name for name, j in split_joints.items() if j.get("type") != "fixed"

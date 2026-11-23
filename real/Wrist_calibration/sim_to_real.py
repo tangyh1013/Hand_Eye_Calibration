@@ -30,7 +30,7 @@ from sim_to_real_runtime import FeedbackGuard, SettledReplay, arm_feedback, velo
 
 HERE = Path(__file__).resolve().parent
 SDK_ROOT = Path("/home/tang/Project/Stark/stark_sdk_py")
-ENO_ROOT = SDK_ROOT.parent / "stark_eno_test"
+ENO_ROOT = Path("/home/tang/eno/stark_eno_test")
 SIM_PLAN = (
     HERE.parents[1]
     / "sim/Wrist_calibration/artifacts/calibration_motion/trajectory.json"
@@ -68,7 +68,8 @@ def capture_record(event, states, desired, *, synthetic=False):
                 "sample_tick": int(state.sample_tick),
                 "published_monotonic_ns": int(state.published_monotonic_ns),
             }
-            for group, state in states.items()
+            for group in ARM_GROUP_NAMES
+            for state in (states[group],)
         },
     }
 
@@ -103,9 +104,10 @@ class CaptureWriter:
                         names, record["observed"][group]["position"], strict=True
                     )
                 }
-                record["observed_T_base_gripper"] = self.kinematics.transform(
-                    record["gripper_frame"], positions
+                record["observed_T_body_gripper"] = self.kinematics.transform(
+                    record["gripper_frame"], positions, reference_frame="body_face"
                 ).tolist()
+                record["robot_reference_frame"] = "body_face"
                 self.file.write(json.dumps(record, allow_nan=False) + "\n")
                 self.file.flush()
                 self.count += 1
@@ -159,8 +161,8 @@ def dry_run(plan, writer):
             states = {}
             for group, names in GROUP_NAMES.items():
                 selection = slice(0, 7) if group == "left_arm" else slice(7, 14)
-                position = plan.waist.copy() if group == "waist" else q[selection]
-                velocity = np.zeros(4) if group == "waist" else dq[selection]
+                position = q[selection]
+                velocity = dq[selection]
                 states[group] = SimpleNamespace(
                     position=position,
                     velocity=velocity,
@@ -171,7 +173,7 @@ def dry_run(plan, writer):
                     sample_tick=tick,
                     published_monotonic_ns=now_ns,
                 )
-            guard.check(states, now, q, plan.waist)
+            guard.check(states, now, q)
             desired, _, _, event = runner.step(
                 elapsed, arm_feedback(states), velocities(states)
             )
@@ -197,7 +199,6 @@ def execute(plan, args, log_dir, writer):
     import stark_telemetry as tlm
     from stark_sdk_py import STARK_SDK_PY_ROOT_DIR
     from stark_sdk_py.robot import Robot
-    from waist_observer import WaistObserver
 
     if Path(STARK_SDK_PY_ROOT_DIR).resolve() != args.sdk_root.resolve():
         raise ValueError("The imported SDK does not match the validated --sdk-root")
@@ -210,7 +211,6 @@ def execute(plan, args, log_dir, writer):
         raise ValueError("The runtime configuration changed after offline validation")
 
     robot = None
-    waist_observer = None
     telemetry_started = False
     control_closed = False
     running = False
@@ -235,32 +235,12 @@ def execute(plan, args, log_dir, writer):
             gate.wait_until_arms_ready(timeout_s=5)
         finally:
             gate.close()
-        waist_observer = WaistObserver(args.network_interface, plan.urdf_path)
-        waist_observer.wait_ready(timeout_s=5)
-        # Check the fixed pose before constructing any command-producing object.
-        observed_waist = waist_observer.get_state()
-        if (
-            np.max(np.abs(observed_waist.position - plan.waist)) > 0.03
-            or np.max(np.abs(observed_waist.velocity)) > 0.03
-        ):
-            raise RuntimeError(
-                "Mechanically locked waist must already be stationary at pose2"
-            )
-
-        class ArmOnlyRobot(Robot):
-            def start(self):
-                if set(self.controllers) != set(ARM_GROUP_NAMES):
-                    raise RuntimeError("Only arm controller registration is permitted")
-                for controller in self.controllers.values():
-                    controller.set_gravity_source(waist_observer.gravity)
-                super().start()
-
         telemetry_started = True
-        start_telemetry(log_dir, enabled=True, topics=("rt/lowcmd", "rt/lowstate"))
+        start_telemetry(log_dir, enabled=False)
         print(
-            "[control] arms only; waist mechanically locked/read-only; SDK global Hold retained"
+            "[control] 14 arm joints only; no waist/IMU input; fixed SDK arm gravity; SDK global Hold retained"
         )
-        robot = ArmOnlyRobot.load_from_config(
+        robot = Robot.load_from_config(
             file_path=str(config_path),
             network_interface=args.network_interface,
             load_visualizers=False,
@@ -271,11 +251,9 @@ def execute(plan, args, log_dir, writer):
         robot.stop()
         controllers = {name: robot.controllers[name] for name in ARM_GROUP_NAMES}
         states = {name: ctrl.get_state() for name, ctrl in controllers.items()}
-        states["waist"] = waist_observer.get_state()
         guard = FeedbackGuard(plan)
-        guard.check(states, time.monotonic(), np.zeros(14), plan.waist)
+        guard.check(states, time.monotonic(), np.zeros(14))
         guard.check_start(states)
-        waist_reference = states["waist"].position.copy()
         runner = SettledReplay(startup_segments(plan, arm_feedback(states)))
 
         def callback(loop, left, right):
@@ -287,12 +265,11 @@ def execute(plan, args, log_dir, writer):
             states = {
                 "left_arm": left.get_state(),
                 "right_arm": right.get_state(),
-                "waist": waist_observer.get_state(),
             }
             desired, dq, ddq, event = runner.step(
                 loop.elapsed_s, arm_feedback(states), velocities(states)
             )
-            guard.check(states, time.monotonic(), desired, waist_reference)
+            guard.check(states, time.monotonic(), desired)
             if not runner.done:
                 left.set_positions(
                     desired[:7], velocities=dq[:7], accelerations=ddq[:7]
@@ -316,9 +293,8 @@ def execute(plan, args, log_dir, writer):
         hardware.verify_post_handoff_arm_drives(args.network_interface, timeout_s=5)
         # Drive checks can take seconds. Refresh the entry before trajectory commands.
         states = {name: ctrl.get_state() for name, ctrl in controllers.items()}
-        states["waist"] = waist_observer.get_state()
         guard = FeedbackGuard(plan)
-        guard.check(states, time.monotonic(), np.zeros(14), waist_reference)
+        guard.check(states, time.monotonic(), np.zeros(14))
         guard.check_start(states)
         runner = SettledReplay(startup_segments(plan, arm_feedback(states)))
         running = True
@@ -354,11 +330,6 @@ def execute(plan, args, log_dir, writer):
         if control_closed and gc_pause.active:
             try:
                 gc_pause.restore(control_closed=True)
-            except BaseException as exc:
-                cleanup_errors.append(exc)
-        if control_closed and waist_observer is not None:
-            try:
-                waist_observer.close()
             except BaseException as exc:
                 cleanup_errors.append(exc)
         if control_closed and telemetry_started:

@@ -20,6 +20,7 @@ from sim_to_real_plan import (
     ARM_GROUP_NAMES,
     GROUP_NAMES,
     GripperKinematics,
+    WAIST_NAMES,
     Segment,
     prepare_plan,
 )
@@ -109,7 +110,7 @@ class PlanTests(unittest.TestCase):
             self.load(config=config)
         exported = self.load().export()
         self.assertEqual(exported["controlled_groups"], ["left_arm", "right_arm"])
-        self.assertEqual(exported["read_only_groups"], ["waist"])
+        self.assertEqual(exported["read_only_groups"], [])
 
     def test_superseded_unconstrained_plan_is_rejected(self):
         source = copy.deepcopy(self.source)
@@ -154,9 +155,9 @@ class FeedbackFixtures:
 
     def states(self, now=10.0):
         states = {}
-        for group, size in (("left_arm", 7), ("right_arm", 7), ("waist", 4)):
+        for group, size in (("left_arm", 7), ("right_arm", 7)):
             states[group] = SimpleNamespace(
-                position=self.plan.waist.copy() if group == "waist" else np.zeros(size),
+                position=np.zeros(size),
                 velocity=np.zeros(size),
                 torque=np.zeros(size),
                 motor_status=np.full(size, 0x27, dtype=np.uint32),
@@ -169,20 +170,22 @@ class FeedbackFixtures:
 
 
 class RuntimeTests(FeedbackFixtures, unittest.TestCase):
-    def test_locked_waist_may_be_disabled_but_must_not_drift(self):
+    def test_runtime_needs_only_two_arm_states(self):
         states = self.states()
-        states["waist"].motor_status[:] = 0x40
+        self.assertEqual(set(states), {"left_arm", "right_arm"})
         guard = FeedbackGuard(self.plan)
-        guard.check(states, 10, np.zeros(14), self.plan.waist)
+        guard.check(states, 10, np.zeros(14))
         guard.check_start(states)
-        states["waist"].position[0] += 0.04
-        with self.assertRaisesRegex(RuntimeError, "Waist drift"):
-            guard.check(states, 10, np.zeros(14), self.plan.waist)
+        states["waist"] = object()  # Deliberately unusable; must never be accessed.
+        guard.check(states, 10, np.zeros(14))
+        guard.check_start(states)
+        record = sim_to_real.capture_record({}, states, np.zeros(14), synthetic=True)
+        self.assertEqual(set(record["observed"]), {"left_arm", "right_arm"})
 
     def test_start_and_runtime_guards(self):
         guard = FeedbackGuard(self.plan)
         states = self.states()
-        guard.check(states, 10, np.zeros(14), self.plan.waist)
+        guard.check(states, 10, np.zeros(14))
         guard.check_start(states)
         for field, value in (
             ("position", float("nan")),
@@ -197,19 +200,19 @@ class RuntimeTests(FeedbackFixtures, unittest.TestCase):
                 self.subTest(field=field),
                 self.assertRaises((ValueError, RuntimeError)),
             ):
-                FeedbackGuard(self.plan).check(bad, 10, np.zeros(14), self.plan.waist)
+                FeedbackGuard(self.plan).check(bad, 10, np.zeros(14))
         with self.assertRaises(RuntimeError):
-            guard.check(states, 10.6, np.zeros(14), self.plan.waist)
+            guard.check(states, 10.6, np.zeros(14))
         states = self.states()
-        states["waist"].position[0] += 0.04
+        states["left_arm"].position[0] += 0.04
         with self.assertRaises(RuntimeError):
             guard.check_start(states)
 
     def test_tick_frozen_even_with_updated_publication_is_rejected(self):
         guard = FeedbackGuard(self.plan)
-        guard.check(self.states(10), 10, np.zeros(14), self.plan.waist)
+        guard.check(self.states(10), 10, np.zeros(14))
         with self.assertRaises(RuntimeError):
-            guard.check(self.states(10.6), 10.6, np.zeros(14), self.plan.waist)
+            guard.check(self.states(10.6), 10.6, np.zeros(14))
 
     def runner(self):
         target = np.zeros(14)
@@ -220,20 +223,20 @@ class RuntimeTests(FeedbackFixtures, unittest.TestCase):
     def test_capture_waits_for_one_continuous_second_of_stability(self):
         runner, target = self.runner()
         for t in (0.0, 0.1, 0.5):
-            self.assertIsNone(runner.step(t, target, np.zeros(18))[3])
-        moving = np.zeros(18)
+            self.assertIsNone(runner.step(t, target, np.zeros(14))[3])
+        moving = np.zeros(14)
         moving[0] = 0.2
         self.assertIsNone(runner.step(0.9, target, moving)[3])
-        self.assertIsNone(runner.step(1.0, target, np.zeros(18))[3])
-        self.assertIsNone(runner.step(1.9, target, np.zeros(18))[3])
-        self.assertEqual(runner.step(2.01, target, np.zeros(18))[3]["id"], "left_001")
+        self.assertIsNone(runner.step(1.0, target, np.zeros(14))[3])
+        self.assertIsNone(runner.step(1.9, target, np.zeros(14))[3])
+        self.assertEqual(runner.step(2.01, target, np.zeros(14))[3]["id"], "left_001")
         self.assertTrue(runner.done)
 
     def test_unsettled_pose_times_out_without_capture(self):
         runner, target = self.runner()
-        runner.step(0, target, np.ones(18))
+        runner.step(0, target, np.ones(14))
         with self.assertRaises(TimeoutError):
-            runner.step(6.2, target, np.ones(18))
+            runner.step(6.2, target, np.ones(14))
 
     def test_analytic_velocity_and_acceleration_match_finite_differences(self):
         segment = self.plan.segments[5]
@@ -245,7 +248,7 @@ class RuntimeTests(FeedbackFixtures, unittest.TestCase):
         np.testing.assert_allclose(dq, (right[0] - left[0]) / (2 * eps), atol=1e-8)
         np.testing.assert_allclose(ddq, (right[1] - left[1]) / (2 * eps), atol=1e-8)
 
-    def test_logged_fk_matches_the_mujoco_plan(self):
+    def test_arm_only_body_fk_matches_the_mujoco_plan(self):
         source = json.loads(SIM_PLAN.read_text())
         fk = GripperKinematics(self.plan.urdf_path)
         for s in source["segments"][::7]:
@@ -253,10 +256,13 @@ class RuntimeTests(FeedbackFixtures, unittest.TestCase):
             if c is None:
                 continue
             positions = dict(zip(source["joint_names"], s["target_qpos"], strict=True))
-            positions.update(zip(GROUP_NAMES["waist"], self.plan.waist, strict=True))
+            positions.update(zip(WAIST_NAMES, self.plan.waist, strict=True))
             np.testing.assert_allclose(
-                fk.transform(c["gripper_frame"], positions),
-                c["T_base_gripper_planned"],
+                fk.transform(
+                    c["gripper_frame"], positions, reference_frame="body_face"
+                ),
+                np.linalg.inv(fk.transform("body_face", positions))
+                @ c["T_base_gripper_planned"],
                 atol=1e-9,
             )
 
@@ -283,6 +289,11 @@ class RuntimeTests(FeedbackFixtures, unittest.TestCase):
             self.assertEqual({e["id"] for e in events}, expected_ids)
             self.assertEqual(len(events), len(expected_ids))
             self.assertTrue(all(e["synthetic_feedback"] for e in events))
+            for event in events:
+                self.assertEqual(set(event["observed"]), {"left_arm", "right_arm"})
+                self.assertEqual(event["robot_reference_frame"], "body_face")
+                self.assertIn("observed_T_body_gripper", event)
+                self.assertNotIn("observed_T_base_gripper", event)
             self.assertNotIn("stark_sdk_py.robot", sys.modules)
 
     def test_log_failure_is_not_reported_as_completion(self):
@@ -316,7 +327,7 @@ class HardwareLifecycleTests(FeedbackFixtures, unittest.TestCase):
         history = []
         states = self.states(time.monotonic())
         if failure == "start_pose":
-            states["waist"].position[0] += 0.2
+            states["left_arm"].position[0] += 0.2
         test = self
 
         class Controller:
@@ -338,29 +349,7 @@ class HardwareLifecycleTests(FeedbackFixtures, unittest.TestCase):
                 history.append("send_" + self.group)
 
             def set_gravity_source(self, read):
-                np.testing.assert_allclose(read(), [0, 0, -9.81])
-                history.append("gravity_" + self.group)
-
-        class Observer:
-            def __init__(self, interface, urdf):
-                history.append("observe_waist")
-
-            def wait_ready(self, **kwargs):
-                pass
-
-            def get_state(self):
-                if failure == "observer_fault" and "resume" in history:
-                    raise RuntimeError("Read-only observer failed")
-                state = states["waist"]
-                state.tick += 1
-                state.published_monotonic_ns = time.monotonic_ns()
-                return state
-
-            def gravity(self):
-                return np.array([0, 0, -9.81])
-
-            def close(self):
-                history.append("observer_close")
+                raise AssertionError("External gravity source must not be bound")
 
         class Robot:
             def __init__(self):
@@ -377,8 +366,6 @@ class HardwareLifecycleTests(FeedbackFixtures, unittest.TestCase):
                 return robot
 
             def start(self):
-                test.assertIn("gravity_left_arm", history)
-                test.assertIn("gravity_right_arm", history)
                 history.append("start")
 
             def stop(self):
@@ -451,7 +438,7 @@ class HardwareLifecycleTests(FeedbackFixtures, unittest.TestCase):
             "stark_telemetry": SimpleNamespace(defer_console=nullcontext),
             "stark_sdk_py": SimpleNamespace(STARK_SDK_PY_ROOT_DIR=str(SDK)),
             "stark_sdk_py.robot": SimpleNamespace(Robot=Robot),
-            "waist_observer": SimpleNamespace(WaistObserver=Observer),
+            "waist_observer": None,
         }
         segment = Segment(
             np.zeros(14),
@@ -490,17 +477,14 @@ class HardwareLifecycleTests(FeedbackFixtures, unittest.TestCase):
         self.assertIn("send_left_arm", history)
         self.assertIn("send_right_arm", history)
         self.assertNotIn("send_waist", history)
-        self.assertLess(history.index("close"), history.index("observer_close"))
 
     def test_fault_interrupt_and_wrong_start_close_without_capture(self):
-        for failure in ("drive_fault", "interrupt", "start_pose", "observer_fault"):
+        for failure in ("drive_fault", "interrupt", "start_pose"):
             with self.subTest(failure=failure):
                 result, history, records = self.run_fake(failure)
                 self.assertIsInstance(result, BaseException)
-                self.assertIn("observer_close", history)
                 self.assertEqual(records, [])
                 if failure == "start_pose":
-                    self.assertNotIn("load", history)
                     self.assertNotIn("resume", history)
                     self.assertFalse(any(h.startswith("send_") for h in history))
                 else:

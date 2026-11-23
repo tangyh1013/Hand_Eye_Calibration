@@ -1,5 +1,5 @@
 {
-  "_purpose": "SW1 V2 wrist calibration: control both arms only. Waist is mechanically locked at pose2 and observed read-only; no waist/base/hand controller.",
+  "_purpose": "SW1 V2 dual-arm bench style: only arm controllers and arm feedback. No waist observer, IMU gravity binding or upper-body controller. Arm gravity uses the SDK fixed mount vector.",
   "_limits": "Torque caps are bounded by the V2 URDF effort and normal SDK examples. The aging test torque overrides are not used.",
   "_gains": "PD gains follow stark_eno_test/durability/real_arm/sw1_arm_load_pose_sequence_config.json.",
   "controllers": {
