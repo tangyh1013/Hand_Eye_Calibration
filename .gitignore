@@ -4,5 +4,6 @@ __pycache__/
 *.py[cod]
 artifacts/urdf_preview/*.png
 sim/Wrist_calibration/artifacts/
+real/Wrist_calibration/artifacts/
 artifacts/real_candidate.json
 artifacts/real_motion/

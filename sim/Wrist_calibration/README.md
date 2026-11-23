@@ -4,6 +4,8 @@
 
 本目录集中保存腕部相机标定仿真的脚本、配置、图片和报告。文中的相对路径均以本目录为起点。
 
+真机轨迹转换与回放位于同级 `real/Wrist_calibration/`，入口是项目根目录下的 `real/Wrist_calibration/sim_to_real.py`，默认只做离线验证。使用方法见该目录的 README。
+
 ```text
 sim/Wrist_calibration/
 ├── README.md                      # 方案与启动说明
