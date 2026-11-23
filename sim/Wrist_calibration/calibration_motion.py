@@ -4,11 +4,13 @@ import hashlib
 import json
 
 import numpy as np
+from camera_geometry import validate_manifest
 
 
 class CalibrationMotion:
     def __init__(self, path, model, urdf, pose_config):
         self.plan = json.loads(path.read_text())
+        validate_manifest(self.plan)
         if (
             self.plan.get("format") != "sw1_wrist_calibration_preview_v1"
             or self.plan.get("simulation_only") is not True

@@ -69,7 +69,7 @@ class PlanTests(unittest.TestCase):
             lambda p: p["segments"][0]["target_qpos"].pop(),
             lambda p: p["segments"][0]["target_qpos"].__setitem__(0, float("nan")),
             lambda p: p["segments"][0]["target_qpos"].__setitem__(0, 20),
-            lambda p: p["segments"][0].__setitem__("move_s", 0.01),
+            lambda p: p["segments"][1].__setitem__("move_s", 0.01),
             lambda p: p.__setitem__("source_urdf_sha256", "wrong"),
             lambda p: p["segments"][0]["target_qpos"].__setitem__(7, 0.1),
         ]
@@ -84,6 +84,28 @@ class PlanTests(unittest.TestCase):
         config["controllers"]["left_arm"]["torque_max_limit"][0] = 6779999977.0
         with self.assertRaises(ValueError):
             self.load(config=config)
+
+    def test_superseded_unconstrained_plan_is_rejected(self):
+        source = copy.deepcopy(self.source)
+        del source["geometry_revision"]
+        with self.assertRaisesRegex(ValueError, "Obsolete"):
+            self.load(source)
+
+    def test_downward_pose_cannot_pass_by_claiming_new_revision(self):
+        source = copy.deepcopy(self.source)
+        source["segments"][0]["target_qpos"][:7] = [
+            -0.2209575872,
+            0.2983036630,
+            -0.7865422502,
+            0.8302268808,
+            -0.6616661768,
+            -0.0936423470,
+            0.1468816671,
+        ]
+        source["segments"][0]["move_s"] = 30
+        source["segments"][1]["move_s"] = 30
+        with self.assertRaisesRegex(ValueError, "not facing"):
+            self.load(source)
 
     def test_joint_order_is_mapped_by_name(self):
         source = copy.deepcopy(self.source)
@@ -223,12 +245,21 @@ class RuntimeTests(FeedbackFixtures, unittest.TestCase):
             self.assertNotIn("stark_sdk_py.robot", sys.modules)
 
     def test_log_failure_is_not_reported_as_completion(self):
+        original_init = sim_to_real.CaptureWriter.__init__
+
+        def fail_transform(*args):
+            raise OSError("simulated log failure")
+
+        def failing_writer(writer, *args, **kwargs):
+            original_init(writer, *args, **kwargs)
+            writer.kinematics.transform = fail_transform
+
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / "run"
             with patch.object(
-                GripperKinematics,
-                "transform",
-                side_effect=OSError("simulated log failure"),
+                sim_to_real.CaptureWriter,
+                "__init__",
+                failing_writer,
             ):
                 with self.assertRaises(RuntimeError):
                     sim_to_real.main(["--output", str(output)])

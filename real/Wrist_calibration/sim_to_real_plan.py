@@ -4,9 +4,21 @@ from dataclasses import dataclass
 import hashlib
 import json
 from pathlib import Path
+import sys
 import xml.etree.ElementTree as ET
 
 import numpy as np
+
+# Share the renderer-independent geometry contract with the simulation planner.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "sim/Wrist_calibration"))
+from camera_geometry import (  # noqa: E402
+    GEOMETRY_REVISION,
+    LENS_POSITION,
+    OPTICAL_TO_HOUSING,
+    VIEW_CONSTRAINTS,
+    require_board_facing,
+    validate_manifest,
+)
 
 ARM_NAMES = tuple(f"arm_j{i}_{side}" for side in ("l", "r") for i in range(1, 8))
 WAIST_NAMES = ("waist_joint1", "waist_joint2", "waist_joint3", "body_face_joint")
@@ -140,6 +152,8 @@ class Plan:
     def export(self):
         return {
             "format": "sw1_wrist_sim_to_real_v1",
+            "geometry_revision": GEOMETRY_REVISION,
+            "view_constraints": VIEW_CONSTRAINTS,
             "hardware_validated": False,
             "source_simulation_only": True,
             "source_plan": str(self.source_path),
@@ -179,6 +193,7 @@ def prepare_plan(source_path, config_path, sdk_root, *, side="both", speed=0.5):
     if speed > 1 or side not in ("left", "right", "both"):
         raise ValueError("speed must be in (0, 1] and side must be left/right/both")
     source = json.loads(source_path.read_text())
+    validate_manifest(source)
     if (
         source.get("format") != "sw1_wrist_calibration_preview_v1"
         or source.get("simulation_only") is not True
@@ -340,6 +355,24 @@ def prepare_plan(source_path, config_path, sdk_root, *, side="both", speed=0.5):
         ):
             raise ValueError(
                 f"{selected_side}: calibration requires more than 30 capture stops"
+            )
+    # Recompute viewing directions from joint commands, never trust saved optical
+    # transforms or a claimed validation result. This rejects stale downward paths.
+    fk = GripperKinematics(urdf)
+    board_center = vector(source["board"]["center_base_m"], 3, "board center")
+    positions = dict(zip(WAIST_NAMES, waist, strict=True))
+    for segment in segments:
+        delta = segment.target - segment.origin
+        count = max(2, int(np.ceil(np.abs(delta).max() / 0.015)) + 1)
+        for fraction in np.linspace(0, 1, count):
+            positions.update(
+                zip(ARM_NAMES, segment.origin + fraction * delta, strict=True)
+            )
+            housing = fk.transform(f"wrist_camera_{segment.side[0]}_link", positions)
+            rotation = housing[:3, :3]
+            optical_position = housing[:3, 3] + rotation @ LENS_POSITION[segment.side]
+            require_board_facing(
+                optical_position, rotation @ OPTICAL_TO_HOUSING, board_center
             )
     fingerprints = {
         "source": digest(source_path),

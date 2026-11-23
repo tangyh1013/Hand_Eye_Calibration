@@ -10,15 +10,12 @@ import mujoco
 import numpy as np
 from scipy.optimize import brentq
 
+from camera_geometry import FOV_HVD_DEG, LENS_POSITION, OPTICAL_TO_HOUSING, view_metrics
+
 
 WIDTH, HEIGHT = 640, 480
 FACE_SIZE = 400
-FOV_HVD_DEG = (161.0, 129.0, 197.0)
 SIDES = {"left": "l", "right": "r"}
-# Image right, image down, optical forward in the URDF camera housing frame.
-# This selects an upright preview at pose2; physical sensor roll is unmeasured.
-OPTICAL_TO_HOUSING = np.array([[0, -1, 0], [-1, 0, 0], [0, 0, -1]], dtype=float)
-LENS_POSITION = {"left": [0, -0.056114, -0.016], "right": [0, 0.056114, -0.016]}
 FACE_DIRECTIONS = {
     "front": [0, 0, 1],
     "right": [1, 0, 0],
@@ -41,6 +38,30 @@ def face_rotation(direction):
 def add_wrist_cameras(spec):
     for side, suffix in SIDES.items():
         housing = spec.body(f"wrist_camera_{suffix}_link")
+        origin = np.array(LENS_POSITION[side])
+        # Display the same fixed optical axis used by the renderer. No board look-at.
+        for axis, color, length in (
+            (0, [1, 0.2, 0.2, 1], 0.10),
+            (1, [0.2, 1, 0.2, 1], 0.10),
+            (2, [0.15, 0.55, 1, 1], 0.65),
+        ):
+            end = origin + OPTICAL_TO_HOUSING[:, axis] * length
+            housing.add_site(
+                name=f"{side}_optical_axis_{axis}",
+                type=mujoco.mjtGeom.mjGEOM_CAPSULE,
+                fromto=np.r_[origin, end],
+                size=[0.003, 0, 0],
+                rgba=color,
+                group=4,
+            )
+        housing.add_site(
+            name=f"{side}_optical_forward_tip",
+            type=mujoco.mjtGeom.mjGEOM_SPHERE,
+            pos=end,
+            size=[0.009, 0, 0],
+            rgba=[0.15, 0.55, 1, 1],
+            group=4,
+        )
         for face, direction in FACE_DIRECTIONS.items():
             rotation = OPTICAL_TO_HOUSING @ face_rotation(direction)
             quat_wxyz = np.empty(4)
@@ -51,6 +72,22 @@ def add_wrist_cameras(spec):
                 quat=quat_wxyz,
                 fovy=90,
             )
+
+
+def camera_pose(data, side):
+    """Read the actual rendered camera; MuJoCo looks along -Z, image up is +Y."""
+    camera = data.camera(f"{side}_wrist_front")
+    return camera.xpos.copy(), camera.xmat.reshape(3, 3) @ np.diag([1.0, -1.0, -1.0])
+
+
+def pointing_status(data, center):
+    parts = []
+    for side in SIDES:
+        values = view_metrics(*camera_pose(data, side), center)
+        parts.append(
+            f"{side.upper()} off-axis {values['board_center_off_axis_deg']:.1f} deg / elevation {values['optical_elevation_deg']:+.1f} deg"
+        )
+    return " | ".join(parts)
 
 
 def nominal_rays():
@@ -101,6 +138,7 @@ class WristRenderer:
         self.options = mujoco.MjvOption()
         # Group 3 contains the dexterous hands. The user specified unobstructed capture.
         self.options.geomgroup[3] = 0
+        self.options.sitegroup[4] = 0
         self.renderer = mujoco.Renderer(model, width=FACE_SIZE, height=FACE_SIZE)
 
     def render(self, data):
@@ -123,10 +161,10 @@ class WristRenderer:
         self.renderer.close()
 
 
-def combined_preview(frames, frame_number=0, fps=0.0, status=""):
+def combined_preview(frames, frame_number=0, fps=0.0, status="", pointing=""):
     """Add labels around the RGB frames for the live window and saved preview."""
     preview = np.full(
-        (HEIGHT + (104 if status else 76), WIDTH * 2, 3), (21, 31, 42), dtype=np.uint8
+        (HEIGHT + (130 if status else 104), WIDTH * 2, 3), (21, 31, 42), dtype=np.uint8
     )
     for index, side in enumerate(SIDES):
         x = index * WIDTH
@@ -141,7 +179,7 @@ def combined_preview(frames, frame_number=0, fps=0.0, status=""):
             1,
             cv2.LINE_AA,
         )
-    footer = f"Nominal FOV + mounting | Hands hidden | Frame {frame_number} | {fps:.1f} fps | S save | Q close"
+    footer = f"Fixed wrist mounting | Nominal FOV (not measured rectified output) | Hands hidden | Frame {frame_number} | {fps:.1f} fps"
     cv2.putText(
         preview,
         footer,
@@ -160,6 +198,17 @@ def combined_preview(frames, frame_number=0, fps=0.0, status=""):
             cv2.FONT_HERSHEY_SIMPLEX,
             0.52,
             (107, 221, 183),
+            1,
+            cv2.LINE_AA,
+        )
+    if pointing:
+        cv2.putText(
+            preview,
+            pointing,
+            (14, HEIGHT + (120 if status else 94)),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.49,
+            (160, 202, 255),
             1,
             cv2.LINE_AA,
         )

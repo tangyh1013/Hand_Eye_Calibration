@@ -23,6 +23,7 @@ from wrist_camera_preview import (
     WristRenderer,
     add_wrist_cameras,
     combined_preview,
+    pointing_status,
     save_frames,
 )
 
@@ -122,6 +123,7 @@ def build_scene(movable_arms=False):
         size=[BOARD_SIZE[0] / 2, BOARD_SIZE[1] / 2, 0.006],
         pos=[0, 0, 0.006],
         rgba=[0.88, 0.88, 0.88, 1],
+        group=2,
     )
     for row in range(BOARD_ROWS):
         for column in range(BOARD_COLUMNS):
@@ -136,6 +138,7 @@ def build_scene(movable_arms=False):
                     -0.0001,
                 ],
                 rgba=[shade, shade, shade, 1],
+                group=2,
             )
     for side, lateral in (("left", 0.30), ("right", -0.30)):
         spec.worldbody.add_geom(
@@ -201,6 +204,9 @@ def main():
     parser.add_argument("--trajectory", type=Path)
     parser.add_argument("--speed", type=float, default=1.0)
     parser.add_argument(
+        "--paused", action="store_true", help="Open trajectory paused at --start-at"
+    )
+    parser.add_argument(
         "--start-at", type=float, default=0.0, help="Simulation time in seconds"
     )
     parser.add_argument(
@@ -247,13 +253,18 @@ def main():
             with mujoco.Renderer(model, height=1000, width=1500) as renderer:
                 overview_options = mujoco.MjvOption()
                 overview_options.geomgroup[3] = 1
+                overview_options.sitegroup[4] = 1
                 renderer.update_scene(
                     data, camera=camera, scene_option=overview_options
                 )
                 Image.fromarray(renderer.render()).save(args.render)
             frames = wrist_renderer.render(data)
             save_frames(
-                args.wrist_snapshots, frames, combined_preview(frames, status=status)
+                args.wrist_snapshots,
+                frames,
+                combined_preview(
+                    frames, status=status, pointing=pointing_status(data, BOARD_CENTER)
+                ),
             )
         finally:
             wrist_renderer.close()
@@ -269,18 +280,19 @@ def main():
         ) as viewer:
             with viewer.lock():
                 viewer.opt.geomgroup[3] = 1
+                viewer.opt.sitegroup[4] = 1
                 viewer.cam.lookat[:] = camera.lookat
                 viewer.cam.distance = camera.distance
                 viewer.cam.azimuth = camera.azimuth
                 viewer.cam.elevation = camera.elevation
             cv2.namedWindow(title, cv2.WINDOW_NORMAL | cv2.WINDOW_GUI_NORMAL)
-            cv2.resizeWindow(title, 1280, 584 if motion else 556)
+            cv2.resizeWindow(title, 1280, 610 if motion else 584)
             cv2.moveWindow(title, 30, 35)
             last_frame = time.monotonic()
             frame_number = 0
             elapsed = args.start_at
             playback_updated = time.monotonic()
-            paused = False
+            paused = args.paused
             while viewer.is_running():
                 frame_started = time.monotonic()
                 if motion:
@@ -303,7 +315,11 @@ def main():
                     else ""
                 )
                 preview = combined_preview(
-                    frames, frame_number, 1 / (now - last_frame), display_status
+                    frames,
+                    frame_number,
+                    1 / (now - last_frame),
+                    display_status,
+                    pointing_status(data, BOARD_CENTER),
                 )
                 last_frame = now
                 cv2.imshow(title, cv2.cvtColor(preview, cv2.COLOR_RGB2BGR))
