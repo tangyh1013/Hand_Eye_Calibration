@@ -3,6 +3,6 @@ __pycache__/
 .ruff_cache/
 *.py[cod]
 artifacts/urdf_preview/*.png
-artifacts/calibration_motion/
+sim/腕部相机标定/artifacts/
 artifacts/real_candidate.json
 artifacts/real_motion/
