@@ -1,5 +1,6 @@
 """Geometry gates, collision-sampled connections and right-arm replay."""
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -213,6 +214,11 @@ class HeadMotion:
             or self.plan.get("simulation_only") is not True
         ):
             raise ValueError("Expected a simulation-only right-arm head-camera plan")
+        if self.plan["camera_assumptions"] != FisheyeProjection().metadata():
+            raise ValueError("Plan optics differ from the current nominal head model")
+        scene = self.path.parent / self.plan["scene"]
+        if hashlib.sha256(scene.read_bytes()).hexdigest() != self.plan["scene_sha256"]:
+            raise ValueError("Saved scene no longer matches the verified trajectory")
         if (
             self.plan["joint_names"] != JOINT_NAMES
             or [model.joint(i).name for i in range(model.njnt)] != JOINT_NAMES

@@ -31,6 +31,11 @@ head at SDK pose2. Produce actual MuJoCo images and a replay, not robot commands
    front-facing target, full image boundary and unobstructed corners. Select more
    than 30 images by marginal coverage and pose diversity, and additional held-out
    views. Keep hands and both holders present for all geometry checks.
+   After global Sobol sampling, perturb verified capture poses at multiple joint
+   scales to recover gaps in the finite global search. Rank candidates against
+   the accumulated approximate footprints, not the rendered masks: mixing those
+   two representations repeatedly favors unfillable holder/rounding slivers.
+   Only native rendered masks contribute to displayed coverage statistics.
 3. Connect poses from and back to pose2 with bounded quintic interpolation and
    collision-sampled transitions. Visibility is required at capture stops; transit
    is allowed outside the camera view. Export right-arm-only joint names/values.
@@ -39,6 +44,8 @@ head at SDK pose2. Produce actual MuJoCo images and a replay, not robot commands
    source hashes and a validation report. Display a replay with live head images
    and pixel-count coverage heatmaps (grey unobserved, red/yellow/green increasing
    observations), updated only at completed fitting capture stops.
+   Save each capture's pose, images and hashes immediately so a long render job
+   can resume by verifying its completed observations instead of starting over.
 
 This work stays in sim/Wrist_calibration. The existing real runner uses a different
 hardware/calibration configuration and is not an execution target for this plan.

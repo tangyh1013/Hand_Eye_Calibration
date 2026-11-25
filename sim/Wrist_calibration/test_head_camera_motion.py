@@ -3,6 +3,7 @@
 import mujoco
 import numpy as np
 import pytest
+import cv2
 
 from head_camera_scene import (
     EYES,
@@ -103,3 +104,83 @@ def test_quintic_timing_respects_speed_and_acceleration():
     acceleration = 60 * u * (1 - u) * (1 - 2 * u) / duration**2
     assert np.max(np.abs(speed[:, None] * delta)) <= V_MAX + 1e-9
     assert np.max(np.abs(acceleration[:, None] * delta)) <= A_MAX + 1e-7
+
+
+def test_coverage_counts_fit_stops_separately_and_rewinds(tmp_path):
+    from head_camera_coverage import CoverageTimeline, heatmap
+
+    captures = []
+    for i, use in enumerate(("fit", "validation", "fit")):
+        views = {}
+        for eye in EYES:
+            mask = np.zeros((1264, 1632), np.uint8)
+            if eye == "left":
+                mask[:20, 10 * i : 10 * i + 30] = 255
+            else:
+                mask[100:110, 100 : 100 + 10 * (i + 1)] = 255
+            path = tmp_path / f"{eye}_{i}.png"
+            cv2.imwrite(str(path), mask)
+            x = 200 + i * 10
+            views[eye] = {
+                "mask": path.name,
+                "detection": {
+                    "detected_corners_px": [
+                        [x, 200],
+                        [x + 20, 200],
+                        [x + 20, 220],
+                        [x, 220],
+                    ]
+                },
+            }
+        captures.append({"use": use, "time_s": i + 1, "views": views})
+    timeline = CoverageTimeline(tmp_path, captures)
+    timeline.update(2.5)
+    assert timeline.completed == 1
+    assert timeline.counts["left"].sum() == 600
+    assert timeline.counts["right"].sum() == 100
+    timeline.update(3)
+    assert timeline.completed == 2
+    assert (timeline.counts["left"] > 0).sum() == 1000
+    assert (timeline.counts["right"] > 0).sum() == 300
+    assert timeline.corner_counts["left"].sum() == 882  # Hold-out hull excluded.
+    timeline.update(3)
+    assert timeline.counts["left"].sum() == 1200  # No double count on redraw.
+    timeline.update(1.5)
+    assert timeline.completed == 1 and timeline.counts["left"].sum() == 600
+    timeline.update(0)
+    assert all(not counts.any() for counts in timeline.counts.values())
+    assert all(not counts.any() for counts in timeline.corner_counts.values())
+    np.testing.assert_array_equal(
+        heatmap(np.array([[0, 1, 4, 8]], np.uint16))[0, 2],
+        heatmap(np.array([[0, 1, 4, 8]], np.uint16))[0, 3],
+    )
+
+
+def test_selection_does_not_repeat_an_approximate_footprint(monkeypatch, tmp_path):
+    """A frame-occlusion mismatch must not keep winning over a new image region."""
+    from types import SimpleNamespace
+    import plan_head_camera_motion as planner
+
+    footprints = np.zeros((3, 2, 160 * 124), np.uint8)
+    footprints[:2, :, :1000] = 1  # Two poses project to the same image region.
+    footprints[2, :, 1500:1800] = 1
+    monkeypatch.setattr(
+        planner, "pack_footprints", lambda pool: np.packbits(footprints, axis=2)
+    )
+    pool = [
+        {
+            "q": np.full(7, i),
+            "position": np.array([i * 0.01, 0, 0]),
+            "rotation": np.eye(3),
+        }
+        for i in range(3)
+    ]
+
+    def capture(output, number, use, point, renderer, checks):
+        # Actual visible plate can be smaller than the approximate aperture.
+        return {"use": use}, {eye: np.zeros((1264, 1632), bool) for eye in EYES}
+
+    monkeypatch.setattr(planner, "save_capture", capture)
+    checks = SimpleNamespace(connect=lambda origin, target, **kwargs: [origin, target])
+    selected, _ = planner.select(pool, checks, None, tmp_path, 2, 2, 0)
+    assert [p["q"][0] for p in selected] == [0, 2]

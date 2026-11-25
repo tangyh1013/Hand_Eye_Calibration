@@ -1,5 +1,56 @@
 # SW1 V2 标定仿真
 
+## 当前轨迹：右手持板，固定头部相机观察
+
+`view_head_camera_motion.py` 同时打开 MuJoCo 整机窗口和覆盖率窗口。后者上排为左右头部相机实时图像，下排为各自累计覆盖次数图：**灰 0 次、红 1 次、橙 2 次、黄 3 次、绿 ≥4 次**。每个拟合拍摄停点结束后才累加一次；移动过程、验证图片和另一只相机均不混入统计。暂停不会重复计数，重播会清零并按新进度累积。
+
+```bash
+env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
+  /home/tang/Project/Hand_Eye_Calibration/sim/Wrist_calibration/view_head_camera_motion.py \
+  --trajectory /home/tang/Project/Hand_Eye_Calibration/sim/Wrist_calibration/artifacts/head_right_motion/trajectory.json \
+  --speed 4
+```
+
+`--speed 4` 为四倍速预览，默认 `--speed 1`。**Space 暂停/继续，R 重播，C 切换板面/角点凸包热图，S 保存当前面板，Q 退出**。可用 `--start-at 秒数 --paused` 在指定时刻查看，`--coverage-layer corners` 默认显示角点凸包；加 `--snapshot /绝对路径/preview.png` 可无窗口保存面板（无显示环境需设置 `MUJOCO_GL=egl`）。
+
+当前生成 **160 个拟合停点 + 12 个验证停点**，每路 172 张原生分辨率图像，轨迹共 **774.57 s（约 12 分 55 秒）**。保存场景重新载入后复核了 4,681 个路径采样；全部 344 张图像均检出并匹配 88 个内角点。
+
+| 累计覆盖指标 | 左头部相机 | 右头部相机 |
+| --- | ---: | ---: |
+| 可见板面并集（含白边） | **87.55%** | **87.73%** |
+| 检测内角点凸包并集 | **52.59%** | **50.25%** |
+
+两项指标在实时面板中分别显示；热图色阶表示当前所选区域被有效拟合图片覆盖的次数。板面覆盖率与角点分布范围、最终标定精度是不同指标。
+
+- 场景只有 `arm_j1_r` 至 `arm_j7_r` 七个自由度。左臂、腰、头部固定在 pose2；起点和终点均为右臂 pose2 零位。标定板和相机始终刚性连接到各自安装处。
+- 按用户提供的 **1632×1264、HFOV 161° / VFOV 129° / DFOV 197°** 建立名义鱼眼投影。由于尚无真实 K/畸变参数，它不是已标定的成像模型。交互预览降低渲染分辨率以改善帧率；所有保存的采集图片、掩码及覆盖统计均使用原始分辨率。
+- 头部 URDF 标记为 CMOS 中心，位于未开镜头孔的头部网格内约 19.99 mm。仿真镜头光心沿相机壳体 +X 固定前移 **22 mm**，使其位于表面外约 2 mm；朝向不变。这是待实测的装配假设，保留了头部、手部和支架的遮挡检查。
+- 每个停点要求两路相机都能完整拍到板，外边界留 8 px 余量、所有 88 个角点无遮挡、相邻角点至少 5 px、板面入射角不超过 60°，相机至板中心距离限 0.18–0.85 m。原始渲染图再用 OpenCV SB 检测全部角点；检测在预测目标 ROI 内进行，不缩放像素。
+- 搜索以两路相机各自的累计板面覆盖增量和位姿多样性选点，拟合图片不少于 96 张，另留 12 张验证图片。覆盖掩码包含板的白边，排除灰色包边框；另报角点凸包累计覆盖率。有限搜索不保证全局最优，也不把覆盖率当作标定精度。
+- 路径使用五次平滑插值，关节速度上限 0.30 rad/s、加速度上限 0.50 rad/s²，每个采集停点保持 1.5 s。连接失败时搜索绕行；最终以不大于 0.0175 rad 的关节步长复核路径。检查沿用模型原有的两处凸包装配重叠，允许原重叠增加不超过 0.5 mm；不能视为连续碰撞或真机动力学验证。
+
+产物位于 `artifacts/head_right_motion/`：`trajectory.json`、`scene.xml`、`captures/{left,right}/`、`masks/{left,right}/`、`coverage_dashboard.png`、`coverage_counts_{left,right}.npy`、`corner_coverage_counts_{left,right}.npy`、`validation_report.json` 和 `report.md`。`live_coverage_preview.png` / `live_corner_coverage_preview.png` 是完成拟合采集后的两种面板截图。实时面板校验掩码哈希，确保播放统计对应已验证的图片。**该轨迹仅用于仿真，现有 `real` 入口对应此前腕部相机配置。**
+
+从候选缓存重新生成（输出必须是新目录）：
+
+```bash
+MUJOCO_GL=egl /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
+  /home/tang/Project/Hand_Eye_Calibration/sim/Wrist_calibration/plan_head_camera_motion.py \
+  --candidates /home/tang/Project/Hand_Eye_Calibration/sim/Wrist_calibration/artifacts/head_right_motion/candidates.npz \
+  --output /home/tang/Project/Hand_Eye_Calibration/sim/Wrist_calibration/artifacts/head_right_rebuild
+```
+
+不使用缓存时，可指定 `--sample-power 22` 搜索 4,194,304 组关节姿态。缓存载入也会按当前几何重新验证。当前候选池还在首批 89 个有效停点附近，以 0.025/0.06/0.12/0.24 rad 的高斯扰动搜索 131,072 次，补充全局采样遗漏的边缘姿态；实现为 `refine_head_camera_candidates.py`，总搜索次数为 4,325,376。
+
+生成过程逐组保存原图、掩码及 `captures/NNN.json`，中断后可用同一输出目录加 `--resume` 继续。恢复会验证图片/掩码哈希、原生像素角点、当前板位/相机投影与可连接路径；可另加 `--candidates` 使用扩充后的候选池。选点使用一致的投影掩码计算预期增量，最终统计始终使用实际分割掩码。
+
+保存结果可单独复核，包含整条路径、每张原生图片的 88 个角点、文件哈希及覆盖回放一致性：
+
+```bash
+/home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
+  /home/tang/Project/Hand_Eye_Calibration/sim/Wrist_calibration/verify_head_camera_motion.py
+```
+
 ## 当前硬件：按实物照片安装掌侧小标定板
 
 `view_end_board_setup.py` 按 2026-11-25 提供的两张实物照片更新：**保留灵巧手、移除腕部相机，在掌侧安装灰色包边框和 Q12-100-6**。另一侧按镜像装配。基座和腰部固定在 SDK pose2，双臂保持 pose2 零位。标定板是手腕的固定子体，随关节运动，不跟随观察视角。
@@ -30,7 +81,7 @@ MUJOCO_GL=egl /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
   --render-dir /home/tang/Project/Hand_Eye_Calibration/sim/Wrist_calibration/artifacts/end_board_photo_setup
 ```
 
-旧轴向安装示意保留在 `artifacts/end_board_setup/`，照片修订版位于 `artifacts/end_board_photo_setup/`。该入口只展示安装布局。下面的轨迹与覆盖率结果对应此前“腕部相机看固定大板”的硬件；更换为末端持板后，需要按实际外部相机的位置重新规划采集轨迹。
+旧轴向安装示意保留在 `artifacts/end_board_setup/`，照片修订版位于 `artifacts/end_board_photo_setup/`。该入口只展示安装布局；右手持板的头部相机轨迹见本文开头。下面的轨迹与覆盖率结果对应此前“腕部相机看固定大板”的硬件。
 
 ## 此前配置：双腕相机与固定大标定板
 
