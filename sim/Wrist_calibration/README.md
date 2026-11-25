@@ -1,6 +1,37 @@
-# SW1 V2 双腕相机标定仿真
+# SW1 V2 标定仿真
 
-当前规划文件为 `artifacts/calibration_motion/trajectory.json`，版本 `board_facing_v3_cumulative`。目标是**左右相机各自整组拟合图片的板面累计覆盖率 ≥85%**，每侧超过 30 张。累计覆盖用实际渲染的板面分割掩码逐像素求并集，各自除以完整的 640×480 画面；包含白边，排除支架和背景。左右图不相加，重复覆盖不重复计数，6 张独立验证图不参与达标判断。
+## 当前硬件：双臂末端安装小标定板
+
+`view_end_board_setup.py` 展示拆除两侧灵巧手、旧手部转接件和腕部相机后的整机，左右末端各安装一块 Q12-100-6。基座和腰部固定在 SDK pose2，双臂保持 pose2 零位。标定板是末端的固定子体，随关节运动，不跟随观察视角。
+
+- 图案：12×9 格、11×8 内角点，格宽 6 mm，图案尺寸 72×54 mm。
+- 板外形默认采用用户提供的 **110×80 mm，长边水平**。[厂家 Q12-100-6 规格](https://www.dfoptic.com/in-stock-standards-product/152.html)的标准外形为 100×100 mm；外形与实际板不同可用 `--board-size-mm` 修改，格宽和格数保持不变。
+- 安装示意：Ø48×4 mm 转接盘、Ø16×40 mm 短支柱、3 mm 背板和四个边缘夹片。板面距原 URDF 安装参考面 48.6 mm；夹片只覆盖白边。
+- 两块板朝机器人前方，板坐标原点为图案中心，X 向右、Y 向下、Z 指向板内。两侧 `T_arm_link7_board` 写入导出的 `setup.json`。
+- 支架尺寸、螺栓位置和 1.6 mm 板厚是布局设计值；实际加工前应测量末端孔位及板厚。当前模型仅用于运动学安装预览，没有标定新增件的质量、惯量或碰撞参数。
+
+打开当前配置的 MuJoCo 交互窗口：
+
+```bash
+env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
+  /home/tang/Project/Hand_Eye_Calibration/sim/Wrist_calibration/view_end_board_setup.py
+```
+
+`--view left_mount`、`--view right_mount` 或 `--view mount_side` 可以直接打开近景。鼠标可旋转和缩放；关闭窗口退出。若实物是目录标准的 100×100 mm 外形，追加 `--board-size-mm 100 100`。
+
+保存整机、左右末端、安装侧视四张图，以及可重复载入的场景 XML 和尺寸/变换 JSON：
+
+```bash
+MUJOCO_GL=egl /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
+  /home/tang/Project/Hand_Eye_Calibration/sim/Wrist_calibration/view_end_board_setup.py \
+  --render-dir /home/tang/Project/Hand_Eye_Calibration/sim/Wrist_calibration/artifacts/end_board_setup
+```
+
+该入口只展示安装布局。下面的轨迹与覆盖率结果对应此前“腕部相机看固定大板”的硬件；更换为末端持板后，需要按实际外部相机的位置重新规划采集轨迹。
+
+## 此前配置：双腕相机与固定大标定板
+
+此前规划文件为 `artifacts/calibration_motion/trajectory.json`，版本 `board_facing_v3_cumulative`。目标是**左右相机各自整组拟合图片的板面累计覆盖率 ≥85%**，每侧超过 30 张。累计覆盖用实际渲染的板面分割掩码逐像素求并集，各自除以完整的 640×480 画面；包含白边，排除支架和背景。左右图不相加，重复覆盖不重复计数，6 张独立验证图不参与达标判断。
 
 ## 固定板位和机器人
 
