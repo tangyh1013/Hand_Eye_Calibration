@@ -11,6 +11,7 @@ The board position is an initial layout in base_link coordinates, in metres.
 """
 
 import argparse
+from importlib.util import find_spec
 import json
 import time
 import xml.etree.ElementTree as ET
@@ -28,7 +29,7 @@ from wrist_camera_preview import (
 )
 
 
-SDK_ROOT = Path("/home/tang/Project/Stark/stark_sdk_py")
+SDK_ROOT = Path(find_spec("stark_sdk_py").origin).resolve().parents[2]
 URDF = SDK_ROOT / (
     "src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/urdf/"
     "scout_w1_wujihand2_wristcam_1022.urdf"

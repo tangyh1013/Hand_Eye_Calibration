@@ -7,6 +7,7 @@ Only settled-pose events are recorded here; this script does not acquire images.
 import argparse
 from builtins import BaseExceptionGroup
 from datetime import datetime, timezone
+from importlib.util import find_spec
 import json
 from pathlib import Path
 import queue
@@ -20,17 +21,26 @@ import numpy as np
 
 from sim_to_real_plan import (
     ARM_GROUP_NAMES,
-    GROUP_NAMES,
+    STARTUP_DRIVE_STABLE_S,
+    WAIST_NAMES,
     GripperKinematics,
-    Segment,
     digest,
+    prepare_homing,
     prepare_plan,
 )
-from sim_to_real_runtime import FeedbackGuard, SettledReplay, arm_feedback, velocities
+from sim_to_real_runtime import (
+    SETTLE_TIMEOUT_S,
+    FeedbackGuard,
+    SettledReplay,
+    arm_feedback,
+    velocities,
+)
+from startup_homing import preflight_homing
 
 HERE = Path(__file__).resolve().parent
-SDK_ROOT = Path("/home/tang/Project/Stark/stark_sdk_py")
-ENO_ROOT = Path("/home/tang/eno/stark_eno_test")
+# Locate the installed SDK without importing hardware/control modules.
+SDK_ROOT = Path(find_spec("stark_sdk_py").origin).resolve().parents[2]
+ENO_ROOT = SDK_ROOT.parent / "stark_eno_test"
 SIM_PLAN = (
     HERE.parents[1]
     / "sim/Wrist_calibration/artifacts/calibration_motion/trajectory.json"
@@ -68,8 +78,7 @@ def capture_record(event, states, desired, *, synthetic=False):
                 "sample_tick": int(state.sample_tick),
                 "published_monotonic_ns": int(state.published_monotonic_ns),
             }
-            for group in ARM_GROUP_NAMES
-            for state in (states[group],)
+            for group, state in states.items()
         },
     }
 
@@ -82,7 +91,9 @@ class CaptureWriter:
         self.error = None
         self.count = 0
         self.quiet = quiet
+        self.log_dir = log_dir
         self.kinematics = GripperKinematics(plan.urdf_path)
+        self.assumed_waist = plan.waist
         self.file = (log_dir / "capture_events.jsonl").open("x", encoding="utf-8")
         self.thread = threading.Thread(
             target=self._run, name="calibration-capture-log", daemon=True
@@ -97,17 +108,24 @@ class CaptureWriter:
     def _run(self):
         try:
             while (record := self.queue.get()) is not None:
+                if record.get("event") == "initial_position_ready":
+                    with (self.log_dir / "initial_position_ready.json").open("x", encoding="utf-8") as file:
+                        file.write(json.dumps(record, indent=2, allow_nan=False) + "\n")
+                    if not self.quiet:
+                        print("[startup] initial arm position reached and settled; starting calibration", flush=True)
+                    continue
                 positions = {
                     name: angle
-                    for group, names in GROUP_NAMES.items()
+                    for group, names in ARM_GROUP_NAMES.items()
                     for name, angle in zip(
                         names, record["observed"][group]["position"], strict=True
                     )
                 }
-                record["observed_T_body_gripper"] = self.kinematics.transform(
-                    record["gripper_frame"], positions, reference_frame="body_face"
+                positions.update(zip(WAIST_NAMES, self.assumed_waist, strict=True))
+                record["assumed_fixed_waist_pose2_rad"] = self.assumed_waist.tolist()
+                record["T_base_gripper_assuming_locked_waist"] = self.kinematics.transform(
+                    record["gripper_frame"], positions
                 ).tolist()
-                record["robot_reference_frame"] = "body_face"
                 self.file.write(json.dumps(record, allow_nan=False) + "\n")
                 self.file.flush()
                 self.count += 1
@@ -130,16 +148,9 @@ class CaptureWriter:
         if self.error is not None:
             raise RuntimeError("Capture log is incomplete") from self.error
 
-
-def startup_segments(plan, observed_q):
-    # Startup is restricted to a small alignment near the verified zero posture.
-    alignment = Segment(observed_q.copy(), np.zeros(14), 2.0, 1.0, "alignment", None)
-    return (alignment, *plan.segments)
-
-
 def dry_run(plan, writer):
     """Advance a virtual clock with ideal feedback; no SDK/DDS imports or sleeps."""
-    runner = SettledReplay(startup_segments(plan, np.zeros(14)))
+    runner = SettledReplay((prepare_homing(plan, np.zeros(14)), *plan.segments))
     guard = FeedbackGuard(plan)
     tick = 0
     for segment in runner.segments:
@@ -147,6 +158,7 @@ def dry_run(plan, writer):
         for local in (
             0.0,
             segment.move_s * 0.5,
+            segment.move_s * 0.999,
             segment.move_s + 1e-7,
             segment.move_s + segment.hold_s * 0.5 + 1e-7,
             segment.move_s + segment.hold_s + 2e-7,
@@ -159,13 +171,11 @@ def dry_run(plan, writer):
             now = now_ns / 1e9
             tick += 1
             states = {}
-            for group, names in GROUP_NAMES.items():
+            for group, names in ARM_GROUP_NAMES.items():
                 selection = slice(0, 7) if group == "left_arm" else slice(7, 14)
-                position = q[selection]
-                velocity = dq[selection]
                 states[group] = SimpleNamespace(
-                    position=position,
-                    velocity=velocity,
+                    position=q[selection],
+                    velocity=dq[selection],
                     torque=np.zeros(len(names)),
                     temperature=np.full((len(names), 2), 25),
                     motor_status=np.full(len(names), 0x27, dtype=np.uint32),
@@ -199,6 +209,7 @@ def execute(plan, args, log_dir, writer):
     import stark_telemetry as tlm
     from stark_sdk_py import STARK_SDK_PY_ROOT_DIR
     from stark_sdk_py.robot import Robot
+    from body_imu_observer import BodyImuObserver
 
     if Path(STARK_SDK_PY_ROOT_DIR).resolve() != args.sdk_root.resolve():
         raise ValueError("The imported SDK does not match the validated --sdk-root")
@@ -211,6 +222,7 @@ def execute(plan, args, log_dir, writer):
         raise ValueError("The runtime configuration changed after offline validation")
 
     robot = None
+    imu_observer = None
     telemetry_started = False
     control_closed = False
     running = False
@@ -235,12 +247,23 @@ def execute(plan, args, log_dir, writer):
             gate.wait_until_arms_ready(timeout_s=5)
         finally:
             gate.close()
+        imu_observer = BodyImuObserver(args.network_interface, plan.urdf_path)
+        imu_observer.wait_ready(timeout_s=5)
+
+        class ArmOnlyRobot(Robot):
+            def start(self):
+                if set(self.controllers) != set(ARM_GROUP_NAMES):
+                    raise RuntimeError("Only arm controller registration is permitted")
+                for controller in self.controllers.values():
+                    controller.set_gravity_source(imu_observer.gravity)
+                super().start()
+
         telemetry_started = True
-        start_telemetry(log_dir, enabled=False)
+        start_telemetry(log_dir, enabled=True, topics=("rt/lowcmd", "rt/lowstate"))
         print(
-            "[control] 14 arm joints only; no waist/IMU input; fixed SDK arm gravity; SDK global Hold retained"
+            "[control] arms only; no waist control/feedback; body IMU gravity; SDK global Hold retained"
         )
-        robot = Robot.load_from_config(
+        robot = ArmOnlyRobot.load_from_config(
             file_path=str(config_path),
             network_interface=args.network_interface,
             load_visualizers=False,
@@ -252,11 +275,23 @@ def execute(plan, args, log_dir, writer):
         controllers = {name: robot.controllers[name] for name in ARM_GROUP_NAMES}
         states = {name: ctrl.get_state() for name, ctrl in controllers.items()}
         guard = FeedbackGuard(plan)
-        guard.check(states, time.monotonic(), np.zeros(14))
-        guard.check_start(states)
-        runner = SettledReplay(startup_segments(plan, arm_feedback(states)))
+        entry_q = arm_feedback(states)
+        guard.check(states, time.monotonic(), entry_q)
+        homing = prepare_homing(plan, entry_q)
+        print(
+            f"[startup] measured-to-zero return: max travel={np.max(np.abs(entry_q)):.6f} rad, "
+            f"duration={homing.move_s:.2f}s; checking path while firmware Hold is active",
+            flush=True,
+        )
+        preflight_homing(plan, homing, log_dir)
+        print("[startup] return preflight passed", flush=True)
+        runner = None
+        startup_started = None
+        replay_started = 0.0
+        zero_velocity = np.zeros(14)
 
         def callback(loop, left, right):
+            nonlocal runner, startup_started, replay_started
             if stop_requested.is_set():
                 robot.stop_control_loops()
                 return
@@ -266,11 +301,32 @@ def execute(plan, args, log_dir, writer):
                 "left_arm": left.get_state(),
                 "right_arm": right.get_state(),
             }
-            desired, dq, ddq, event = runner.step(
-                loop.elapsed_s, arm_feedback(states), velocities(states)
-            )
-            guard.check(states, time.monotonic(), desired)
-            if not runner.done:
+            if runner is None:
+                # Hard guards run every cycle while holding the measured entry.
+                # Stationarity is a trajectory-entry condition, not a speed trip.
+                guard.check(states, time.monotonic(), entry_q)
+                if startup_started is None:
+                    startup_started = loop.elapsed_s
+                startup_elapsed = loop.elapsed_s - startup_started
+                timeout_s = STARTUP_DRIVE_STABLE_S + SETTLE_TIMEOUT_S
+                if startup_elapsed > timeout_s:
+                    raise TimeoutError(
+                        f"Startup hold did not settle within {timeout_s:.1f}s: "
+                        f"max |dq|={np.max(np.abs(velocities(states))):.6f} rad/s; "
+                        "homing requires stationary feedback with |dq| <= 0.03 rad/s"
+                    )
+                if startup_elapsed >= STARTUP_DRIVE_STABLE_S and guard.start_ready(states):
+                    runner = SettledReplay((homing, *plan.segments))
+                    replay_started = loop.elapsed_s
+            if runner is None:
+                desired, dq, ddq, event = entry_q, zero_velocity, zero_velocity, None
+            else:
+                desired, dq, ddq, event = runner.step(
+                    loop.elapsed_s - replay_started, arm_feedback(states), velocities(states)
+                )
+            if runner is not None:
+                guard.check(states, time.monotonic(), desired)
+            if runner is None or not runner.done:
                 left.set_positions(
                     desired[:7], velocities=dq[:7], accelerations=ddq[:7]
                 )
@@ -279,7 +335,7 @@ def execute(plan, args, log_dir, writer):
                 )
             if event:
                 writer.submit(capture_record(event, states, desired))
-            if runner.done:
+            if runner is not None and runner.done:
                 robot.stop_control_loops()
 
         robot.add_control_loop(
@@ -289,20 +345,18 @@ def execute(plan, args, log_dir, writer):
             on_overrun=continuous.timing_policy("callback", 0.05),
         )
         gc_pause.start()
+        print(
+            f"[drive] checking arm drives for {STARTUP_DRIVE_STABLE_S:.1f}s "
+            "with continuous 200 Hz measured-position holds before alignment"
+        )
+        print("[startup] first move: both arms to zero; calibration waits for measured settling")
         robot.resume()
-        hardware.verify_post_handoff_arm_drives(args.network_interface, timeout_s=5)
-        # Drive checks can take seconds. Refresh the entry before trajectory commands.
-        states = {name: ctrl.get_state() for name, ctrl in controllers.items()}
-        guard = FeedbackGuard(plan)
-        guard.check(states, time.monotonic(), np.zeros(14))
-        guard.check_start(states)
-        runner = SettledReplay(startup_segments(plan, arm_feedback(states)))
         running = True
         with tlm.defer_console():
             robot.run_control_loops()
         running = False
         robot.stop()
-        if not runner.done:
+        if runner is None or not runner.done:
             raise InterruptedError(
                 "Stopped before completing the calibration trajectory"
             )
@@ -317,10 +371,8 @@ def execute(plan, args, log_dir, writer):
         cleanup_errors = []
         if robot is not None:
             try:
-                robot.stop()
-            except BaseException as exc:
-                cleanup_errors.append(exc)
-            try:
+                # SDK close faults producers and retains bridge Hold-on-exit;
+                # stop() cannot submit Hold through an already-faulted channel.
                 robot.close()
                 control_closed = True
             except BaseException as exc:
@@ -330,6 +382,11 @@ def execute(plan, args, log_dir, writer):
         if control_closed and gc_pause.active:
             try:
                 gc_pause.restore(control_closed=True)
+            except BaseException as exc:
+                cleanup_errors.append(exc)
+        if control_closed and imu_observer is not None:
+            try:
+                imu_observer.close()
             except BaseException as exc:
                 cleanup_errors.append(exc)
         if control_closed and telemetry_started:

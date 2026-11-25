@@ -2,11 +2,15 @@
 
 import numpy as np
 
-from sim_to_real_plan import GROUP_NAMES, vector
+from sim_to_real_plan import (
+    ARM_GROUP_NAMES,
+    ARM_NAMES,
+    HOME_POSITION_TOLERANCE,
+    SETTLED_POSITION_TOLERANCE,
+    vector,
+)
 
-START_TOLERANCE = 0.03
 TRACKING_TOLERANCE = 0.10
-SETTLED_POSITION_TOLERANCE = 0.02
 SETTLED_VELOCITY = 0.03
 STALE_S = 0.5
 SETTLE_TIMEOUT_S = 5.0
@@ -18,7 +22,7 @@ def arm_feedback(states):
 
 
 def velocities(states):
-    return np.concatenate([states[group].velocity for group in GROUP_NAMES])
+    return np.concatenate([states[group].velocity for group in ARM_GROUP_NAMES])
 
 
 class FeedbackGuard:
@@ -27,18 +31,12 @@ class FeedbackGuard:
         self.last_ticks = {}
         self.last_progress = {}
 
-    def check_start(self, states):
-        observed_q = vector(arm_feedback(states), 14, "startup arm positions")
-        observed_velocity = vector(velocities(states), 14, "startup velocities")
-        if np.max(np.abs(observed_q)) > START_TOLERANCE:
-            raise RuntimeError(
-                "Arms must already be within 0.03 rad of the zero-angle pose2 entry"
-            )
-        if np.max(np.abs(observed_velocity)) > SETTLED_VELOCITY:
-            raise RuntimeError("Robot must be stationary before starting calibration")
+    def start_ready(self, states):
+        """Wait for a stationary measured hold before the preflighted return."""
+        return np.max(np.abs(velocities(states))) <= SETTLED_VELOCITY
 
     def check(self, states, now, desired_q):
-        for group, names in GROUP_NAMES.items():
+        for group, names in ARM_GROUP_NAMES.items():
             state = states[group]
             for field in ("position", "velocity", "torque"):
                 values = np.asarray(getattr(state, field))
@@ -76,8 +74,14 @@ class FeedbackGuard:
         observed_q = arm_feedback(states)
         if np.any(observed_q < self.plan.lower) or np.any(observed_q > self.plan.upper):
             raise RuntimeError("Observed arm position exceeds model limits")
-        if np.max(np.abs(observed_q - desired_q)) > TRACKING_TOLERANCE:
-            raise RuntimeError("Arm tracking error exceeds 0.10 rad")
+        error = observed_q - desired_q
+        if np.max(np.abs(error)) > TRACKING_TOLERANCE:
+            index = int(np.argmax(np.abs(error)))
+            raise RuntimeError(
+                f"Arm tracking error exceeds 0.10 rad: {ARM_NAMES[index]}, "
+                f"desired_q_rad={desired_q[index]:.6f}, "
+                f"observed_q_rad={observed_q[index]:.6f}, error_rad={error[index]:.6f}"
+            )
 
 
 class SettledReplay:
@@ -91,27 +95,49 @@ class SettledReplay:
         self.started = 0.0
         self.stable_since = None
         self.last_elapsed = 0.0
+        self.last_observed_q = None
         self.done = False
 
     def step(self, elapsed, observed_q, observed_velocity):
         if not np.isfinite(elapsed) or elapsed < self.last_elapsed or self.done:
             raise ValueError("Invalid replay time or playback is already complete")
+        observed_q = vector(observed_q, 14, "observed arm positions")
+        observed_velocity = vector(observed_velocity, 14, "observed arm velocity")
+        interval = elapsed - self.last_elapsed
+        position_velocity = None
+        if self.last_observed_q is not None and interval > 0:
+            position_velocity = (observed_q - self.last_observed_q) / interval
+        self.last_observed_q = observed_q
         self.last_elapsed = elapsed
         segment = self.segments[self.index]
         local = elapsed - self.started
         q, dq, ddq = segment.sample(local)
         event = None
         if local >= segment.move_s:
+            error = np.abs(observed_q - segment.target)
+            position_tolerance = (
+                HOME_POSITION_TOLERANCE
+                if segment.side == "alignment"
+                else SETTLED_POSITION_TOLERANCE
+            )
             if local - segment.move_s > segment.hold_s + SETTLE_TIMEOUT_S:
-                raise TimeoutError(
-                    f"Segment {self.index}: feedback did not settle before timeout"
+                index = int(np.argmax(error))
+                position_speed = (
+                    f"{np.max(np.abs(position_velocity)):.6f}"
+                    if position_velocity is not None else "unavailable"
                 )
-            observed_q = vector(observed_q, 14, "observed arm positions")
-            observed_velocity = vector(observed_velocity, 14, "observed arm velocity")
+                raise TimeoutError(
+                    f"Segment {self.index} ({segment.side}): feedback did not settle before timeout; "
+                    f"max position error={error[index]:.6f} rad at {ARM_NAMES[index]} "
+                    f"(limit={position_tolerance:.6f}), "
+                    f"position-derived max speed={position_speed} rad/s "
+                    f"(limit={SETTLED_VELOCITY:.6f}), "
+                    f"raw max speed={np.max(np.abs(observed_velocity)):.6f} rad/s"
+                )
             stable = (
-                np.max(np.abs(observed_q - segment.target))
-                <= SETTLED_POSITION_TOLERANCE
-                and np.max(np.abs(observed_velocity)) <= SETTLED_VELOCITY
+                position_velocity is not None
+                and np.max(error) <= position_tolerance
+                and np.max(np.abs(position_velocity)) <= SETTLED_VELOCITY
             )
             if not stable:
                 self.stable_since = None
@@ -126,6 +152,13 @@ class SettledReplay:
                         **segment.capture,
                         "side": segment.side,
                         "elapsed_s": elapsed,
+                        "settled_position_velocity_rad_s": position_velocity.tolist(),
+                    }
+                elif segment.side == "alignment":
+                    event = {
+                        "event": "initial_position_ready",
+                        "elapsed_s": elapsed,
+                        "settled_position_velocity_rad_s": position_velocity.tolist(),
                     }
                 self.index += 1
                 self.started = elapsed

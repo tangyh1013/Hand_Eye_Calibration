@@ -1,6 +1,6 @@
 {
-  "_purpose": "SW1 V2 dual-arm bench style: only arm controllers and arm feedback. No waist observer, IMU gravity binding or upper-body controller. Arm gravity uses the SDK fixed mount vector.",
-  "_limits": "Torque caps are bounded by the V2 URDF effort and normal SDK examples. The aging test torque overrides are not used.",
+  "_purpose": "SW1 V2 wrist calibration: control both arms only. Waist pose2 is assumed mechanically locked; no waist control or feedback. Body IMU supplies arm gravity; no waist/base/hand controller.",
+  "_limits": "User-specified V2 arm peak/rated torque limits, matching normal SDK examples. SDK overload protection and script peak trips use these limits; URDF effort is retained as model data.",
   "_gains": "PD gains follow stark_eno_test/durability/real_arm/sw1_arm_load_pose_sequence_config.json.",
   "controllers": {
     "left_arm": {
@@ -38,13 +38,13 @@
         25.0
       ],
       "torque_max_limit": [
-        48.0,
-        48.0,
-        48.0,
-        18.0,
-        13.0,
-        13.0,
-        13.0
+        67.0,
+        67.0,
+        67.0,
+        24.0,
+        19.0,
+        19.0,
+        19.0
       ],
       "torque_rated_limit": [
         48.0,
@@ -96,13 +96,13 @@
         25.0
       ],
       "torque_max_limit": [
-        48.0,
-        48.0,
-        48.0,
-        18.0,
-        13.0,
-        13.0,
-        13.0
+        67.0,
+        67.0,
+        67.0,
+        24.0,
+        19.0,
+        19.0,
+        19.0
       ],
       "torque_rated_limit": [
         48.0,

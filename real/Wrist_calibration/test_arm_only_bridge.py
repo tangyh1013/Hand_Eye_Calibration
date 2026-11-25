@@ -8,10 +8,11 @@ import unittest
 
 import yaml
 
+from sim_to_real import SDK_ROOT
 from sim_to_real_plan import prepare_plan
 
 ROOT = Path(__file__).resolve().parent
-SDK = Path("/home/tang/Project/Stark/stark_sdk_py")
+SDK = SDK_ROOT
 PLAN = (
     ROOT.parents[1]
     / "sim/Wrist_calibration/artifacts/calibration_motion/trajectory.json"

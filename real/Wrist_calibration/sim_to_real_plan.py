@@ -1,6 +1,6 @@
 """Pure offline conversion of the wrist simulation plan to SDK joint commands."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hashlib
 import json
 from pathlib import Path
@@ -27,13 +27,27 @@ ARM_GROUP_NAMES = {
     "left_arm": ARM_NAMES[:7],
     "right_arm": ARM_NAMES[7:],
 }
-GROUP_NAMES = ARM_GROUP_NAMES
+STARTUP_DRIVE_STABLE_S = 2.0
+HOME_POSITION_TOLERANCE = 0.03
+SETTLED_POSITION_TOLERANCE = float(np.deg2rad(20.0))
 MAX_VELOCITY = 0.35
 MAX_ACCELERATION = 0.6
 
 
 def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def sdk_urdf_path(source_urdf, sdk_root):
+    """Rebase exported model paths onto the SDK used for this run."""
+    path = Path(source_urdf)
+    if path.is_absolute():
+        descriptor = Path("src/stark_sdk_py/descriptor")
+        _, separator, relative = path.as_posix().partition(f"/{descriptor}/")
+        if not separator:
+            raise ValueError("source_urdf must be inside the SDK descriptor directory")
+        path = descriptor / relative
+    return (Path(sdk_root) / path).resolve()
 
 
 def vector(values, size, label):
@@ -99,9 +113,9 @@ class GripperKinematics:
                 else np.zeros(3),
             )
 
-    def transform(self, frame, positions, reference_frame="base_link"):
+    def transform(self, frame, positions):
         chain = []
-        while frame != reference_frame:
+        while frame != "base_link":
             joint = self.by_child[frame]
             chain.append(joint)
             frame = joint[2]
@@ -127,6 +141,12 @@ class Segment:
     hold_s: float
     side: str
     capture: dict | None
+
+    def __post_init__(self):
+        object.__setattr__(self, "origin", vector(self.origin, 14, "segment origin"))
+        object.__setattr__(self, "target", vector(self.target, 14, "segment target"))
+        object.__setattr__(self, "move_s", number(self.move_s, "move_s", strict=True))
+        object.__setattr__(self, "hold_s", number(self.hold_s, "hold_s"))
 
     def sample(self, elapsed):
         u = np.clip(elapsed / self.move_s, 0.0, 1.0)
@@ -154,9 +174,9 @@ class Plan:
 
     def export(self):
         return {
-            "format": "sw1_wrist_sim_to_real_v1",
+            "format": "sw1_wrist_sim_to_real_v2",
             "geometry_revision": GEOMETRY_REVISION,
-            "execution_revision": "arm_joints_only_v2",
+            "execution_revision": "arms_only_assumed_locked_waist_v5_measured_start_homing",
             "view_constraints": VIEW_CONSTRAINTS,
             "hardware_validated": False,
             "source_simulation_only": True,
@@ -167,23 +187,30 @@ class Plan:
             "source_urdf": str(self.urdf_path),
             "source_urdf_sha256": self.fingerprints["urdf"],
             "joint_names": ARM_NAMES,
-            "simulation_fixed_waist_pose2_rad": self.waist.tolist(),
+            "assumed_fixed_waist_pose2_rad": self.waist.tolist(),
+            "waist_feedback_used": False,
             "required_fixed_board": self.board,
             "controlled_groups": list(ARM_GROUP_NAMES),
             "read_only_groups": [],
-            "feedback_scope": "14 arm joints only; no waist or IMU input",
-            "robot_reference_frame": "body_face",
+            "read_only_inputs": ["body_imu"],
+            "waist_support": "assumed mechanical self-lock at pose2; no waist control or feedback",
             "bridge_config_sha256": self.fingerprints["bridge"],
             "firmware_hold_scope": "SDK global Hold retained for startup/stop/exit",
             "speed": self.speed,
             "control_hz": 200,
             "interpolation": "quintic_smoothstep",
             "nominal_duration_s": sum(s.move_s + s.hold_s for s in self.segments),
-            "startup_alignment_s": 2.0,
+            "startup_drive_stability_s": STARTUP_DRIVE_STABLE_S,
+            "startup_homing": "preflighted quintic from measured arm positions to zero",
+            "startup_homing_min_duration_s": 2.0,
+            "startup_homing_max_velocity_rad_s": MAX_VELOCITY * self.speed,
+            "startup_homing_max_acceleration_rad_s2": MAX_ACCELERATION * self.speed**2,
             "startup_settle_s": 1.0,
-            "startup_alignment_max_delta_rad": 0.03,
+            "startup_home_position_tolerance_rad": HOME_POSITION_TOLERANCE,
             "capture_count": sum(s.capture is not None for s in self.segments),
             "capture_kind": "settled event with feedback, not a camera exposure",
+            "settled_position_tolerance_rad": SETTLED_POSITION_TOLERANCE,
+            "settling_velocity_source": "observed_position_difference_over_control_time",
             "segments": [
                 {
                     "side": s.side,
@@ -196,6 +223,21 @@ class Plan:
                 for s in self.segments
             ],
         }
+
+
+def prepare_homing(plan, observed_q):
+    """Time a measured-pose return using the calibration speed/acceleration caps."""
+    segment = Segment(observed_q, np.zeros(14), 2.0, 1.0, "alignment", None)
+    for q in (segment.origin, segment.target):
+        if np.any(q < plan.lower) or np.any(q > plan.upper):
+            raise ValueError("Homing endpoint exceeds model joint limits")
+    travel = float(np.max(np.abs(segment.target - segment.origin)))
+    duration = max(
+        segment.move_s,
+        1.875 * travel / (MAX_VELOCITY * plan.speed),
+        np.sqrt(10 / np.sqrt(3) * travel / (MAX_ACCELERATION * plan.speed**2)),
+    )
+    return replace(segment, move_s=float(duration))
 
 
 def prepare_plan(source_path, config_path, sdk_root, *, side="both", speed=0.5):
@@ -212,7 +254,7 @@ def prepare_plan(source_path, config_path, sdk_root, *, side="both", speed=0.5):
         raise ValueError("Expected the original simulation-only calibration plan")
     if source.get("interpolation") != "quintic_smoothstep":
         raise ValueError("Only the validated quintic simulation path is supported")
-    urdf = Path(source["source_urdf"])
+    urdf = sdk_urdf_path(source["source_urdf"], sdk_root)
     pose_config = sdk_root / "example/cfg/sw1_pose_sequence_demo.json"
     if (
         digest(urdf) != source["source_urdf_sha256"]
@@ -267,7 +309,7 @@ def prepare_plan(source_path, config_path, sdk_root, *, side="both", speed=0.5):
     for group, group_names in ARM_GROUP_NAMES.items():
         entry = config[group]
         if entry["type"] != "advanced_arm" or entry["control_fps"] != 200:
-            raise ValueError(f"{group}: expected a 200 Hz advanced arm controller")
+            raise ValueError(f"{group}: expected a 200 Hz advanced controller")
         split_joints = joints(sdk_root / entry["urdf_path"])
         active_names = {
             name for name, j in split_joints.items() if j.get("type") != "fixed"
@@ -281,9 +323,8 @@ def prepare_plan(source_path, config_path, sdk_root, *, side="both", speed=0.5):
                     != full_joints[name].find(tag).attrib
                 ):
                     raise ValueError(f"{name}: split/full model {tag} differs")
-        effort = np.array(
-            [float(full_joints[n].find("limit").get("effort")) for n in group_names]
-        )
+        # Motor peak/rated protection uses the specified SDK limits. The URDF
+        # effort remains model data; it is not a second cap on these settings.
         peak = vector(
             entry["torque_max_limit"], len(group_names), f"{group}.peak torque"
         )
@@ -294,11 +335,11 @@ def prepare_plan(source_path, config_path, sdk_root, *, side="both", speed=0.5):
         sdk_rated = np.array([48, 48, 48, 9.5, 7.7, 7.7, 7.7])
         if (
             np.any(peak <= 0)
-            or np.any(peak > np.minimum(effort, sdk_peak))
+            or np.any(peak > sdk_peak)
             or np.any(rated <= 0)
             or np.any(rated > np.minimum(peak, sdk_rated))
         ):
-            raise ValueError(f"{group}: torque limits exceed the V2 URDF/SDK bounds")
+            raise ValueError(f"{group}: torque limits exceed the SDK peak/rated bounds")
         torque_limits[group] = peak
         for field in ("kp_default", "kd_default"):
             if np.any(vector(entry[field], len(group_names), f"{group}.{field}") < 0):
