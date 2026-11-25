@@ -1,14 +1,17 @@
 # SW1 V2 标定仿真
 
-## 当前硬件：双臂末端安装小标定板
+## 当前硬件：按实物照片安装掌侧小标定板
 
-`view_end_board_setup.py` 展示拆除两侧灵巧手、旧手部转接件和腕部相机后的整机，左右末端各安装一块 Q12-100-6。基座和腰部固定在 SDK pose2，双臂保持 pose2 零位。标定板是末端的固定子体，随关节运动，不跟随观察视角。
+`view_end_board_setup.py` 按 2026-11-25 提供的两张实物照片更新：**保留灵巧手、移除腕部相机，在掌侧安装灰色包边框和 Q12-100-6**。另一侧按镜像装配。基座和腰部固定在 SDK pose2，双臂保持 pose2 零位。标定板是手腕的固定子体，随关节运动，不跟随观察视角。
 
 - 图案：12×9 格、11×8 内角点，格宽 6 mm，图案尺寸 72×54 mm。
-- 板外形默认采用用户提供的 **110×80 mm，长边水平**。[厂家 Q12-100-6 规格](https://www.dfoptic.com/in-stock-standards-product/152.html)的标准外形为 100×100 mm；外形与实际板不同可用 `--board-size-mm` 修改，格宽和格数保持不变。
-- 安装示意：Ø48×4 mm 转接盘、Ø16×40 mm 短支柱、3 mm 背板和四个边缘夹片。板面距原 URDF 安装参考面 48.6 mm；夹片只覆盖白边。
-- 两块板朝机器人前方，板坐标原点为图案中心，X 向右、Y 向下、Z 指向板内。两侧 `T_arm_link7_board` 写入导出的 `setup.json`。
-- 支架尺寸、螺栓位置和 1.6 mm 板厚是布局设计值；实际加工前应测量末端孔位及板厚。当前模型仅用于运动学安装预览，没有标定新增件的质量、惯量或碰撞参数。
+- 板外形改为 **100×100 mm**：照片棋盘透视归一后的外框接近正方形，也符合 [Q12-100-6 目录尺寸](https://www.dfoptic.com/in-stock-standards-product/152.html)。这是依据照片和型号的选择，尚非实物测量；需要沿用先前的矩形尺寸可加 `--board-size-mm 110 80`。
+- 支架采用灰色腕部抱箍、两条短连接臂、圆角包边框、上下分体锁扣和靠腕端的两颗黑色螺钉，替换此前的轴向圆盘/40 mm 支柱方案。框外形约 112×112 mm，可见开口约 92×92 mm，框厚暂取 7 mm。
+- **板面平行手掌，12 格方向跨手掌宽度，9 格方向沿手指方向**。pose2 下两侧板面朝双臂之间；整机单个观察视角只能同时看到一面的正面和另一面的背面。左右末端近景分别从各自掌侧观察。
+- 板中心在 `l_wrist` / `r_wrist` 局部坐标系中暂取 **[-8, -38, -65] / [-8, +38, -65] mm**。这是照片比例估计；38 mm 是距手腕坐标原点的侧向偏移，不是距手掌表面的净间隙。板坐标原点为图案中心，Z 指向板内，X 沿 12 格方向、Y 沿 9 格方向。
+- 手部使用 SDK 原有张开姿态，黑色仅示意手套，没有重建布料和照片中的精确手指姿态。安装位置、板厚（暂取 2 mm）、孔距和另一侧的镜像关系均待实测；当前模型仅用于布局和运动学预览，没有标定新增件的质量、惯量或碰撞参数。
+
+导出的 `setup.json` 标记版本 `photo_palm_holder_v2`、照片来源和未测量项，并记录 `T_arm_link7_board` 与 `T_wrist_board_estimated`。这些变换是仿真安装假设，不能作为真机手眼标定的已知真值。
 
 打开当前配置的 MuJoCo 交互窗口：
 
@@ -17,17 +20,17 @@ env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
   /home/tang/Project/Hand_Eye_Calibration/sim/Wrist_calibration/view_end_board_setup.py
 ```
 
-`--view left_mount`、`--view right_mount` 或 `--view mount_side` 可以直接打开近景。鼠标可旋转和缩放；关闭窗口退出。若实物是目录标准的 100×100 mm 外形，追加 `--board-size-mm 100 100`。
+`--view left_mount`、`--view right_mount` 或 `--view mount_side` 可以直接打开近景。鼠标可旋转和缩放；关闭窗口退出。
 
 保存整机、左右末端、安装侧视四张图，以及可重复载入的场景 XML 和尺寸/变换 JSON：
 
 ```bash
 MUJOCO_GL=egl /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
   /home/tang/Project/Hand_Eye_Calibration/sim/Wrist_calibration/view_end_board_setup.py \
-  --render-dir /home/tang/Project/Hand_Eye_Calibration/sim/Wrist_calibration/artifacts/end_board_setup
+  --render-dir /home/tang/Project/Hand_Eye_Calibration/sim/Wrist_calibration/artifacts/end_board_photo_setup
 ```
 
-该入口只展示安装布局。下面的轨迹与覆盖率结果对应此前“腕部相机看固定大板”的硬件；更换为末端持板后，需要按实际外部相机的位置重新规划采集轨迹。
+旧轴向安装示意保留在 `artifacts/end_board_setup/`，照片修订版位于 `artifacts/end_board_photo_setup/`。该入口只展示安装布局。下面的轨迹与覆盖率结果对应此前“腕部相机看固定大板”的硬件；更换为末端持板后，需要按实际外部相机的位置重新规划采集轨迹。
 
 ## 此前配置：双腕相机与固定大标定板
 
