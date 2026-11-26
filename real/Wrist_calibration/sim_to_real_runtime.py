@@ -135,9 +135,10 @@ class SettledReplay:
                     if position_velocity is not None else "unavailable"
                 )
                 raise TimeoutError(
-                    f"Segment {self.index} ({segment.side}): feedback did not settle before timeout; "
+                    f"Segment {self.index} ({segment.side}, capture={segment.capture['id'] if segment.capture else 'none'}): feedback did not settle before timeout; "
                     f"max position error={error[index]:.6f} rad at {self.names[index]} "
                     f"(limit={position_tolerance:.6f}), "
+                    f"desired_q_rad={segment.target[index]:.6f}, observed_q_rad={observed_q[index]:.6f}, "
                     f"position-derived max speed={position_speed} rad/s "
                     f"(limit={SETTLED_VELOCITY:.6f}), "
                     f"raw max speed={np.max(np.abs(observed_velocity)):.6f} rad/s"

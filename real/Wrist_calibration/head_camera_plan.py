@@ -18,11 +18,14 @@ from sim_to_real_plan import (
     validate_arm_config,
     vector,
 )
+from head_camera_site_limits import (
+    DEFAULT_TRAJECTORY, RIGHT_J6_UPPER_RAD, SITE_CONSTRAINTS, apply_site_limits,
+)
 
 RIGHT_NAMES = ARM_GROUP_NAMES["right_arm"]
 CAPTURE_DWELL_S = 2.0
 SIM_DIR = Path(__file__).resolve().parents[2] / "sim/Wrist_calibration"
-SIM_PLAN = SIM_DIR / "artifacts/head_right_motion/trajectory.json"
+SIM_PLAN = DEFAULT_TRAJECTORY
 
 
 def validate_assembly(actual, expected):
@@ -89,6 +92,8 @@ class HeadPlan(Plan):
             "max_acceleration_rad_s2": self.max_acceleration * self.speed**2,
             "capture_stable_dwell_s": CAPTURE_DWELL_S,
             "capture_position_tolerance_rad": self.capture_position_tolerance,
+            "site_constraints": SITE_CONSTRAINTS,
+            "planning_upper_limits_rad": self.upper.tolist(),
             "capture_count": sum(s.capture is not None for s in self.segments),
             "capture_kind": "stable two-second window and feedback event; no camera exposure command",
             "nominal_duration_s": sum(s.move_s + s.hold_s for s in self.segments),
@@ -122,6 +127,8 @@ def prepare_head_plan(source_path, config_path, sdk_root, *, speed=0.5):
     source = json.loads(source_path.read_text())
     if source.get("format") != "sw1_right_arm_head_calibration_v1":
         raise ValueError("Expected the right-arm / fixed head-camera simulation")
+    if source.get("site_constraints") != SITE_CONSTRAINTS:
+        raise ValueError("Use the replanned head trajectory with the +22 degree J6 site cap")
     hashes = source["source_hashes"]
     urdf_sources = [p for p in hashes if p.endswith(".urdf")]
     if len(urdf_sources) != 1:
@@ -147,6 +154,8 @@ def prepare_head_plan(source_path, config_path, sdk_root, *, speed=0.5):
         raise ValueError("Only the verified quintic path is supported")
     _, model, data = build_scene()
     motion = HeadMotion(source_path, model)
+    if np.any(motion.targets[:, 5] > RIGHT_J6_UPPER_RAD + 1e-12):
+        raise ValueError("Head trajectory exceeds the +22 degree J6 site planning cap")
     current_assembly = scene_metadata(data, BOARD_SIZE)
     validate_assembly(current_assembly, source["assembly"])
     for eye, recorded in source["head_cameras"].items():
@@ -158,7 +167,11 @@ def prepare_head_plan(source_path, config_path, sdk_root, *, speed=0.5):
     bridge, torques = validate_arm_config(
         config_path, sdk_root, joints(urdf), {"right_arm": RIGHT_NAMES}
     )
-    verification = verify_path(source["segments"], SceneChecks(model, data))
+    checks = SceneChecks(model, data)
+    apply_site_limits(checks)
+    verification = verify_path(source["segments"], checks)
+    upper = model.jnt_range[:, 1].copy()
+    upper[5] = min(upper[5], RIGHT_J6_UPPER_RAD)
     segments = []
     ids = []
     for origin, target, raw in zip(
@@ -195,7 +208,7 @@ def prepare_head_plan(source_path, config_path, sdk_root, *, speed=0.5):
         tuple(segments),
         waist,
         vector(model.jnt_range[:, 0], 7, "lower limits"),
-        vector(model.jnt_range[:, 1], 7, "upper limits"),
+        vector(upper, 7, "upper limits"),
         torques,
         source_path,
         config_path,
@@ -228,6 +241,7 @@ def preflight_head_homing(plan, segment, output):
         raise ValueError("Model or trajectory changed after validation")
     spec, model, data = build_scene()
     checks = SceneChecks(model, data)
+    apply_site_limits(checks)
     delta = segment.target - segment.origin
     samples = max(2, int(np.ceil(np.max(np.abs(delta)) / 0.01)) + 1)
     report = {

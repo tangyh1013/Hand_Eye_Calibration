@@ -95,11 +95,14 @@ def head_plan():
     )
 
 
-def test_actual_plan_keeps_172_stops_and_overrides_dwell(head_plan):
+def test_actual_plan_keeps_158_stops_with_j6_margin_and_two_second_dwell(head_plan):
     source = json.loads(head_plan.source_path.read_text())
     assert tuple(head_plan.groups) == ("right_arm",)
     assert head_plan.capture_position_tolerance == 0.03
-    assert sum(s.capture is not None for s in head_plan.segments) == 172
+    assert sum(s.capture is not None for s in head_plan.segments) == 158
+    assert head_plan.upper[5] == np.deg2rad(22.0)
+    assert all(s.target[5] <= head_plan.upper[5] for s in head_plan.segments)
+    assert "058" not in {s.capture["id"] for s in head_plan.segments if s.capture}
     for segment, raw in zip(head_plan.segments, source["segments"], strict=True):
         np.testing.assert_array_equal(segment.target, raw["target_qpos"])
         assert segment.move_s == raw["move_s"] / 0.5
@@ -141,13 +144,13 @@ def test_full_offline_replay_records_stable_windows_and_actual_wrist_fk(tmp_path
     entry.main(["--dry-run", "--output", str(output)])
     report = json.loads((output / "run_report.json").read_text())
     assert report["completed"] and not report["hardware_commands_enabled"]
-    assert report["capture_events_written"] == 172
+    assert report["capture_events_written"] == 158
     config = json.loads((output / "robot_config.json").read_text())
     assert tuple(config["controllers"]) == ("right_arm",)
     assert (output / "initial_position_ready.json").is_file()
     source = json.loads((output / "source_simulation_trajectory.json").read_text())
     events = [json.loads(line) for line in (output / "capture_events.jsonl").read_text().splitlines()]
-    assert len({e["id"] for e in events}) == 172
+    assert len({e["id"] for e in events}) == 158
     for event, capture in zip(events, source["captures"], strict=True):
         assert event["id"] == capture["id"]
         assert event["synthetic_feedback"]
@@ -157,6 +160,29 @@ def test_full_offline_replay_records_stable_windows_and_actual_wrist_fk(tmp_path
         np.testing.assert_allclose(
             event["T_base_gripper_assuming_locked_waist"], capture["T_base_wrist"], atol=1e-8
         )
+
+
+def test_real_entry_rejects_original_trajectory_that_reaches_stall_region():
+    from head_camera_plan import SIM_DIR, prepare_head_plan
+    from sim_to_real import SDK_ROOT
+
+    with pytest.raises(ValueError, match="replanned head trajectory"):
+        prepare_head_plan(
+            SIM_DIR / "artifacts/head_right_motion/trajectory.json",
+            Path(__file__).with_name("head_camera_robot_config.json"), SDK_ROOT,
+        )
+
+
+def test_recorded_stalled_wrist_cannot_be_counted_as_a_capture():
+    target = np.zeros(7)
+    target[5] = 0.5256876111967489
+    segment = replace(right_segment(), target=target, capture={"id": "058"})
+    runner = SettledReplay([segment], position_tolerance=0.03)
+    with pytest.raises(TimeoutError, match=r"capture=058.*desired_q_rad=0.525688, observed_q_rad=0.442735"):
+        for elapsed in np.arange(0, 8.02, 0.005):
+            observed = segment.sample(elapsed)[0]
+            observed[5] = min(observed[5], 0.442735)
+            assert runner.step(float(elapsed), observed, np.zeros(7))[3] is None
 
 
 def test_homing_uses_new_board_geometry_and_rejects_invalid_start(head_plan, tmp_path):

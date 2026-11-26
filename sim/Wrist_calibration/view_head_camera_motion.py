@@ -12,6 +12,7 @@ import numpy as np
 from head_camera_scene import EYES, FisheyeProjection, HeadRenderer
 from head_camera_motion import HeadMotion
 from head_camera_coverage import COLORS, CoverageTimeline, heatmap
+from head_camera_site_limits import DEFAULT_TRAJECTORY
 from view_end_board_setup import make_camera
 
 ROOT = Path(__file__).resolve().parent
@@ -131,7 +132,7 @@ def main():
     parser.add_argument(
         "--trajectory",
         type=Path,
-        default=ROOT / "artifacts/head_right_motion/trajectory.json",
+        default=DEFAULT_TRAJECTORY,
     )
     parser.add_argument("--speed", type=float, default=1.0)
     parser.add_argument("--start-at", type=float, default=0.0)

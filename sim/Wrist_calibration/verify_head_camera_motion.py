@@ -11,6 +11,7 @@ import numpy as np
 from head_camera_scene import EYES, HEIGHT, WIDTH
 from head_camera_motion import HeadMotion, SceneChecks
 from head_camera_coverage import CoverageTimeline
+from head_camera_site_limits import DEFAULT_TRAJECTORY, SITE_CONSTRAINTS, apply_site_limits
 from plan_head_camera_motion import detect_target, digest, verify_path
 
 ROOT = Path(__file__).resolve().parent
@@ -21,7 +22,7 @@ def main():
     parser.add_argument(
         "--trajectory",
         type=Path,
-        default=ROOT / "artifacts/head_right_motion/trajectory.json",
+        default=DEFAULT_TRAJECTORY,
     )
     args = parser.parse_args()
     root = args.trajectory.parent
@@ -32,6 +33,10 @@ def main():
         if digest(path) != expected:
             raise ValueError(f"Scene source changed: {path}")
     checks = SceneChecks(model, mujoco.MjData(model))
+    if "site_constraints" in plan:
+        if plan["site_constraints"] != SITE_CONSTRAINTS:
+            raise ValueError("Trajectory site constraints differ from this installation")
+        apply_site_limits(checks)
     path_report = verify_path(plan["segments"], checks)
     captures = plan["captures"]
     if len({c["id"] for c in captures}) != len(captures):
