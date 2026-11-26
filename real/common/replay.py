@@ -157,6 +157,7 @@ class CaptureWriter:
 def dry_run(plan, writer):
     """Advance a virtual clock with ideal feedback; no SDK/DDS imports or sleeps."""
     groups = plan.groups
+    hold_groups = getattr(plan, "calibration_hold_groups", ())
     runner = SettledReplay(
         (prepare_homing(plan, np.zeros(len(plan.joint_names))), *plan.segments),
         position_tolerance=plan.capture_position_tolerance,
@@ -195,7 +196,10 @@ def dry_run(plan, writer):
                     sample_tick=tick,
                     published_monotonic_ns=now_ns,
                 )
-            guard.check(states, now, q)
+            guard.check(
+                states, now, q,
+                fixed_groups=hold_groups if segment.side != "alignment" else (),
+            )
             desired, _, _, event = runner.step(
                 elapsed, arm_feedback(states, groups), velocities(states, groups)
             )
@@ -224,6 +228,7 @@ def execute(plan, args, log_dir, writer, *, homing_preflight):
     from real.common.body_imu_observer import BodyImuObserver
 
     groups = plan.groups
+    hold_groups = getattr(plan, "calibration_hold_groups", ())
     right_only = tuple(groups) == ("right_arm",)
     selections = {}
     offset = 0
@@ -360,7 +365,10 @@ def execute(plan, args, log_dir, writer, *, homing_preflight):
                     velocities(states, groups),
                 )
             if runner is not None:
-                guard.check(states, time.monotonic(), desired)
+                guard.check(
+                    states, time.monotonic(), desired,
+                    fixed_groups=hold_groups if runner.index > 0 else (),
+                )
             if runner is None or not runner.done:
                 for name, controller in zip(groups, owned, strict=True):
                     selection = selections[name]

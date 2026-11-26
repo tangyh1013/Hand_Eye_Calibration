@@ -31,6 +31,9 @@ class ArmOnlyBridgeTests(unittest.TestCase):
     def test_right_only_bridge_leaves_left_waist_base_and_hand_fields_zero(self):
         self.check_aggregation_scope("../Head_calibration/right_arm_only_busi.yaml", 19)
 
+    def test_head_dual_home_bridge_never_populates_waist_base_or_hand_fields(self):
+        self.check_aggregation_scope("../Head_calibration/arms_only_busi.yaml", 12)
+
     def check_aggregation_scope(self, filename, first_motor):
         bridge = yaml.safe_load((ROOT / filename).read_text())["pc_bridge"]
         rows = []

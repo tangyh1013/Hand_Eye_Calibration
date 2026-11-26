@@ -1,4 +1,4 @@
-"""Convert the fixed-head / right-palm-board simulation to right-only commands."""
+"""Home both arms, then replay the right palm board with the left arm at pose2."""
 
 from dataclasses import dataclass
 import json
@@ -9,6 +9,7 @@ import numpy as np
 
 from real.common.motion import (
     ARM_GROUP_NAMES,
+    ARM_NAMES,
     HOME_POSITION_TOLERANCE,
     MotionPlan,
     Segment,
@@ -23,7 +24,6 @@ from sim.Head_calibration.head_camera_site_limits import (
     DEFAULT_TRAJECTORY, RIGHT_J6_UPPER_RAD, SITE_CONSTRAINTS, apply_site_limits,
 )
 
-RIGHT_NAMES = ARM_GROUP_NAMES["right_arm"]
 CAPTURE_DWELL_S = 2.0
 SIM_DIR = Path(__file__).resolve().parents[2] / "sim/Head_calibration"
 SIM_PLAN = DEFAULT_TRAJECTORY
@@ -53,11 +53,15 @@ class HeadPlan(MotionPlan):
 
     @property
     def groups(self):
-        return {"right_arm": RIGHT_NAMES}
+        return ARM_GROUP_NAMES
 
     @property
     def joint_names(self):
-        return RIGHT_NAMES
+        return ARM_NAMES
+
+    @property
+    def calibration_hold_groups(self):
+        return ("left_arm",)
 
     @property
     def capture_position_tolerance(self):
@@ -73,14 +77,17 @@ class HeadPlan(MotionPlan):
 
     def export(self):
         return {
-            "format": "sw1_head_camera_right_arm_real_v1",
+            "format": "sw1_head_camera_dual_home_right_arm_real_v2",
             "hardware_validated": False,
             "source_plan": str(self.source_path),
             "source_fingerprints": self.fingerprints,
             "joint_names": self.joint_names,
-            "controlled_groups": ["right_arm"],
-            "read_only_inputs": ["body_imu", "left_arm_positions"],
-            "required_fixed_left_arm_q_rad": [0.0] * 7,
+            "controlled_groups": list(self.groups),
+            "startup_homing_groups": list(self.groups),
+            "calibration_motion_groups": ["right_arm"],
+            "calibration_hold_groups": list(self.calibration_hold_groups),
+            "read_only_inputs": ["body_imu"],
+            "left_arm_hold_q_rad": [0.0] * 7,
             "assumed_fixed_waist_pose2_rad": self.waist.tolist(),
             "waist_feedback_used": False,
             "firmware_hold_scope": "SDK global Hold retained for startup/stop/exit",
@@ -103,7 +110,8 @@ class HeadPlan(MotionPlan):
                 {
                     "move_s": s.move_s,
                     "hold_s": s.hold_s,
-                    "right_arm": s.target.tolist(),
+                    "left_arm": s.target[:7].tolist(),
+                    "right_arm": s.target[7:].tolist(),
                     "capture": s.capture,
                 }
                 for s in self.segments
@@ -167,14 +175,17 @@ def prepare_head_plan(source_path, config_path, sdk_root, *, speed=0.5):
         np.testing.assert_allclose(
             rotation, recorded["rotation_base_from_optical"], atol=1e-9
         )
-    bridge, torques = validate_arm_config(
-        config_path, sdk_root, joints(urdf), {"right_arm": RIGHT_NAMES}
-    )
+    full_joints = joints(urdf)
+    bridge, torques = validate_arm_config(config_path, sdk_root, full_joints, ARM_GROUP_NAMES)
     checks = SceneChecks(model, data)
     apply_site_limits(checks)
     verification = verify_path(source["segments"], checks)
-    upper = model.jnt_range[:, 1].copy()
-    upper[5] = min(upper[5], RIGHT_J6_UPPER_RAD)
+    limits = np.array([
+        [float(full_joints[name].find("limit").get(bound)) for bound in ("lower", "upper")]
+        for name in ARM_NAMES
+    ])
+    right_j6 = ARM_NAMES.index("arm_j6_r")
+    limits[right_j6, 1] = min(limits[right_j6, 1], RIGHT_J6_UPPER_RAD)
     segments = []
     ids = []
     for origin, target, raw in zip(
@@ -196,13 +207,13 @@ def prepare_head_plan(source_path, config_path, sdk_root, *, speed=0.5):
             }
         segments.append(
             Segment(
-                origin,
-                target,
+                np.r_[np.zeros(7), origin],
+                np.r_[np.zeros(7), target],
                 raw["move_s"] / speed,
                 CAPTURE_DWELL_S if capture else raw["hold_s"],
                 "right",
                 capture,
-                RIGHT_NAMES,
+                ARM_NAMES,
             )
         )
     if len(ids) <= 30 or ids != [c["id"] for c in source["captures"]]:
@@ -210,8 +221,8 @@ def prepare_head_plan(source_path, config_path, sdk_root, *, speed=0.5):
     return HeadPlan(
         tuple(segments),
         waist,
-        vector(model.jnt_range[:, 0], 7, "lower limits"),
-        vector(upper, 7, "upper limits"),
+        vector(limits[:, 0], 14, "lower limits"),
+        vector(limits[:, 1], 14, "upper limits"),
         torques,
         source_path,
         config_path,
@@ -232,39 +243,88 @@ def prepare_head_plan(source_path, config_path, sdk_root, *, speed=0.5):
     )
 
 
+def build_head_homing_scene():
+    """Use both articulated arms and the same solid hand/holder geometry."""
+    import mujoco
+    from sim.Head_calibration.view_end_board_setup import build_scene
+
+    spec, _, _ = build_scene()
+    for geom in spec.geoms:
+        marker = "camera_link" in geom.parent.name
+        if marker:
+            geom.group = 4
+        geom.contype = geom.conaffinity = int(not marker and "_square_" not in geom.name)
+    model = spec.compile()
+    if tuple(model.joint(i).name for i in range(model.njnt)) != ARM_NAMES:
+        raise ValueError("Startup scene must contain only the fourteen arm joints")
+    data = mujoco.MjData(model)
+    mujoco.mj_fwdPosition(model, data)
+    return spec, model, data
+
+
 def preflight_head_homing(plan, segment, output):
-    """Check the measured right-arm-to-pose2 path while firmware Hold is active."""
-    from sim.Head_calibration.head_camera_scene import build_scene
-    from sim.Head_calibration.head_camera_motion import SceneChecks
+    """Check both measured arms returning together while firmware Hold is active."""
+    import mujoco
+    from sim.Head_calibration.plan_head_camera_motion import scene_xml
 
     if (
         digest(plan.urdf_path) != plan.fingerprints["urdf"]
         or digest(plan.source_path) != plan.fingerprints["source"]
     ):
         raise ValueError("Model or trajectory changed after validation")
-    spec, model, data = build_scene()
-    checks = SceneChecks(model, data)
-    apply_site_limits(checks)
+    if segment.joint_names != ARM_NAMES or np.any(segment.target != 0):
+        raise ValueError("Startup must return both arms to pose2 zero")
+    spec, model, data = build_head_homing_scene()
+    baseline = {}
+    for contact in data.contact:
+        key = tuple(sorted(contact.geom))
+        baseline[key] = min(baseline.get(key, 0), float(contact.dist))
+    lower = np.maximum(model.jnt_range[:, 0] + 0.04, plan.lower)
+    upper = np.minimum(model.jnt_range[:, 1] - 0.04, plan.upper)
     delta = segment.target - segment.origin
     samples = max(2, int(np.ceil(np.max(np.abs(delta)) / 0.01)) + 1)
     report = {
         "passed": True,
-        "joint_names": RIGHT_NAMES,
+        "joint_names": ARM_NAMES,
+        "controlled_groups": list(ARM_GROUP_NAMES),
         "origin_rad": segment.origin.tolist(),
         "target_rad": segment.target.tolist(),
         "move_s": segment.move_s,
         "samples": samples,
-        "fixed_left_arm_q_rad": [0.0] * 7,
+        "interpolation": "quintic_smoothstep",
+        "max_joint_sample_step_rad": float(np.max(np.abs(delta)) / (samples - 1)),
+        "left_arm_after_homing": "active pose2 zero hold during right-arm calibration",
         "waist_pose2_assumed_locked": True,
+        "waist_controlled": False,
+        "hands_and_both_holders_included": True,
+        "continuous_collision_proof": False,
+        "baseline_overlaps": [
+            {"geom_ids": list(map(int, pair)), "depth_m": depth}
+            for pair, depth in baseline.items()
+        ],
     }
     for u in np.linspace(0, 1, samples):
-        if not checks.collision_free(segment.origin + u * delta):
-            report.update(passed=False, collision_at_fraction=float(u))
+        q = segment.origin + u * delta
+        if not np.isfinite(q).all() or np.any(q < lower) or np.any(q > upper):
+            report.update(passed=False, failure="joint_limits", rejected_at_fraction=float(u))
+            break
+        data.qpos[:] = q
+        mujoco.mj_fwdPosition(model, data)
+        for contact in data.contact:
+            key = tuple(sorted(contact.geom))
+            allowed = baseline[key] - 0.0005 if key in baseline else -1e-5
+            if contact.dist < allowed:
+                report.update(
+                    passed=False, failure="collision", rejected_at_fraction=float(u),
+                    collision_geom_ids=list(map(int, key)), distance_m=float(contact.dist),
+                )
+                break
+        if not report["passed"]:
             break
     (output / "startup_homing.json").write_text(json.dumps(report, indent=2) + "\n")
-    (output / "runtime_scene.xml").write_text(spec.to_xml())
+    (output / "runtime_scene.xml").write_text(scene_xml(spec))
     if not report["passed"]:
         raise RuntimeError(
-            "Right-arm startup return failed geometry checks; firmware Hold retained"
+            "Dual-arm startup return failed geometry checks; firmware Hold retained"
         )
     return report

@@ -36,8 +36,9 @@ class FeedbackGuard:
         """Wait for a stationary measured hold before the preflighted return."""
         return np.max(np.abs(velocities(states, self.groups))) <= SETTLED_VELOCITY
 
-    def check(self, states, now, desired_q):
+    def check(self, states, now, desired_q, *, fixed_groups=()):
         desired_q = vector(desired_q, len(self.names), "desired arm positions")
+        offset = 0
         for group, names in self.groups.items():
             state = states[group]
             for field in ("position", "velocity", "torque"):
@@ -73,6 +74,15 @@ class FeedbackGuard:
                 raise RuntimeError(
                     f"{group}: observed torque exceeds its configured peak limit"
                 )
+            if group in fixed_groups:
+                error = np.abs(state.position - desired_q[offset : offset + len(names)])
+                if np.max(error) > HOME_POSITION_TOLERANCE:
+                    index = int(np.argmax(error))
+                    raise RuntimeError(
+                        f"{group}: pose2 hold drift at {names[index]}, "
+                        f"error_rad={error[index]:.6f} (limit={HOME_POSITION_TOLERANCE:.6f})"
+                    )
+            offset += len(names)
         observed_q = arm_feedback(states, self.groups)
         if np.any(observed_q < self.plan.lower) or np.any(observed_q > self.plan.upper):
             raise RuntimeError("Observed arm position exceeds model limits")

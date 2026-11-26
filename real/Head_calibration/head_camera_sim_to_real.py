@@ -1,4 +1,4 @@
-"""Right-arm head-camera calibration: stable 2 s at every acquisition stop.
+"""Home both arms to pose2, then run right-arm head-camera calibration.
 
 Default is offline. --execute uses the existing Stark aging-test lifecycle.
 Capture events describe stable image-selection windows; camera recording is external.
@@ -89,12 +89,16 @@ def main(argv=None):
     report = {
         "mode": mode_name,
         "hardware_commands_enabled": args.execute,
-        "controlled_groups": ["right_arm"],
+        "controlled_groups": list(plan.groups),
+        "startup_homing_groups": list(plan.groups),
+        "calibration_motion_groups": ["right_arm"],
+        "calibration_hold_groups": list(plan.calibration_hold_groups),
         "capture_stable_dwell_s": CAPTURE_DWELL_S,
         "completed": False,
     }
     print(
-        f"[{mode_name}] right_arm only; {exported['capture_count']} stops; stable dwell 2.0 s each"
+        f"[{mode_name}] both arms home to pose2; then right_arm calibration + left_arm zero hold; "
+        f"{exported['capture_count']} stops; stable dwell 2.0 s each; no waist control"
     )
     print(
         f"[motion] speed={args.speed:g}, nominal={exported['nominal_duration_s']:.2f}s + startup/settling"
