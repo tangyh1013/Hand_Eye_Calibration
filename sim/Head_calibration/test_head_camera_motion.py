@@ -136,6 +136,24 @@ def test_capped_replay_rejects_old_targets_above_22_degrees(scene, tmp_path):
         HeadMotion(path, scene[0])
 
 
+def test_saved_scene_preserves_a_capture_near_the_eight_pixel_border():
+    from sim.Head_calibration.plan_head_camera_motion import scene_xml
+
+    spec, original, data = build_scene()
+    # Replanned capture 084 is 0.00027 px inside the required border. The default
+    # six-significant-digit XML writer moves it 0.00043 px across that border.
+    q = np.array([
+        -1.047457184297906, 0.09648697945046698, 1.722089872096342,
+        -0.18752028550719274, 1.6723054039772127, -0.016817124438841487,
+        -0.0869170647222762,
+    ])
+    assert SceneChecks(original, data).capture(q) is not None
+    loaded = mujoco.MjModel.from_xml_string(scene_xml(spec))
+    for field in ("body_pos", "body_quat", "cam_pos", "cam_quat"):
+        np.testing.assert_allclose(getattr(loaded, field), getattr(original, field), rtol=0, atol=1e-14)
+    assert SceneChecks(loaded, mujoco.MjData(loaded)).capture(q) is not None
+
+
 def test_quintic_timing_respects_speed_and_acceleration():
     delta = np.array([1.1, 0.3, -0.7, 0.4, 0.1, 0.2, -0.2])
     duration = move_duration(np.zeros(7), delta)

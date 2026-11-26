@@ -9,6 +9,7 @@ if __package__ in (None, ""):
 import argparse
 import hashlib
 import json
+import xml.etree.ElementTree as ET
 
 import cv2
 import mujoco
@@ -40,6 +41,19 @@ BIT_COUNT = (
 
 def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def scene_xml(spec):
+    """Preserve kinematic poses across the default XML writer's rounding."""
+    root = ET.fromstring(spec.to_xml())
+    world = root.find("worldbody")
+    for kind, objects in (("body", spec.bodies), ("camera", spec.cameras)):
+        by_name = {obj.name: obj for obj in objects}
+        for node in world.iter(kind):
+            obj = by_name[node.get("name")]
+            for field in ("pos", "quat"):
+                node.set(field, " ".join(format(float(v), ".17g") for v in getattr(obj, field)))
+    return ET.tostring(root, encoding="unicode")
 
 
 def candidates(checks, power, cache=None):
@@ -502,7 +516,9 @@ def main():
     data.qpos[:] = 0
     mujoco.mj_forward(model, data)
     xml = output / "scene.xml"
-    xml.write_text(spec.to_xml())
+    xml.write_text(scene_xml(spec))
+    reopened = mujoco.MjModel.from_xml_path(str(xml))
+    verification = verify_path(segments, SceneChecks(reopened, mujoco.MjData(reopened)))
     plan = {
         "format": "sw1_right_arm_head_calibration_v1",
         "simulation_only": True,
