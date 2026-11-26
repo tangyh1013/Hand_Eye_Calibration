@@ -12,3 +12,10 @@ Result: 160 fitting stops and 12 hold-outs, 774.57 s. Reopened-scene verificatio
 checked 4,681 path samples and all 344 native images (88 corners each). Board
 union is 87.55% / 87.73%; corner-hull union is 52.59% / 50.25%. The live viewer
 displays both and switches heatmaps with C. Sixteen regression tests pass.
+
+## J6 +22-degree constrained replanning (2026-11-26)
+
+- [x] Enforce the limit in search, refinement, paths and capped replay manifests.
+- [ ] Generate new candidates, capture selection and routes with two-second dwells.
+- [ ] Verify native images/path/coverage and activate the new local default.
+- [ ] Verify the corresponding real conversion offline; no remote sync or hardware run.

@@ -14,6 +14,7 @@ import numpy as np
 
 from sim.Head_calibration.head_camera_scene import build_scene
 from sim.Head_calibration.head_camera_motion import SceneChecks
+from sim.Head_calibration.head_camera_site_limits import SITE_CONSTRAINTS
 
 
 def main():
@@ -33,14 +34,14 @@ def main():
         parser.error(
             "Use a new output file, positive seed count, and sample power 1–22"
         )
+    _, model, data = build_scene()
+    checks = SceneChecks(model, data)
     records = [json.loads(p.read_text()) for p in sorted(args.captures.glob("*.json"))]
     seeds = np.array(
-        [r["qpos"] for r in records if r["use"] == "fit"][: args.seed_count]
+        [r["qpos"] for r in records if r["use"] == "fit" and checks.within_limits(r["qpos"])][: args.seed_count]
     )
     if len(seeds) != args.seed_count:
         parser.error("Not enough fitting capture records")
-    _, model, data = build_scene()
-    checks = SceneChecks(model, data)
     stored = np.load(args.base, allow_pickle=False)
     if json.loads(str(stored["optics"])) != checks.projection.metadata():
         raise ValueError("Base cache optics differ from current scene")
@@ -59,13 +60,16 @@ def main():
                 f"Refinement {i + 1}/{count}, feasible additions {len(accepted)}",
                 flush=True,
             )
-    q = np.concatenate([stored["q"], np.array(accepted).reshape(-1, 7)])
+    base_q = stored["q"]
+    base_q = base_q[np.isfinite(base_q).all(1) & (base_q >= checks.lo).all(1) & (base_q <= checks.hi).all(1)]
+    q = np.concatenate([base_q, np.array(accepted).reshape(-1, 7)])
     args.output.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
         args.output,
         q=q,
         samples=int(stored["samples"]) + count,
         optics=str(stored["optics"]),
+        site_constraints=json.dumps(SITE_CONSTRAINTS),
         refinement=json.dumps(
             {
                 "base_sha256": hashlib.sha256(args.base.read_bytes()).hexdigest(),
@@ -74,6 +78,7 @@ def main():
                 "gaussian_scales_rad": scales,
                 "samples": count,
                 "accepted": len(accepted),
+                "base_candidates_within_limits": len(base_q),
             }
         ),
     )

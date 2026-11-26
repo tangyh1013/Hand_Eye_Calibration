@@ -50,3 +50,22 @@ head at SDK pose2. Produce actual MuJoCo images and a replay, not robot commands
 This work stays in sim/Head_calibration. The existing real runner uses a different
 hardware/calibration configuration and is not an execution target for this plan.
 Root tasks files have pre-existing user deletions, so planning notes live here.
+
+## 2026-11-26: replan with J6 capped during search
+
+The requested link6 is `arm_link6_r`, driven by `arm_j6_r` about its local Y
+axis. Cap its positive planning angle at 22 degrees (0.3839724354 rad), retaining
+the existing negative bound and the other joint/collision/visibility constraints.
+Work locally only; no robot execution or remote synchronization.
+
+1. Apply the cap in the shared scene checker before candidate sampling, cache
+   reuse, local refinement, RRT connection and final path validation. Regression
+   tests must reject a formerly valid 23.1-degree capture and a capped manifest
+   that includes out-of-envelope targets. Preserve two-second capture dwells.
+2. Build a constrained candidate pool, rerun coverage-driven selection and route
+   generation, and render fresh native images into a new artifact directory.
+   Keep the previous 158-point filtered plan for comparison.
+3. Verify every connection and image, compare per-camera board/corner coverage,
+   select the verified new default, and check the real adapter offline. Update
+   the viewer preview, commands and measured results. No hardware validation is
+   implied by the geometry checks.

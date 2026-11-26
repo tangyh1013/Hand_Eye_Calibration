@@ -25,6 +25,7 @@ from sim.Head_calibration.head_camera_scene import (
     build_scene,
 )
 from sim.Head_calibration.head_camera_motion import MAX_STEP, V_MAX, A_MAX, SceneChecks, move_duration
+from sim.Head_calibration.head_camera_site_limits import DEFAULT_TRAJECTORY, SITE_CONSTRAINTS
 from sim.common.robot_model import URDF, POSE_CONFIG
 from sim.Head_calibration.view_end_board_setup import scene_metadata, BOARD_SIZE
 
@@ -323,7 +324,7 @@ def route(selected, checks):
             last = i == len(path) - 2
             record = capture if last else None
             duration = move_duration(current, target)
-            hold = 1.5 if record else 0.1
+            hold = 2.0 if record else 0.1
             if record is not None:
                 record["index"] = len(ordered) + 1
                 record["time_s"] = clock + duration + hold
@@ -409,6 +410,11 @@ def verify_path(segments, checks):
     return {
         "passed": True,
         "sample_count": count,
+        "right_j6_range_deg": np.rad2deg([
+            min(0.0, min(s["target_qpos"][5] for s in segments)),
+            max(0.0, max(s["target_qpos"][5] for s in segments)),
+        ]).tolist(),
+        "right_j6_upper_limit_deg": float(np.rad2deg(checks.hi[5])),
         "max_joint_sample_step_rad": max_step,
         "fixed_bodies_checked": fixed_names,
         "hands_and_both_holders_included": True,
@@ -430,7 +436,7 @@ def verify_path(segments, checks):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--output", type=Path, default=ROOT / "artifacts/head_right_motion"
+        "--output", type=Path, default=DEFAULT_TRAJECTORY.parent
     )
     parser.add_argument("--candidates", type=Path)
     parser.add_argument(
@@ -475,6 +481,7 @@ def main():
         q=np.array([p["q"] for p in pool]),
         samples=searched,
         optics=json.dumps(checks.projection.metadata()),
+        site_constraints=json.dumps(SITE_CONSTRAINTS),
     )
     renderer = HeadRenderer(model)
     try:
@@ -521,6 +528,8 @@ def main():
                 POSE_CONFIG,
                 ROOT / "head_camera_scene.py",
                 ROOT / "view_end_board_setup.py",
+                ROOT / "head_camera_motion.py",
+                ROOT / "plan_head_camera_motion.py",
                 ROOT.parent / "common/robot_model.py",
                 ROOT.parent / "common/cubemap.py",
             ]
@@ -530,10 +539,18 @@ def main():
             "samples": searched,
             "feasible_candidates": len(pool),
             "seed": 20261125,
+            "candidate_cache": (
+                {"path": str(cache.resolve()), "sha256": digest(cache)} if cache else None
+            ),
+            "site_limits_applied_before_selection": True,
+            "candidate_source": "revalidated cache" if cache else "constrained Sobol search",
             "objective": "maximize per-head-camera fitting-image board union with pose diversity",
             "global_optimum_proven": False,
         },
         "interpolation": "quintic_smoothstep",
+        "site_constraints": SITE_CONSTRAINTS,
+        "planning_lower_limits_rad": checks.lo.tolist(),
+        "planning_upper_limits_rad": checks.hi.tolist(),
         "max_joint_velocity_rad_s": V_MAX,
         "max_joint_acceleration_rad_s2": A_MAX,
         "total_duration_s": duration,

@@ -96,6 +96,46 @@ def test_known_reachable_board_is_visible_to_both_head_cameras(scene):
     assert checks.capture(q) is not None
 
 
+def test_site_cap_applies_to_search_cache_and_preview_geometry(scene, tmp_path):
+    import json
+    from sim.Head_calibration.head_camera_site_limits import RIGHT_J6_UPPER_RAD
+    from sim.Head_calibration.plan_head_camera_motion import candidates
+
+    model, data = scene
+    checks = SceneChecks(model, data)
+    assert checks.hi[5] == RIGHT_J6_UPPER_RAD
+    assert checks.lo[5] == model.jnt_range[5, 0] + 0.04
+    # Former capture 008 is geometrically visible but J6=23.1 degrees exceeds
+    # the new planning envelope. Even the cheap geometry pass must reject it.
+    old_capture = np.array([
+        -1.7768907071091236, 0.09572940556146214, 1.1279848892614244,
+        -0.14146416841819875, 1.5285870084110647, 0.4032408498574048,
+        0.14119266124069685,
+    ])
+    assert checks.capture(old_capture, full=False) is None
+    assert not checks.collision_free(old_capture)
+    assert not checks.path(np.zeros(7), old_capture)
+    cache = tmp_path / "legacy_candidates.npz"
+    np.savez(cache, q=[old_capture], samples=1, optics=json.dumps(checks.projection.metadata()))
+    assert candidates(checks, power=1, cache=cache)[0] == []
+
+
+def test_capped_replay_rejects_old_targets_above_22_degrees(scene, tmp_path):
+    import json
+    from pathlib import Path
+    from sim.Head_calibration.head_camera_motion import HeadMotion
+    from sim.Head_calibration.head_camera_site_limits import SITE_CONSTRAINTS
+
+    source = Path(__file__).parent / "artifacts/head_right_motion/trajectory.json"
+    raw = json.loads(source.read_text())
+    raw["scene"] = str(source.parent / raw["scene"])
+    raw["site_constraints"] = SITE_CONSTRAINTS
+    path = tmp_path / "claims_capped.json"
+    path.write_text(json.dumps(raw))
+    with pytest.raises(ValueError, match="J6.*22"):
+        HeadMotion(path, scene[0])
+
+
 def test_quintic_timing_respects_speed_and_acceleration():
     delta = np.array([1.1, 0.3, -0.7, 0.4, 0.1, 0.2, -0.2])
     duration = move_duration(np.zeros(7), delta)

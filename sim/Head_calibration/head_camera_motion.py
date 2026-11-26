@@ -17,6 +17,9 @@ from sim.Head_calibration.head_camera_scene import (
     board_points,
     camera_pose,
 )
+from sim.Head_calibration.head_camera_site_limits import (
+    RIGHT_J6_UPPER_RAD, SITE_CONSTRAINTS, apply_site_limits,
+)
 
 MAX_STEP = 0.035
 V_MAX, A_MAX = 0.30, 0.50
@@ -36,18 +39,22 @@ class SceneChecks:
             key = tuple(sorted(contact.geom))
             self.baseline[key] = min(self.baseline.get(key, 0), float(contact.dist))
         self.lo, self.hi = model.jnt_range[:, 0] + 0.04, model.jnt_range[:, 1] - 0.04
+        apply_site_limits(self)
         self.ray_groups = np.array([1, 1, 1, 1, 0, 1], dtype=np.uint8)
         self.samples_checked = 0
         self.rng = np.random.default_rng(20261125)
 
-    def collision_free(self, q):
+    def within_limits(self, q):
         q = np.asarray(q)
-        if (
-            q.shape != (7,)
-            or not np.isfinite(q).all()
-            or np.any(q < self.lo)
-            or np.any(q > self.hi)
-        ):
+        return (
+            q.shape == (7,)
+            and np.isfinite(q).all()
+            and np.all(q >= self.lo)
+            and np.all(q <= self.hi)
+        )
+
+    def collision_free(self, q):
+        if not self.within_limits(q):
             return False
         self.data.qpos[:] = q
         mujoco.mj_fwdPosition(self.model, self.data)
@@ -89,6 +96,8 @@ class SceneChecks:
         return not np.any((distances >= 0) & (distances < lengths - 0.0003))
 
     def capture(self, q, full=True):
+        if not self.within_limits(q):
+            return None
         self.data.qpos[:] = q
         mujoco.mj_kinematics(self.model, self.data)
         body = self.data.body("right_calibration_board")
@@ -143,6 +152,8 @@ class SceneChecks:
     def connect(self, start, goal, iterations=1200):
         """RRT-Connect fallback; every returned edge is checked at MAX_STEP."""
         start, goal = np.asarray(start), np.asarray(goal)
+        if not self.within_limits(start) or not self.within_limits(goal):
+            return None
         if self.path(start, goal):
             return [start.copy(), goal.copy()]
         trees = [([start.copy()], [-1]), ([goal.copy()], [-1])]
@@ -241,6 +252,11 @@ class HeadMotion:
             or np.any(self.targets > model.jnt_range[:, 1])
         ):
             raise ValueError("Invalid trajectory positions or timings")
+        if "site_constraints" in self.plan:
+            if self.plan["site_constraints"] != SITE_CONSTRAINTS:
+                raise ValueError("Trajectory site constraints differ from this installation")
+            if np.any(self.targets[:, 5] > RIGHT_J6_UPPER_RAD):
+                raise ValueError("J6 exceeds the +22 degree site planning cap")
         initial = np.asarray(self.plan["initial_qpos"], dtype=float)
         np.testing.assert_allclose(initial, np.zeros(7), atol=1e-12)
         np.testing.assert_allclose(self.targets[-1], initial, atol=1e-12)
