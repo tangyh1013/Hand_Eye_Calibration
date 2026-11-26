@@ -1,0 +1,65 @@
+{
+  "_purpose": "Fixed head-camera calibration with a right palm board: register and command only right_arm; left arm read-only at pose2; waist mechanically locked.",
+  "_limits": "User-specified V2 arm peak/rated torque limits, matching normal SDK examples. SDK overload protection and script peak trips use these limits; URDF effort is retained as model data.",
+  "_gains": "PD gains follow stark_eno_test/durability/real_arm/sw1_arm_load_pose_sequence_config.json.",
+  "controllers": {
+    "right_arm": {
+      "type": "advanced_arm",
+      "control_fps": 200,
+      "network_interface": "",
+      "urdf_path": "src/stark_sdk_py/descriptor/es1_v2_wujibeta2_split/arm_urdf_R/arm_r_wujibeta2_wristcam_fixed_hand.urdf",
+      "package_dirs": "src/stark_sdk_py/descriptor/es1_v2_wujibeta2_split/arm_urdf_R",
+      "arm_dofs": 7,
+      "initial_positions": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "kp_default": [
+        400.0,
+        400.0,
+        400.0,
+        400.0,
+        200.0,
+        200.0,
+        200.0
+      ],
+      "kd_default": [
+        45.0,
+        45.0,
+        45.0,
+        45.0,
+        25.0,
+        25.0,
+        25.0
+      ],
+      "torque_max_limit": [
+        67.0,
+        67.0,
+        67.0,
+        24.0,
+        19.0,
+        19.0,
+        19.0
+      ],
+      "torque_rated_limit": [
+        48.0,
+        48.0,
+        48.0,
+        9.5,
+        7.7,
+        7.7,
+        7.7
+      ],
+      "dynamics_parameters": "",
+      "gravity_enabled": true,
+      "friction_enabled": false,
+      "inertia_coriolis_enabled": false,
+      "dds_bridge_busi": "right_arm_only_busi.yaml"
+    }
+  }
+}

@@ -29,7 +29,9 @@ env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
 - 搜索以两路相机各自的累计板面覆盖增量和位姿多样性选点，拟合图片不少于 96 张，另留 12 张验证图片。覆盖掩码包含板的白边，排除灰色包边框；另报角点凸包累计覆盖率。有限搜索不保证全局最优，也不把覆盖率当作标定精度。
 - 路径使用五次平滑插值，关节速度上限 0.30 rad/s、加速度上限 0.50 rad/s²，每个采集停点保持 1.5 s。连接失败时搜索绕行；最终以不大于 0.0175 rad 的关节步长复核路径。检查沿用模型原有的两处凸包装配重叠，允许原重叠增加不超过 0.5 mm；不能视为连续碰撞或真机动力学验证。
 
-产物位于 `artifacts/head_right_motion/`：`trajectory.json`、`scene.xml`、`captures/{left,right}/`、`masks/{left,right}/`、`coverage_dashboard.png`、`coverage_counts_{left,right}.npy`、`corner_coverage_counts_{left,right}.npy`、`validation_report.json` 和 `report.md`。`live_coverage_preview.png` / `live_corner_coverage_preview.png` 是完成拟合采集后的两种面板截图。实时面板校验掩码哈希，确保播放统计对应已验证的图片。**该轨迹仅用于仿真，现有 `real` 入口对应此前腕部相机配置。**
+产物位于 `artifacts/head_right_motion/`：`trajectory.json`、`scene.xml`、`captures/{left,right}/`、`masks/{left,right}/`、`coverage_dashboard.png`、`coverage_counts_{left,right}.npy`、`corner_coverage_counts_{left,right}.npy`、`validation_report.json` 和 `report.md`。`live_coverage_preview.png` / `live_corner_coverage_preview.png` 是完成拟合采集后的两种面板截图。实时面板校验掩码哈希，确保播放统计对应已验证的图片。
+
+对应的真机转换入口为 `../../real/Wrist_calibration/head_camera_sim_to_real.py`，只控制右臂，保留全部 172 个拍照点，将每点停留改为 **连续稳定 2 秒**，默认半速运动。仿真源文件仍保留 1.5 秒停留和 `simulation_only` 标记。转换器会重建几何、重新检查路径，默认只做离线回放；命令与日志说明见 `../../real/Wrist_calibration/README.md`。新的真实轨迹尚未经过硬件执行验证。
 
 从候选缓存重新生成（输出必须是新目录）：
 

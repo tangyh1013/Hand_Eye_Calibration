@@ -21,7 +21,13 @@ PLAN = (
 
 class ArmOnlyBridgeTests(unittest.TestCase):
     def test_sdk_aggregation_leaves_non_arm_fields_zero_at_start_move_and_brake(self):
-        bridge = yaml.safe_load((ROOT / "arms_only_busi.yaml").read_text())["pc_bridge"]
+        self.check_aggregation_scope("arms_only_busi.yaml", 12)
+
+    def test_right_only_bridge_leaves_left_waist_base_and_hand_fields_zero(self):
+        self.check_aggregation_scope("right_arm_only_busi.yaml", 19)
+
+    def check_aggregation_scope(self, filename, first_motor):
+        bridge = yaml.safe_load((ROOT / filename).read_text())["pc_bridge"]
         rows = []
         for slot in bridge["slots"]:
             rows.append(
@@ -46,7 +52,7 @@ int main() {
     auto check = [](const auto& frame) {
         for (int i=0; i<35; ++i) {
             const auto& c=frame[i];
-            if (i>=12 && i<26) { assert(c.mode==1); continue; }
+            if (i>=FIRST_MOTOR && i<26) { assert(c.mode==1); continue; }
             assert(c.mode==0 && c.reserve==0);
             assert(c.joint.position==0 && c.joint.velocity==0 && c.joint.torque==0);
             assert(c.joint.kp==0 && c.joint.kd==0);
@@ -64,7 +70,7 @@ int main() {
     check(state.output(3, false)); // Motion/unchanged last command.
     check(state.output(4, true));  // Stop/close brake frame before SDK Hold.
 }
-""".replace("SLOT_SETUP", "\n".join(rows))
+""".replace("SLOT_SETUP", "\n".join(rows)).replace("FIRST_MOTOR", str(first_motor))
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "scope.cpp"
             path.write_text(source)

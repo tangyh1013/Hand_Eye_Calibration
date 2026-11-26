@@ -1,4 +1,38 @@
-# SW1 V2 腕部相机标定 sim-to-real
+# SW1 V2 标定 sim-to-real
+
+## 当前方案：右手持板，头部相机观察
+
+入口为 **`head_camera_sim_to_real.py`**，读取 `../../sim/Wrist_calibration/artifacts/head_right_motion/trajectory.json`，对应 Q12-100-6 掌侧支架及 1632×1264 头部双目仿真。全部 **172 个拍照点（160 拟合 + 12 验证）连续稳定停留至少 2 秒**，移动中不产生采集事件。沿用仿真的点位、顺序和五次插值，正常结束时右臂回到 pose2 零位。
+
+只注册 `right_arm`，控制右臂 7 个关节。`head_camera_robot_config.json` 指向仅含右臂槽位的 `right_arm_only_busi.yaml`（SHM 槽 3，对应电机 19–25）。左臂只读检查，须已处于 pose2 零位，偏离超过 0.03 rad 即停止；不会给左臂发送保持或运动目标。腰部沿用 `[0.6, -0.7, 0, 0] rad` 的 pose2 机械自锁假设，不读取腰部电机，也不下发腰部控制指令。机身 IMU 仍只读用于右臂重力补偿。
+
+SDK 的 DDS 帧仍为固定整机结构；未配置的左臂、腰部等电机字段全零。**SDK 整机固件 Hold 的启动、停止和退出保护保留**，这与仅注册右臂控制器是两个不同层面的范围。控制环境与此前真机脚本相同：PC 控制已就绪，其他 LowCmd 发布者已停止；本入口不自动切换整机控制权。
+
+在当前开发机运行（换到机器人电脑时使用该电脑的 SDK Python 和项目路径）：
+
+```bash
+# 完整离线检查及虚拟回放，不连接机器人
+/home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
+  /home/tang/Project/Hand_Eye_Calibration/real/Wrist_calibration/head_camera_sim_to_real.py \
+  --dry-run
+
+# 真机执行，仅右臂；eth0 换成实际 DDS 网卡
+/home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
+  /home/tang/Project/Hand_Eye_Calibration/real/Wrist_calibration/head_camera_sim_to_real.py \
+  eth0 --execute
+```
+
+默认 `--speed 0.5`，只缩放运动速度，**2 秒停留不随速度缩放**。当前轨迹标称约 **22 分 57 秒**，另加启动保持、实测起点回零和实际稳定等待；`--speed 1` 时标称约 14 分 21 秒。默认半速的关节速度不超过 0.15 rad/s，加速度不超过 0.125 rad/s²。`--plan`、`--robot-config`、`--sdk-root`、`--eno-root` 和 `--output` 可显式指定；输出目录必须尚不存在。不要使用旧入口的 `--arm right` 来执行这套头部相机轨迹。
+
+每次启动重建当前 SDK 的掌侧小板场景，核对模型、装配、相机及源文件指纹，重新检查全部 4,681 个路径采样。实测右臂起点到零位的路径在固件 Hold 期间单独预检，通过后才释放并执行。启动保持和归零沿用已用的老化测试流程；回零到位后连续静止 1 秒才进入采集轨迹。每个拍照点要求右臂位置误差 ≤0.03 rad、由相邻位置计算的速度 ≤0.03 rad/s，并连续满足 2 秒；中间移动会重新计满 2 秒，额外等待超过 5 秒仍未完成则停止。反馈新鲜度、驱动状态、温度、力矩、0.10 rad 跟随误差与 SDK 过载保护继续逐周期检查。
+
+此入口负责运动及稳定窗口记录，**相机录像由外部采集器完成**。每点结束后 `capture_events.jsonl` 写出 ID、用途、右臂实测状态、只读左臂位置、稳定持续时间及 `T_base_gripper_assuming_locked_waist`（此处 gripper 为 `r_wrist`）。`stable_window_monotonic_ns_estimate` 是根据稳定持续时间和事件时刻估算的主机单调时钟区间，供连续录像选帧；它不是相机曝光时间，也不是在点位继续等待的拍照触发信号。实际图像应按曝光时间关联该窗口内的反馈。
+
+日志默认在 `artifacts/head_right_<mode>_<time>/`，包括真实执行配置快照、`source_simulation_trajectory.json`、转换后的 `trajectory.json`、`capture_events.jsonl` 和 `run_report.json`；真机另保存启动归零预检、重建场景和 DDS 遥测。转换结果保留 `hardware_validated: false`，安装位置、光心和成像参数仍是仿真假设。
+
+全程离线回放已输出 172 条稳定窗口，实测反馈模拟的腕部 FK 与仿真一致。测试覆盖右臂单控制器生命周期、左臂漂移停止、归零预检失败时不释放 Hold、2 秒连续稳定计时，以及 SDK 原生帧中其他电机字段全零。**新头部相机轨迹尚未在真机执行。**
+
+## 旧方案：腕部相机观察远处固定板
 
 真机入口为 `sim_to_real.py`，从 `../../sim/Wrist_calibration/artifacts/calibration_motion/trajectory.json` 读取已规划的轨迹。本目录负责关节运动和停点记录，仿真与渲染仍在 `sim/Wrist_calibration/`。
 
@@ -87,8 +121,7 @@ SW1 V2 双臂拆分模型与仿真整机模型的关节名称、轴、原点和�
 ## 离线测试
 
 ```bash
-python -m unittest discover \
-  -s real/Wrist_calibration -p 'test_*.py'
+python -m pytest -q real/Wrist_calibration
 ```
 
 测试使用内存中的假控制器验证正常结束、驱动故障、起始姿态错误、只读反馈故障和中断后的关闭顺序，不会实例化真实 Robot 或建立 DDS 连接。只读订阅测试验证完全没有腰部反馈时仍可获取机身 IMU、IMU 单位及安装旋转，并覆盖 IMU 失效和过期。启动保持测试覆盖持续刷新、短时速度尖峰后继续等待、持续不稳定时超时退出、驱动故障与中断停止。故障清理测试验证直接经 SDK close 收尾，保留原始错误，不向已故障的 SHM 通道再次请求 Hold。双臂守卫和到位判定只使用 14 个臂关节；记录测试核对所有 108 个停点的变换及腰部假设标记。原生帧测试用 g++ 编译 SDK 的真实 `bridge_domain.h`，检查启动、运动、停止三阶段未配置的腰部等槽位始终全零；不启动 bridge 进程。

@@ -1,0 +1,47 @@
+# Right arm only: SHM slot 3, global motors 19..25. Other motor fields remain zero.
+# Keep SDK global firmware Hold, feedback and parent-exit protections.
+dds:
+  network_interface: ''
+  domain_id: 0
+pc_bridge:
+  lowcmd_topic: rt/lowcmd
+  lowstate_topic: rt/lowstate
+  stale_feedforward_policy: hold
+  stale_feedforward_timeout_s: 0.05
+  hold_kp: 0.0
+  hold_kd: 0.0
+  publish_only_after_first_state: true
+  reserve_mode: none
+  enable_control_state_api: true
+  hold_on_exit: true
+  api_request_topic: rt/api/basic_service/request
+  api_response_topic: rt/api/basic_service/response
+  api_timeout_ms: 300
+  api_retries: 3
+  stop_on_parent_exit: true
+  disable_retry_s: 1.0
+  hold_brake_time_s: 0.1
+  shm_name: /dds_bridge_shm
+  num_slots: 4
+  max_joints: 8
+  slots:
+  - name: right_arm
+    shm_slot_index: 3
+    global_start_idx: 19
+    dof: 7
+    hold_kp:
+    - 800.0
+    - 800.0
+    - 800.0
+    - 800.0
+    - 400.0
+    - 400.0
+    - 400.0
+    hold_kd:
+    - 40.0
+    - 40.0
+    - 40.0
+    - 40.0
+    - 20.0
+    - 20.0
+    - 20.0
