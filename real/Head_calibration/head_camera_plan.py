@@ -68,6 +68,14 @@ class HeadPlan(MotionPlan):
         return HOME_POSITION_TOLERANCE
 
     @property
+    def capture_reference_frame(self):
+        return "body_face"
+
+    @property
+    def record_raw_telemetry(self):
+        return False
+
+    @property
     def max_velocity(self):
         return 0.30
 
@@ -88,8 +96,9 @@ class HeadPlan(MotionPlan):
             "calibration_hold_groups": list(self.calibration_hold_groups),
             "read_only_inputs": ["body_imu"],
             "left_arm_hold_q_rad": [0.0] * 7,
-            "assumed_fixed_waist_pose2_rad": self.waist.tolist(),
+            "capture_reference_frame": self.capture_reference_frame,
             "waist_feedback_used": False,
+            "raw_dds_recording_enabled": False,
             "firmware_hold_scope": "SDK global Hold retained for startup/stop/exit",
             "assembly": self.assembly,
             "camera_assumptions": self.camera_assumptions,
@@ -103,7 +112,7 @@ class HeadPlan(MotionPlan):
             "site_constraints": SITE_CONSTRAINTS,
             "planning_upper_limits_rad": self.upper.tolist(),
             "capture_count": sum(s.capture is not None for s in self.segments),
-            "capture_kind": "stable two-second window and feedback event; no camera exposure command",
+            "capture_kind": "first native exposure after 1 s continuous stability; two-second dwell",
             "nominal_duration_s": sum(s.move_s + s.hold_s for s in self.segments),
             "geometry_verification": self.geometry_verification,
             "segments": [

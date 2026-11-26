@@ -37,7 +37,8 @@ class FakeHardwareReplay(unittest.TestCase):
         return states
 
     def run_fake(self, failure=None, control_mode="direct", *, source_plan=None,
-                 initial_positions=None, command_log=None):
+                 initial_positions=None, command_log=None, telemetry_log=None,
+                 observe_feedback=None):
         history = []
         groups = ARM_GROUP_NAMES if source_plan is None else source_plan.groups
         states = {g: s for g, s in self.states(time.monotonic()).items() if g in groups}
@@ -203,6 +204,11 @@ class FakeHardwareReplay(unittest.TestCase):
             def restore(self, **kwargs):
                 history.append("gc_restore")
 
+        def start_telemetry(*args, **kwargs):
+            history.append("telemetry_start")
+            if telemetry_log is not None:
+                telemetry_log.append(kwargs)
+
         fake_modules = {
             "_hardware": SimpleNamespace(
                 ArmDriveStartupGate=Gate,
@@ -218,7 +224,7 @@ class FakeHardwareReplay(unittest.TestCase):
                 MotionGcPause=GcPause, timing_policy=lambda *a: None
             ),
             "_run_telemetry": SimpleNamespace(
-                start_telemetry=lambda *a, **k: history.append("telemetry_start"),
+                start_telemetry=start_telemetry,
                 close_run=lambda *a: history.append("telemetry_close"),
             ),
             "stark_telemetry": SimpleNamespace(defer_console=nullcontext),
@@ -252,7 +258,7 @@ class FakeHardwareReplay(unittest.TestCase):
             if failure == "preflight_rejected":
                 raise RuntimeError("Startup return preflight failed: collision")
 
-        writer = SimpleNamespace(error=None, submit=submit)
+        writer = SimpleNamespace(error=None, submit=submit, observe_feedback=observe_feedback)
         args = SimpleNamespace(
             eno_root=SDK.parent / "stark_eno_test",
             sdk_root=SDK,

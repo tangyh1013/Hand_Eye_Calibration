@@ -77,7 +77,7 @@ def capture_record(event, states, desired, *, synthetic=False):
 class CaptureWriter:
     """Keep JSON, FK and console IO out of the 200 Hz control worker."""
 
-    def __init__(self, log_dir, plan, quiet=False):
+    def __init__(self, log_dir, plan, quiet=False, *, process_capture=None, observe_feedback=None):
         self.queue = queue.Queue(maxsize=128)
         self.error = None
         self.count = 0
@@ -85,6 +85,9 @@ class CaptureWriter:
         self.log_dir = log_dir
         self.kinematics = GripperKinematics(plan.urdf_path)
         self.assumed_waist = plan.waist
+        self.reference_frame = getattr(plan, "capture_reference_frame", "base_link")
+        self.process_capture = process_capture
+        self.observe_feedback = observe_feedback
         self.group_names = plan.groups
         self.file = (log_dir / "capture_events.jsonl").open("x", encoding="utf-8")
         self.thread = threading.Thread(
@@ -123,13 +126,20 @@ class CaptureWriter:
                         names, record["observed"][group]["position"], strict=True
                     )
                 }
-                positions.update(zip(WAIST_NAMES, self.assumed_waist, strict=True))
-                record["assumed_fixed_waist_pose2_rad"] = self.assumed_waist.tolist()
-                record["T_base_gripper_assuming_locked_waist"] = (
-                    self.kinematics.transform(
-                        record["gripper_frame"], positions
+                if self.reference_frame == "base_link":
+                    positions.update(zip(WAIST_NAMES, self.assumed_waist, strict=True))
+                    record["assumed_fixed_waist_pose2_rad"] = self.assumed_waist.tolist()
+                    record["T_base_gripper_assuming_locked_waist"] = (
+                        self.kinematics.transform(record["gripper_frame"], positions).tolist()
+                    )
+                else:
+                    record["reference_frame"] = self.reference_frame
+                    record["T_reference_gripper"] = np.linalg.solve(
+                        self.kinematics.transform(self.reference_frame, positions),
+                        self.kinematics.transform(record["gripper_frame"], positions),
                     ).tolist()
-                )
+                if self.process_capture is not None and not record["synthetic_feedback"]:
+                    self.process_capture(record)
                 self.file.write(json.dumps(record, allow_nan=False) + "\n")
                 self.file.flush()
                 self.count += 1
@@ -147,7 +157,7 @@ class CaptureWriter:
         if self.thread.is_alive():
             # Called after control shutdown, outside the real-time worker.
             self.queue.put(None, timeout=5)
-            self.thread.join(timeout=5)
+            self.thread.join(timeout=30 if self.process_capture is not None else 5)
         if self.thread.is_alive():
             raise TimeoutError("Capture writer did not finish")
         if self.error is not None:
@@ -230,6 +240,7 @@ def execute(plan, args, log_dir, writer, *, homing_preflight):
     groups = plan.groups
     hold_groups = getattr(plan, "calibration_hold_groups", ())
     right_only = tuple(groups) == ("right_arm",)
+    observe_feedback = getattr(writer, "observe_feedback", None)
     selections = {}
     offset = 0
     for group, names in groups.items():
@@ -290,7 +301,12 @@ def execute(plan, args, log_dir, writer, *, homing_preflight):
                 super().start()
 
         telemetry_started = True
-        start_telemetry(log_dir, enabled=True, topics=("rt/lowcmd", "rt/lowstate"))
+        # Head datasets deliberately omit whole-body packets, including waist motors.
+        # Explicit disable also prevents Robot from enabling its fallback recorder.
+        start_telemetry(
+            log_dir, enabled=getattr(plan, "record_raw_telemetry", True),
+            topics=("rt/lowcmd", "rt/lowstate") if getattr(plan, "record_raw_telemetry", True) else (),
+        )
         print(
             f"[control] {', '.join(groups)} only; no waist control/feedback; body IMU gravity; SDK global Hold retained"
         )
@@ -369,6 +385,8 @@ def execute(plan, args, log_dir, writer, *, homing_preflight):
                     states, time.monotonic(), desired,
                     fixed_groups=hold_groups if runner.index > 0 else (),
                 )
+            if observe_feedback is not None:
+                observe_feedback(states)
             if runner is None or not runner.done:
                 for name, controller in zip(groups, owned, strict=True):
                     selection = selections[name]

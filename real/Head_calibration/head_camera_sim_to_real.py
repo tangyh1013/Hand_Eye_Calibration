@@ -1,9 +1,10 @@
 """Home both arms to pose2, then run right-arm head-camera calibration.
 
 Default is offline. --execute uses the existing Stark aging-test lifecycle.
-Capture events describe stable image-selection windows; camera recording is external.
+--execute also saves one native head-camera pair per stop, then real-image coverage.
 """
 
+from builtins import BaseExceptionGroup
 from pathlib import Path
 import sys
 
@@ -85,7 +86,9 @@ def main(argv=None):
     (output / "source_simulation_trajectory.json").write_bytes(
         plan.source_path.read_bytes()
     )
-    writer = CaptureWriter(output, plan, quiet=not args.execute)
+    writer = None
+    cameras = None
+    session = None
     report = {
         "mode": mode_name,
         "hardware_commands_enabled": args.execute,
@@ -94,6 +97,10 @@ def main(argv=None):
         "calibration_motion_groups": ["right_arm"],
         "calibration_hold_groups": list(plan.calibration_hold_groups),
         "capture_stable_dwell_s": CAPTURE_DWELL_S,
+        "capture_after_stable_s": 1.0,
+        "waist_motor_data_recorded": False,
+        "raw_dds_recording_enabled": False,
+        "hardware_execution_entered": False,
         "completed": False,
     }
     print(
@@ -104,27 +111,66 @@ def main(argv=None):
         f"[motion] speed={args.speed:g}, nominal={exported['nominal_duration_s']:.2f}s + startup/settling"
     )
     print(f"[output] {output}")
+    errors = []
     try:
+        if args.execute:
+            from real.Head_calibration.camera_capture import CameraCapture
+            from real.Head_calibration.capture_dataset import HeadCaptureSession
+
+            print("[camera] checking both native 1632x1264 @ 60 Hz streams before arm startup", flush=True)
+            cameras = CameraCapture(output)
+            session = HeadCaptureSession(output, plan, cameras)
+        writer = CaptureWriter(output, plan, quiet=not args.execute,
+            process_capture=session.capture if session else None,
+            observe_feedback=session.observe if session else None)
+        report["hardware_execution_entered"] = args.execute
         report.update(
             execute(plan, args, output, writer, homing_preflight=preflight_head_homing)
             if args.execute
             else dry_run(plan, writer)
         )
     except BaseException as exc:
+        errors.append(exc)
         report.update(completed=False, failure=repr(exc))
-        raise
     finally:
+        # execute closes motor controllers first; finish in-flight image writes
+        # before stopping the camera process. Attempt both closes on failure.
+        for resource in (writer, cameras):
+            if resource is not None:
+                try:
+                    resource.close()
+                except BaseException as exc:
+                    errors.append(exc)
+        count = writer.count if writer is not None else 0
+        if report["completed"] and count != exported["capture_count"]:
+            errors.append(RuntimeError("Capture event count differs from the planned stops"))
+        if session is not None and session.count != count:
+            errors.append(RuntimeError("Image pair count differs from feedback event count"))
+        report["completed"] = bool(report["completed"] and not errors)
+        report["capture_events_written"] = count
+        report["image_pairs_written"] = session.count if session else 0
+        report["collection_completed"] = bool(session and report["completed"])
+        if session is not None:
+            session.finish(completed=report["collection_completed"])
+        report["errors"] = [repr(e) for e in errors]
+        (output / "run_report.json").write_text(json.dumps(report, indent=2) + "\n")
+    if errors:
+        if len(errors) == 1:
+            raise errors[0]
+        raise BaseExceptionGroup("Head calibration failed", errors)
+    if args.execute:
+        from real.Head_calibration.coverage_report import generate_coverage
+
         try:
-            writer.close()
-            if report["completed"] and writer.count != exported["capture_count"]:
-                raise RuntimeError("Capture event count differs from the planned stops")
+            coverage = generate_coverage(output)
+            report["coverage_completed"] = True
+            report["coverage"] = coverage["cameras"]
         except BaseException as exc:
-            report.update(completed=False, logging_failure=repr(exc))
+            report.update(completed=False, coverage_completed=False, coverage_failure=repr(exc))
             raise
         finally:
-            report["capture_events_written"] = writer.count
             (output / "run_report.json").write_text(json.dumps(report, indent=2) + "\n")
-    print(f"[done] {writer.count} stable capture windows recorded")
+    print(f"[done] {count} stable windows; {report['image_pairs_written']} native image pairs; {output}")
 
 
 if __name__ == "__main__":

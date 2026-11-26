@@ -16,6 +16,8 @@
 
 SDK 固件 Hold、过载保护、启动实测姿态接管和异常停止顺序沿用原实现。公共层依据 `plan.groups` 决定控制器范围，不注册腰部控制器、不读取腰部电机，也不下发腰部运动目标。SDK 整机 Hold 的作用范围仍保持原样。
 
+头部任务设置 `capture_reference_frame="body_face"`，只保存末端相对躯干的 FK，并设置 `record_raw_telemetry=False` 关闭整机原始包及 SDK 默认遥测。采集器通过 `observe_feedback` 接收非阻塞反馈快照，在 `process_capture` 后台回调中选图、配对和保存；这些文件 IO 不在控制循环内执行。腕部任务继续使用原来的参考坐标和遥测设置。
+
 在 SDK Python 环境中，从项目根目录验证两套任务及共用实现：
 
 ```bash

@@ -157,6 +157,9 @@ def test_full_offline_replay_records_stable_windows_and_actual_wrist_fk(tmp_path
     assert report["calibration_motion_groups"] == ["right_arm"]
     assert (output / "initial_position_ready.json").is_file()
     source = json.loads((output / "source_simulation_trajectory.json").read_text())
+    from real.common.motion import GripperKinematics, WAIST_NAMES
+    from sim.common.robot_model import URDF
+    base_body = GripperKinematics(URDF).transform("body_face", dict(zip(WAIST_NAMES, source["fixed_waist_pose2_rad"])))
     assert report["capture_events_written"] == len(source["captures"]) > 30
     events = [json.loads(line) for line in (output / "capture_events.jsonl").read_text().splitlines()]
     assert len({e["id"] for e in events}) == len(source["captures"])
@@ -167,9 +170,11 @@ def test_full_offline_replay_records_stable_windows_and_actual_wrist_fk(tmp_path
         assert tuple(event["observed"]) == ("left_arm", "right_arm")
         assert len(event["desired_arm_q_rad"]) == 14
         assert event["desired_arm_q_rad"][:7] == [0.0] * 7
-        np.testing.assert_allclose(
-            event["T_base_gripper_assuming_locked_waist"], capture["T_base_wrist"], atol=1e-8
-        )
+        assert event["reference_frame"] == "body_face"
+        assert "assumed_fixed_waist_pose2_rad" not in event
+        assert "T_base_gripper_assuming_locked_waist" not in event
+        np.testing.assert_allclose(event["T_reference_gripper"],
+            np.linalg.solve(base_body, capture["T_base_wrist"]), atol=1e-8)
 
 
 def test_real_entry_rejects_original_trajectory_that_reaches_stall_region():
@@ -307,3 +312,23 @@ def test_dual_home_right_calibration_lifecycle_with_fake_hardware(head_plan, fai
         assert any(c["group"] == "right_arm" and c["homed"] and c["q"][0] > 0 for c in commands)
         start, end = record["stable_window_monotonic_ns_estimate"]
         assert end - start >= 2_000_000_000
+
+
+def test_head_disables_raw_body_recording_and_camera_fault_stops_control(head_plan):
+    from real.common.replay_test_support import FakeHardwareReplay
+
+    telemetry = []
+    observed = []
+
+    def camera_failure(states):
+        assert tuple(states) == ("left_arm", "right_arm")
+        observed.append(states)
+        if len(observed) == 10:
+            raise RuntimeError("head camera stream stale")
+
+    result, history, records = FakeHardwareReplay().run_fake(
+        source_plan=head_plan, telemetry_log=telemetry, observe_feedback=camera_failure)
+    assert telemetry == [{"enabled": False, "topics": ()}]
+    assert "head camera stream stale" in str(result)
+    assert history.index("close") < history.index("telemetry_close")
+    assert len(observed) == 10 and not records
