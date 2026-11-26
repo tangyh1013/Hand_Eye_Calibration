@@ -263,6 +263,7 @@ class AlignedChecks(SceneChecks):
 class AlignedRenderer:
     def __init__(self, model, profile, width=WIDTH, height=HEIGHT, face_size=1280):
         self.renderers = {}
+        self.segmenters = {}
         self.masks = {}
         for eye in EYES:
             projection = CameraProjection(profile, eye, width, height)
@@ -270,14 +271,27 @@ class AlignedRenderer:
             renderer.options.geomgroup[5] = 0
             self.renderers[eye] = renderer
             self.masks[eye] = projection.mask().astype(bool)
+        # Object IDs must never be multisample-averaged: NVIDIA can otherwise
+        # produce mixed RGB IDs outside MuJoCo's segmentation lookup table.
+        # Keep antialiasing for RGB and use separate zero-MSAA ID buffers.
+        samples = model.vis.quality.offsamples
+        try:
+            model.vis.quality.offsamples = 0
+            for eye in EYES:
+                renderer = HeadRenderer(model, self.renderers[eye].projection, face_size)
+                renderer.options.geomgroup[5] = 0
+                self.segmenters[eye] = renderer
+        finally:
+            model.vis.quality.offsamples = samples
 
     def render(self, data, eye, segmentation=False):
-        image = self.renderers[eye].render(data, eye, segmentation)
+        renderer = self.segmenters[eye] if segmentation else self.renderers[eye]
+        image = renderer.render(data, eye, segmentation)
         image[~self.masks[eye]] = 0 if segmentation else 45
         return image
 
     def close(self):
-        for renderer in self.renderers.values():
+        for renderer in [*self.renderers.values(), *self.segmenters.values()]:
             renderer.close()
 
 
