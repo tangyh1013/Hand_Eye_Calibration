@@ -1,8 +1,35 @@
 # SW1 V2 头部相机标定仿真
 
-## 当前仿真：根据 2026-11-26 实拍对齐并增加采集点
+## 当前：只采集头部外参数据，内参后续提供
 
-新入口仍为 `view_head_camera_motion.py`，默认优先打开 `artifacts/head_right_real_aligned_20261126/trajectory.json`；保留显式指定旧轨迹的能力。实时窗口同时显示双目图像和各自累计角点覆盖，C 键可切换含白边板面覆盖。热图统计使用完整的 **1632×1264** 像素；移动过程和验证图片不计入拟合覆盖。
+默认预览已切换到 `artifacts/head_extrinsic_right_20261126/trajectory.json`：**60 个拟合点 + 12 个独立验证点**，左右各 72 张原生仿真图。内参暂不参与求解；现有实拍拟合参数仅用于选点和可见性预测。拍完真机数据后再提供正式 K/D，并单独运行离线外参标定。
+
+选点优先考虑腕部 SE(3) 姿态差异，包括板面内转动、不同轴倾斜和位置变化；累计图像覆盖只作诊断。两路均要求完整的 88 个角点，最小间距 10 px、斜视角 ≤45°、角点位于各边留出 15% 余量的区域内，并距实拍角点总体包络至少 64 px。规划板距为 0.20–0.40 m，本次实际停点距离约 0.20–0.35 m。
+
+右臂 J6 上限继续为 +22°；左臂、腰部、头部固定在 pose2。共 **2,712 个路径采样通过**，仿真原速约 **7 分 9 秒**。全部 **144 张图均通过 88 角点复核**。拟合腕部位置在 `body_face` 三轴上的跨度约 19.6 / 48.2 / 39.9 cm，最大两姿态相对旋转约 155.4°；多轴变化检查通过。这些是几何指标，不是外参精度保证。
+
+```bash
+env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
+  /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/view_head_camera_motion.py \
+  --speed 2
+```
+
+窗口显示左右相机与累计覆盖；空格暂停，R 重新播放，C 切换角点/板面覆盖。新目录保存 `live_coverage_preview.png`、`extrinsic_pose_diversity.png`、`replay_verification.json`、`report.md`、每个停点的双目原生图及 JSON 位姿。覆盖仅累计拟合点；本次角点凸包并集为左 23.86%、右 24.89%，包含白边的板面并集为 44.61%、45.58%。外参选点没有追求 85% 全画幅覆盖。
+
+重新生成需指定尚不存在的输出目录，候选提案复用下方已对齐规划的缓存，每个入选点重新检查几何、图像与路径：
+
+```bash
+MUJOCO_GL=egl __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json \
+OPENBLAS_NUM_THREADS=1 /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
+  /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/plan_head_extrinsic_motion.py \
+  --output /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/artifacts/head_extrinsic_rebuild
+```
+
+对应采集入口是 `../../real/Head_calibration/head_extrinsic_capture.py`，启动双臂回 pose2 后仅右臂走轨迹，连续稳定 1 秒后各取一张原生图，每点保留 2 秒稳定停留。采集和离线外参计算分开，本次未运行真机或同步远端。
+
+## 覆盖优先的对齐仿真：264 点
+
+`view_head_camera_motion.py` 可显式打开 `artifacts/head_right_real_aligned_20261126/trajectory.json`。实时窗口同时显示双目图像和各自累计角点覆盖，C 键可切换含白边板面覆盖。热图统计使用完整的 **1632×1264** 像素；移动过程和验证图片不计入拟合覆盖。
 
 ```bash
 env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
@@ -24,7 +51,7 @@ env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
 - 原 117 对图经原生 ROI 重检后，左 99 / 右 98 张成功检出。只统计拟合图片时，实拍角点覆盖为 **43.89% / 42.77%**；旧仿真同口径预测为 **48.73% / 47.01%**。此前约 88% 是含白边板面覆盖，不能当作有效角点覆盖。
 - 完整新结果及前后对比见新产物目录的 `report.md`、`validation_report.json`、`coverage_comparison.png` 和 `replay_verification.json`。仿真预测覆盖必须经下一轮实拍复核，点数增加不能保证相机所有像素均可被右臂覆盖。
 
-新格式明确标记为 `simulation_only`，现有 real 入口会拒绝直接执行此格式；远端原 117 点控制轨迹没有被这次仿真修改替换。
+264 点版本明确标记为 `simulation_only`，real 入口仍拒绝直接执行它。上方 72 点外参专用版本具有额外的任务标记、质量约束和多轴变化复核，可由对应 real 入口重建场景、检查模型及完整路径后转换。远端原 117 点控制轨迹尚未被替换。
 
 重新生成（输出必须为新目录，中断恢复加 `--resume`）：
 

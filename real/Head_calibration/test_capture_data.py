@@ -104,6 +104,7 @@ def test_saved_dataset_pairs_each_eye_to_feedback_without_waist(tmp_path):
         fingerprints={"urdf": digest(URDF)},
         segments=[SimpleNamespace(capture={"id": "001"})],
         capture_position_tolerance=0.03,
+        calibration_task="head_extrinsic_only",
     )
     session = HeadCaptureSession(tmp_path, plan, Cameras())
     for t, q in ((2_000_000_000, 0.001), (2_010_000_000, 0.002)):
@@ -129,6 +130,10 @@ def test_saved_dataset_pairs_each_eye_to_feedback_without_waist(tmp_path):
     session.finish(completed=True)
     manifest = json.loads((tmp_path / "dataset_manifest.json").read_text())
     assert manifest["completed"] and not manifest["waist_motor_data_recorded"]
+    assert manifest["calibration_task"] == "head_extrinsic_only"
+    assert manifest["camera_intrinsics"] is None
+    assert manifest["extrinsic_solution"] is None
+    assert not manifest["solve_during_capture"]
     sample = json.loads((tmp_path / event["sample"]).read_text())
     assert sample["pair_exposure_skew_ns"] == 2_000_000
     for camera, expected in ((CAMERA_IDS[0], 0.0014), (CAMERA_IDS[1], 0.0016)):

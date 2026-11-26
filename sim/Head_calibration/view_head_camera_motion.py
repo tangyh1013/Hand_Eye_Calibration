@@ -24,6 +24,7 @@ from sim.Head_calibration.aligned_head_scene import (
     DEFAULT_ALIGNED_TRAJECTORY,
 )
 from sim.Head_calibration.view_end_board_setup import make_camera
+from sim.Head_calibration.head_extrinsic_motion import DEFAULT_EXTRINSIC_TRAJECTORY
 
 ROOT = Path(__file__).resolve().parent
 PANEL_W = 480
@@ -41,11 +42,13 @@ def dashboard(
     paused,
     layer="board",
     aligned=False,
+    extrinsic=False,
 ):
     top, label, footer = 40, 24, 44
     height = top + 2 * (label + PANEL_H) + footer
     canvas = np.full((height, PANEL_W * 2, 3), (24, 31, 40), np.uint8)
-    text = f"RIGHT ARM ONLY | {phase} | {elapsed:.1f}/{duration:.1f} s | {speed:g}x" + (
+    purpose = "HEAD EXTRINSIC | RIGHT ARM" if extrinsic else "RIGHT ARM ONLY"
+    text = f"{purpose} | {phase} | {elapsed:.1f}/{duration:.1f} s | {speed:g}x" + (
         " | PAUSED" if paused else ""
     )
     cv2.putText(
@@ -161,7 +164,9 @@ def main():
     parser.add_argument(
         "--trajectory",
         type=Path,
-        default=DEFAULT_ALIGNED_TRAJECTORY
+        default=DEFAULT_EXTRINSIC_TRAJECTORY
+        if DEFAULT_EXTRINSIC_TRAJECTORY.exists()
+        else DEFAULT_ALIGNED_TRAJECTORY
         if DEFAULT_ALIGNED_TRAJECTORY.exists()
         else DEFAULT_TRAJECTORY,
     )
@@ -222,6 +227,7 @@ def main():
             paused,
             layer,
             aligned,
+            raw.get("calibration_task") == "head_extrinsic_only",
         )
         cached_key = key
         return cached_image

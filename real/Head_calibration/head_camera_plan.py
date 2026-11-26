@@ -50,6 +50,8 @@ class HeadPlan(MotionPlan):
     geometry_verification: dict
     assembly: dict
     camera_assumptions: dict
+    calibration_task: str = "head_intrinsic_and_extrinsic"
+    planning_profile: dict | None = None
 
     @property
     def groups(self):
@@ -102,6 +104,10 @@ class HeadPlan(MotionPlan):
             "firmware_hold_scope": "SDK global Hold retained for startup/stop/exit",
             "assembly": self.assembly,
             "camera_assumptions": self.camera_assumptions,
+            "calibration_task": self.calibration_task,
+            "solve_during_capture": False,
+            "formal_intrinsics_required_for_capture": False,
+            "extrinsic_reference_frame": "body_face",
             "control_hz": 200,
             "speed": self.speed,
             "interpolation": "quintic_smoothstep",
@@ -143,7 +149,12 @@ def prepare_head_plan(source_path, config_path, sdk_root, *, speed=0.5):
     if speed > 1:
         raise ValueError("speed must be in (0, 1]")
     source = json.loads(source_path.read_text())
-    if source.get("format") != "sw1_right_arm_head_calibration_v1":
+    extrinsic = source.get("calibration_task") == "head_extrinsic_only"
+    expected_format = (
+        "sw1_right_arm_head_calibration_aligned_v1" if extrinsic
+        else "sw1_right_arm_head_calibration_v1"
+    )
+    if source.get("format") != expected_format:
         raise ValueError("Expected the right-arm / fixed head-camera simulation")
     if source.get("site_constraints") != SITE_CONSTRAINTS:
         raise ValueError("Use the replanned head trajectory with the +22 degree J6 site cap")
@@ -172,11 +183,48 @@ def prepare_head_plan(source_path, config_path, sdk_root, *, speed=0.5):
         raise ValueError("Waist and fixed left arm must match pose2")
     if source["interpolation"] != "quintic_smoothstep":
         raise ValueError("Only the verified quintic path is supported")
-    _, model, data = build_scene()
-    motion = HeadMotion(source_path, model)
+    profile = None
+    if extrinsic:
+        from sim.Head_calibration.aligned_head_scene import (
+            AlignedMotion, build_scene as build_aligned_scene, read_profile,
+        )
+        from sim.Head_calibration.head_extrinsic_motion import EXTRINSIC_RULES, ExtrinsicChecks
+
+        if source["generation"]["planning_rules"] != EXTRINSIC_RULES:
+            raise ValueError("Extrinsic capture quality rules changed")
+        if source["offline_calibration"].get("solve_during_capture") is not False:
+            raise ValueError("Extrinsics must be solved offline after collection")
+        # Resolve all source hashes relative to this installation rather than
+        # the development workstation's absolute paths.
+        required = {"head_extrinsic_motion.py", "plan_head_extrinsic_motion.py", "aligned_head_scene.py"}
+        if not required <= expected.keys():
+            raise ValueError("Extrinsic plan lacks source provenance")
+        for original, sha in hashes.items():
+            if original.endswith(".urdf"):
+                local = urdf
+            elif Path(original).name == POSE_CONFIG.name:
+                local = POSE_CONFIG
+            elif "/sim/" in original:
+                local = (SIM_DIR.parent / original.split("/sim/", 1)[1]).resolve()
+                local.relative_to(SIM_DIR.parent)
+            else:
+                raise ValueError(f"Unknown extrinsic source: {original}")
+            if digest(local) != sha:
+                raise ValueError(f"Simulation source changed: {local}")
+        profile = read_profile(source_path.parent / source["alignment_profile"])
+        _, model, data = build_aligned_scene(profile)
+        motion = AlignedMotion(source_path, model)
+        checks = ExtrinsicChecks(model, data, profile)
+    else:
+        _, model, data = build_scene()
+        motion = HeadMotion(source_path, model)
+        checks = SceneChecks(model, data)
     if np.any(motion.targets[:, 5] > RIGHT_J6_UPPER_RAD + 1e-12):
         raise ValueError("Head trajectory exceeds the +22 degree J6 site planning cap")
     current_assembly = scene_metadata(data, BOARD_SIZE)
+    if extrinsic:
+        current_assembly["arms"]["right"]["T_wrist_board_estimated"] = profile["T_wrist_board"]
+        current_assembly["right_board_pose_source"] = "effective fit to measured head-image corners and arm feedback"
     validate_assembly(current_assembly, source["assembly"])
     for eye, recorded in source["head_cameras"].items():
         position, rotation = camera_pose(data, eye)
@@ -186,9 +234,23 @@ def prepare_head_plan(source_path, config_path, sdk_root, *, speed=0.5):
         )
     full_joints = joints(urdf)
     bridge, torques = validate_arm_config(config_path, sdk_root, full_joints, ARM_GROUP_NAMES)
-    checks = SceneChecks(model, data)
     apply_site_limits(checks)
     verification = verify_path(source["segments"], checks)
+    if extrinsic:
+        from sim.Head_calibration.head_extrinsic_motion import motion_excitation
+        from sim.Head_calibration.plan_head_camera_motion import transform
+
+        wrist_poses = []
+        for capture in source["captures"]:
+            if checks.capture(capture["qpos"]) is None:
+                raise ValueError("Extrinsic capture failed visibility/quality checks")
+            wrist = np.linalg.solve(transform(data, "body_face"), transform(data, "r_wrist"))
+            np.testing.assert_allclose(wrist, capture["T_body_face_r_wrist"], atol=1e-10)
+            if capture["use"] == "fit":
+                wrist_poses.append(wrist)
+        verification["extrinsic_excitation"] = motion_excitation(wrist_poses)
+        if not verification["extrinsic_excitation"]["multi_axis_excitation_passed"]:
+            raise ValueError("Extrinsic fitting poses lack multi-axis excitation")
     limits = np.array([
         [float(full_joints[name].find("limit").get(bound)) for bound in ("lower", "upper")]
         for name in ARM_NAMES
@@ -249,15 +311,33 @@ def prepare_head_plan(source_path, config_path, sdk_root, *, speed=0.5):
         verification,
         source["assembly"],
         source["camera_assumptions"],
+        calibration_task=source.get("calibration_task", "head_intrinsic_and_extrinsic"),
+        planning_profile=profile,
     )
 
 
-def build_head_homing_scene():
+def build_head_homing_scene(profile=None):
     """Use both articulated arms and the same solid hand/holder geometry."""
     import mujoco
     from sim.Head_calibration.view_end_board_setup import build_scene
 
     spec, _, _ = build_scene()
+    if profile is not None:
+        from sim.Head_calibration.aligned_head_scene import build_scene as build_aligned_scene
+
+        aligned, _, _ = build_aligned_scene(profile)
+        source_bodies = {b.name: b for b in aligned.bodies}
+        source_geoms = {g.name: g for g in aligned.geoms}
+        for body in spec.bodies:
+            if body.name == "right_calibration_board":
+                body.pos[:] = source_bodies[body.name].pos
+                body.quat[:] = source_bodies[body.name].quat
+        for geom in spec.geoms:
+            if geom.name.startswith("right_bracket_arm_"):
+                source = source_geoms[geom.name]
+                geom.pos[:] = source.pos
+                geom.quat[:] = source.quat
+                geom.size[:] = source.size
     for geom in spec.geoms:
         marker = "camera_link" in geom.parent.name
         if marker:
@@ -283,7 +363,7 @@ def preflight_head_homing(plan, segment, output):
         raise ValueError("Model or trajectory changed after validation")
     if segment.joint_names != ARM_NAMES or np.any(segment.target != 0):
         raise ValueError("Startup must return both arms to pose2 zero")
-    spec, model, data = build_head_homing_scene()
+    spec, model, data = build_head_homing_scene(plan.planning_profile)
     baseline = {}
     for contact in data.contact:
         key = tuple(sorted(contact.geom))

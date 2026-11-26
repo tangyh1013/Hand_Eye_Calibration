@@ -30,6 +30,10 @@ from sim.Head_calibration.plan_head_camera_motion import (
     detect_target,
     digest,
     verify_path,
+    transform,
+)
+from sim.Head_calibration.head_extrinsic_motion import (
+    DEFAULT_EXTRINSIC_TRAJECTORY, EXTRINSIC_RULES, ExtrinsicChecks, motion_excitation,
 )
 
 ROOT = Path(__file__).resolve().parent
@@ -71,7 +75,9 @@ def main():
     parser.add_argument(
         "--trajectory",
         type=Path,
-        default=DEFAULT_ALIGNED_TRAJECTORY
+        default=DEFAULT_EXTRINSIC_TRAJECTORY
+        if DEFAULT_EXTRINSIC_TRAJECTORY.exists()
+        else DEFAULT_ALIGNED_TRAJECTORY
         if DEFAULT_ALIGNED_TRAJECTORY.exists()
         else DEFAULT_TRAJECTORY,
     )
@@ -80,12 +86,13 @@ def main():
     plan = json.loads(args.trajectory.read_text())
     model = mujoco.MjModel.from_xml_path(str(root / plan["scene"]))
     aligned = plan.get("format") == "sw1_right_arm_head_calibration_aligned_v1"
+    extrinsic = plan.get("calibration_task") == "head_extrinsic_only"
     motion = (AlignedMotion if aligned else HeadMotion)(args.trajectory, model)
     for path, expected in plan["source_hashes"].items():
         if digest(path) != expected:
             raise ValueError(f"Scene source changed: {path}")
     checks = (
-        AlignedChecks(model, mujoco.MjData(model), motion.profile)
+        (ExtrinsicChecks if extrinsic else AlignedChecks)(model, mujoco.MjData(model), motion.profile)
         if aligned
         else SceneChecks(model, mujoco.MjData(model))
     )
@@ -107,12 +114,22 @@ def main():
             np.testing.assert_allclose(segment["capture"]["time_s"], end)
     count = 0
     detection_retries = []
+    wrist_poses = []
     for capture in captures:
         q, _, _ = motion.sample(capture["time_s"])
         np.testing.assert_allclose(q, capture["qpos"], atol=1e-9)
         point = checks.capture(q)
         if point is None:
             raise ValueError(f"Invalid capture pose: {capture['id']}")
+        if extrinsic:
+            if plan["generation"]["planning_rules"] != EXTRINSIC_RULES:
+                raise ValueError("Extrinsic quality rules changed")
+            wrist = np.linalg.solve(
+                transform(checks.data, "body_face"), transform(checks.data, "r_wrist")
+            )
+            np.testing.assert_allclose(wrist, capture["T_body_face_r_wrist"], atol=1e-10)
+            if capture["use"] == "fit":
+                wrist_poses.append(wrist)
         for eye in EYES:
             view = capture["views"][eye]
             image = root / view["image"]
@@ -177,6 +194,10 @@ def main():
         "coverage_definition": "fraction includes plate margins; corner_hull_fraction uses detected inner corners; both divide by the full image",
         "coverage_restart_checked": True,
     }
+    if extrinsic:
+        report["extrinsic_excitation"] = motion_excitation(wrist_poses)
+        if not report["extrinsic_excitation"]["multi_axis_excitation_passed"]:
+            raise ValueError("Insufficient fitting pose excitation")
     (root / "replay_verification.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
 

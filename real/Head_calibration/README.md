@@ -1,6 +1,41 @@
 # SW1 V2 头部相机标定 sim-to-real
 
-## 当前方案：双臂启动回 pose2，随后右手持板标定
+## 外参专用采集：60 拟合 + 12 验证
+
+新增 **`head_extrinsic_capture.py`**，默认读取 `../../sim/Head_calibration/artifacts/head_extrinsic_right_20261126/trajectory.json`。只做数据采集，**不要求提供内参，不在运动中或采集结束后求解外参**。正式 K/D 稍后接入离线求解；现有实拍拟合模型只用于轨迹可见性与装配几何预测。
+
+启动时双臂先回 pose2，随后左臂保持零位、右臂执行 72 个拍照点，正常结束回 pose2。腰部电机不注册、不控制、不读取或记录。J6 正向上限 +22°。每点连续稳定满 1 秒后，两路各选一张图，保持原有 2 秒稳定窗口；原生 **1632×1264、60 Hz**，不缩放、不裁切、不做应用层去畸变。
+
+```bash
+# 本地离线检查，无机器人或相机访问
+/home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
+  /home/tang/Project/Hand_Eye_Calibration/real/Head_calibration/head_extrinsic_capture.py \
+  --dry-run --speed 1
+```
+
+原速轨迹约 7 分 9 秒，默认 `--speed 0.5` 时约 11 分 54 秒，另加启动回零及稳定等待。运动速度缩放不改变每点 2 秒停留。`--execute` 才会连接相机并控制双臂；输出目录默认 `artifacts/head_extrinsic_right_real_<UTC时间>/`，终端 `[output]` 打印绝对路径。保存在执行机器上，不自动拉回开发机。**本次只完成本地实现与验证，尚未同步这版到 Thor。**
+
+将这版 sim、real、公共代码及 72 点轨迹产物同步到 Thor 后，执行命令为：
+
+```bash
+/home/eno/application_ws/stark_sdk_py/.venv/bin/python \
+  /home/eno/application_ws/Hand_Eye_Calibration/real/Head_calibration/head_extrinsic_capture.py \
+  eth0 --execute --speed 1.0
+```
+
+采集目录保存：
+
+- `images/head_forward_left/`、`images/head_forward_right/`：左右各 72 张原生无损 PNG，共 144 张。
+- `samples.jsonl`、`points/*.json`：每张图的路径和哈希、原始曝光时间、单调时钟换算、两目曝光差、曝光前后双臂反馈及插值权重、实测关节位置/速度/力矩、对应 `T_body_face_r_wrist`。
+- `dataset_manifest.json`：相机模式、时间语义、板型、11×8 内角点、6 mm 格宽、角点物理坐标、拟合/验证标签语义。`camera_intrinsics` 和 `extrinsic_solution` 均留空。
+- `robot_model.urdf`、配置及采集代码快照、`source_simulation_trajectory.json`、`capture_events.jsonl`、`run_report.json`：模型与运行追溯信息。模型中的静态腰部几何不是实测腰部数据。
+- `coverage/coverage_both.png`、每路热图、`detections.jsonl` 和覆盖统计：结束并关闭控制后在运行机器生成，只累计 60 个拟合点，验证点单列。覆盖检测不计算内参或外参。
+
+后续离线固定正式 K/D，估计两路 `T_body_face_camera` 和共享 `T_r_wrist_board`。关系为 `T_body_face_camera @ T_camera_board_i = T_body_face_r_wrist_i @ T_r_wrist_board`，所有平移单位为米。棋盘安装变换未知，不直接采用仿真装配值；真实角点坐标原点为第一个内角点，区别于仿真板中心。头部和机身需要在一轮采集中保持不变。采集时保留 12 个验证点，离线拟合不使用它们。
+
+原 `head_camera_sim_to_real.py` 默认仍为下面的 117 点轨迹；不会因新文件出现而悄悄改用新轨迹。外参入口复用同一套公共控制、相机采集和记录代码。
+
+## 原 117 点方案：双臂启动回 pose2，随后右手持板标定
 
 入口为 **`head_camera_sim_to_real.py`**，读取 `../../sim/Head_calibration/artifacts/head_right_motion_j6_22_replanned_20261126/trajectory.json`，对应 Q12-100-6 掌侧支架及 1632×1264 头部双目仿真。全部 **117 个拍照点（105 拟合 + 12 验证）连续稳定停留至少 2 秒**，移动中不产生采集事件。在 J6 上限内重新搜索、选点、排序并检查连接路径，使用五次插值，正常结束时右臂回到 pose2 零位。
 

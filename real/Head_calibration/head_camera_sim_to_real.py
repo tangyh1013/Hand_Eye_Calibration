@@ -34,7 +34,7 @@ from real.common.motion import digest
 HERE = Path(__file__).resolve().parent
 
 
-def main(argv=None):
+def main(argv=None, *, default_plan=SIM_PLAN):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "network_interface", nargs="?", help="e.g. eth0; required for --execute"
@@ -46,7 +46,7 @@ def main(argv=None):
         action="store_true",
         help="offline validation and virtual replay (default)",
     )
-    parser.add_argument("--plan", type=Path, default=SIM_PLAN)
+    parser.add_argument("--plan", type=Path, default=default_plan)
     parser.add_argument(
         "--robot-config", type=Path, default=HERE / "head_camera_robot_config.json"
     )
@@ -71,7 +71,7 @@ def main(argv=None):
         or HERE
         / "artifacts"
         / (
-            "head_right_"
+            ("head_extrinsic_right_" if plan.calibration_task == "head_extrinsic_only" else "head_right_")
             + mode_name
             + "_"
             + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
@@ -100,6 +100,8 @@ def main(argv=None):
         "capture_after_stable_s": 1.0,
         "waist_motor_data_recorded": False,
         "raw_dds_recording_enabled": False,
+        "calibration_task": plan.calibration_task,
+        "extrinsic_calibration_executed": False,
         "hardware_execution_entered": False,
         "completed": False,
     }
@@ -111,6 +113,7 @@ def main(argv=None):
         f"[motion] speed={args.speed:g}, nominal={exported['nominal_duration_s']:.2f}s + startup/settling"
     )
     print(f"[output] {output}")
+    print("[capture] save images and measured poses now; calibration is a separate offline step")
     errors = []
     try:
         if args.execute:
