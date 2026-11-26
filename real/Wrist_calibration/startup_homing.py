@@ -40,8 +40,12 @@ def preflight_homing(plan, segment, output):
     data = mujoco.MjData(model)
     mujoco.mj_forward(model, data)
     addresses = np.array([int(model.joint(n).qposadr[0]) for n in ARM_NAMES])
-    np.testing.assert_allclose(model.jnt_range[addresses, 0], plan.lower, atol=1e-6, rtol=0)
-    np.testing.assert_allclose(model.jnt_range[addresses, 1], plan.upper, atol=1e-6, rtol=0)
+    if getattr(plan, "calibration_task", None) == "wrist_extrinsic_only":
+        if np.any(plan.lower < model.jnt_range[addresses, 0] - 1e-6) or np.any(plan.upper > model.jnt_range[addresses, 1] + 1e-6):
+            raise ValueError("Extrinsic planning limits exceed the URDF")
+    else:
+        np.testing.assert_allclose(model.jnt_range[addresses, 0], plan.lower, atol=1e-6, rtol=0)
+        np.testing.assert_allclose(model.jnt_range[addresses, 1], plan.upper, atol=1e-6, rtol=0)
     checks = SceneChecks(model, data)
     checker = ArmPreflightChecker(
         model, data, {"preflight": {}}, "left_arm", fixed_dual_arm=True

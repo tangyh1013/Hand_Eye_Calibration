@@ -109,3 +109,14 @@
 这些是代码同步后的复现命令；本次修改未部署到远端控制入口。原始数据留在 Thor，本地已有的派生角点证据也可直接传入 `--observations /绝对路径/observations_recovered.json`，无需原图。输出 `profile.json`、`fit_report.json`、`observations.json` 均保存数据来源或文件指纹。当前规划采用的固定副本位于 `../sim/Head_calibration/profiles/head_real_20261126.json`。
 
 实现与接口依据：[OpenCV 鱼眼模型](https://docs.opencv.org/4.x/db/d58/group__calib3d__fisheye.html)、[OpenCV 手眼标定坐标约定](https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html)、[OpenCV 5 标定接口](https://github.com/opencv/opencv/blob/5.x/modules/calib/include/opencv2/calib.hpp)。
+
+
+## 腕部外参单独采集的新数据
+
+`real/Wrist_calibration/wrist_extrinsic_capture.py` 现在采集 **1632×1264** 的腕部原生图，每侧 40 张 fit + 8 张 validation，配套 `samples.jsonl` 和 `dataset_manifest.json`。此流程只采集；正式 K/D 将由用户后续提供，不在机器人运行中估计内参或外参。
+
+新数据的机器人变换是实测双臂反馈计算的 `T_body_face_gripper`，末端为 `arm_link7_l/r`；静止板 Q12-800-60 的坐标以首内角点为原点、格距 0.06 m，板位也作为未知量。离线应固定与图像流匹配的正式 K/D，解 `T_body_face_gripper_i @ T_gripper_camera @ T_camera_board_i = T_body_face_board`，仅 fit 数据参与估计，validation 保留独立验证。
+
+WebRTC 发送端曝光时钟尚未验证；默认反馈配对使用接收时间代理。每张图保留原始发送时间、接收时间和停点附近完整的双臂反馈，先做时钟/稳定性审查及棋盘格方向一致化，再进入正式外参求解。图像是 WebRTC 解码后的原生 PNG，不在应用层缩放或去畸变。
+
+现有 `calibrate.py` 仍是上文的仿真联合内外参 CLI，**不直接读取这一真机数据格式，也不会在采集结束后自动运行**。正式内参输入协议确定后，再接入真机外参离线入口。

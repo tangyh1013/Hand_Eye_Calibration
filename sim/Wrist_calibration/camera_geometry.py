@@ -19,9 +19,9 @@ VIEW_CONSTRAINTS = {
 }
 
 
-def camera_assumptions():
+def camera_assumptions(width=640, height=480):
     return {
-        "resolution": [640, 480],
+        "resolution": [width, height],
         "nominal_fov_hvd_deg": list(FOV_HVD_DEG),
         "projection": "r(theta)=theta*(1+k*theta^2), k fitted to nominal H/V/D FOV",
         "lens_position_in_housing_m": LENS_POSITION,
@@ -35,7 +35,8 @@ def camera_assumptions():
 def validate_manifest(plan):
     if plan.get("geometry_revision") != GEOMETRY_REVISION:
         raise ValueError(f"Obsolete camera trajectory; regenerate {GEOMETRY_REVISION}")
-    if plan.get("camera_assumptions") != camera_assumptions():
+    resolution = (1632, 1264) if plan.get("calibration_task") == "wrist_extrinsic_only" else (640, 480)
+    if plan.get("camera_assumptions") != camera_assumptions(*resolution):
         raise ValueError(
             "Trajectory does not match the current fixed camera mounting/projection"
         )

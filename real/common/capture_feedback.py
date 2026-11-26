@@ -53,7 +53,7 @@ class RobotHistory:
         finally:
             self.lock.release()
 
-    def match(self, exposure_ns):
+    def match(self, timestamp_ns):
         with self.lock:
             samples = list(self.samples)
         positions, velocities, torques, evidence = [], [], [], {}
@@ -63,16 +63,16 @@ class RobotHistory:
                 s["groups"][group]["published_monotonic_ns"]: s["groups"][group]
                 for s in samples
             }
-            before = [t for t in unique if t <= exposure_ns]
-            after = [t for t in unique if t >= exposure_ns]
+            before = [t for t in unique if t <= timestamp_ns]
+            after = [t for t in unique if t >= timestamp_ns]
             if not before or not after:
                 raise RuntimeError(
-                    f"{group}: camera exposure is outside robot feedback history"
+                    f"{group}: image pairing time is outside robot feedback history"
                 )
             t0, t1 = max(before), min(after)
             if t0 <= 0 or t1 - t0 > MAX_FEEDBACK_GAP_NS:
                 raise RuntimeError(f"{group}: feedback bracket exceeds 50 ms")
-            alpha = (exposure_ns - t0) / (t1 - t0) if t1 > t0 else 0.0
+            alpha = (timestamp_ns - t0) / (t1 - t0) if t1 > t0 else 0.0
             a, b = unique[t0], unique[t1]
             for field, result in (
                 ("position", positions),

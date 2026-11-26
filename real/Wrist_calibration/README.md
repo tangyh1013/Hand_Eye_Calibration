@@ -2,6 +2,71 @@
 
 头部相机的右臂持板任务见 [Head_calibration](../Head_calibration/README.md)。两套任务共用 [real/common](../common/README.md) 的执行流程与保护逻辑。
 
+## 当前：外参数据采集入口
+
+使用 **`wrist_extrinsic_capture.py`**。默认读取 `sim/Wrist_calibration/artifacts/wrist_extrinsic_20261126/trajectory.json`，只保存图像和实测数据，之后另行用正式内参离线求外参。默认 dry-run 不连接相机或机器人。本次代码仅在本地修改、验证；未部署远端。
+
+腕部相机需要装回固定腕部安装位，观察场景中的 **Q12-800-60、800×600 mm 固定大板**，板中心 `base_link=[1.25, 0, 0.95] m`。手持 Q12-100-6 小板属于头部标定任务。当前仿真沿用相机无遮挡假设，固定板及躯干在采集过程中必须保持不动。
+
+- 启动时双臂先回 pose2；默认先左臂后右臂，每侧 40 拟合点 + 8 验证点；非活动臂保持零位。`--arm left/right` 只执行所选侧的 48 个拍照点，启动仍双臂回零。
+- 不注册腰部控制器，不读取/记录腰部电机；仅双臂命令和只读机身 IMU。SDK 原有整机固件 Hold 启停范围仍保留，见下文协议说明。
+- 每个停点要求误差 ≤0.03 rad、位置差分速度 ≤0.03 rad/s，连续稳定 **2 秒**，在满 **1 秒后**选一张活动腕部图。右臂 J6 正向最大 **22°**，其他关节保留 0.04 rad 余量；超限起点会在回零前被拒绝。
+- 图像 **1632×1264**，`--camera-fps 10` 为待实机确认的默认请求值，可改为 2–30 Hz。启动先核验分辨率、到帧率和两路帧流，失败时不开始双臂控制；不把低分辨率图放大充数。
+- `--speed 1.0` 名义约 9 分 41 秒，默认 0.5 约 16 分 8 秒，另加启动和稳定等待；2 秒停留不随 speed 缩放。
+
+在本地 SDK 环境运行：
+
+```bash
+cd /home/tang/Project/Hand_Eye_Calibration
+
+# 完整离线验证与虚拟回放，不连接设备
+/home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
+  -m real.Wrist_calibration.wrist_extrinsic_capture --dry-run --arm both --speed 0.5
+
+# 在实际连接机器人的计算机上执行；先确认固定板和腕部安装与仿真一致
+# 路径与 Python 应使用该计算机的本地项目/SDK 环境
+/home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
+  -m real.Wrist_calibration.wrist_extrinsic_capture eth0 \
+  --execute --arm both --speed 0.5 --camera-fps 10
+
+# 只读相机检查，既不注册控制器也不运动
+/home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
+  -m real.Wrist_calibration.camera_capture --camera-fps 10 \
+  --output /tmp/wrist_native_probe
+```
+
+WebRTC 通过 SDK `CameraSet`/`MediaSessionRunner` 请求 `wrist_left`、`wrist_right`，使用 SDK 自身的媒体服务配置。此处相机读帧与转换在独立进程中，图像写盘和反馈配对在后台线程中，不在 200 Hz 控制回调中执行。
+
+**时间戳说明：** 目前没有验证腕部 WebRTC 发送端时钟与曝光语义。默认按主机接收时间选帧、插值机器人反馈，明确标记 `pose_pairing_basis=receiver_arrival_proxy`、`exposure_time_verified=false`，不把接收时间叫作曝光时间。同步保存 SDK 原始发送时间戳、接收单调/实时时间、2 秒稳定窗口及前 1 秒附近的双臂原始反馈，供离线对齐检查。若媒体链路存在超过 1 秒的延迟，默认选帧可能仍来自未稳定阶段，正式求解前需检查或确认时钟/延迟；不能仅依据图像已到达而保证曝光稳定。
+
+只有独立确认发送时间戳与主机 realtime 映射后，才设置 `--source-clock realtime --source-to-host-offset-ms VALUE`。VALUE 定义为主机 realtime 减发送时钟；这仍不自动证明时间戳代表物理曝光。已知映射下还会拒绝超前 5 ms 或陈旧超过 1 秒的帧。内参必须匹配此输出流、分辨率及其出厂矫正方式。
+
+每次新建 `artifacts/wrist_extrinsic_real_<UTC>/`（由 `[output]` 打印，可用 `--output` 指定）：
+
+| 文件 | 内容 |
+| --- | --- |
+| `images/wrist_left/*.png`、`images/wrist_right/*.png` | 每个停点一张活动腕部原生图；PNG 不会消除 WebRTC 原有压缩 |
+| `samples.jsonl`、`points/<ID>_<use>.json` | 图片路径/哈希、fit/validation、发送/接收时间、配对实测双臂 q/dq/torque、反馈插值括号、`T_body_face_gripper`、停点周围原始反馈 |
+| `dataset_manifest.json` | 棋盘格米制点、相机模式、时间戳语义、坐标定义、完成数量；K/D 与外参均为空待填 |
+| `robot_model.urdf`、`capture_code/` | 模型和采集代码快照及 SHA256 |
+| `trajectory.json`、`source_simulation_trajectory.json`、`capture_events.jsonl` | 执行计划、仿真计划和实测稳定事件 |
+| `startup_homing.json`、`run_report.json` | 回零预检、运行和采集完成状态 |
+| `coverage/coverage_both.png`、`coverage_report.json`、`detections.jsonl` | 停止运动后，从实拍重新检测角点得到的覆盖图、比例和逐图检测结果 |
+
+`coverage_report.json` 与 `detections.jsonl` 均在 `coverage/` 中。覆盖统计只计拟合图的内角点凸包，排除验证图、移动帧和标定板白边；检测失败的图保留在数据中并标记，不静默删图。可重算：
+
+```bash
+python -m real.Wrist_calibration.coverage_report /absolute/path/to/dataset --workers 4
+```
+
+外参参考系为 **body_face**，末端为 **arm_link7_l/r**，光学相机为 x 右、y 下、z 前：
+`T_body_face_gripper_i @ T_gripper_camera @ T_camera_board_i = T_body_face_board`。
+固定未知量是每只腕部的 `T_gripper_camera` 和静止板的 `T_body_face_board`。躯干以上的相对 FK 消去上游腰部变换，因此此采集不需要腰部电机数据；如需相机相对底座的绝对外参，仍需另有已知的底座到躯干变换。
+
+## 旧入口：仅运动和停点事件
+
+以下内容对应保留的 `sim_to_real.py` 和旧 108 点方案。旧入口不读取相机；不会把新版外参轨迹误当作旧采集执行。上面的 `wrist_extrinsic_capture.py` 才会保存原生图像，且采用更严格的 0.03 rad / 2 秒稳定判据。
+
 ## 腕部相机观察远处固定板
 
 真机入口为 `sim_to_real.py`，从 `../../sim/Wrist_calibration/artifacts/calibration_motion/trajectory.json` 读取已规划的轨迹。本目录负责关节运动和停点记录，仿真与渲染仍在 `sim/Wrist_calibration/`。

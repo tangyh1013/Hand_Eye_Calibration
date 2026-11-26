@@ -92,7 +92,7 @@ def projection_parameters():
     return k, np.array([radius(horizontal, k), radius(vertical, k)])
 
 
-def project_points(points, position, rotation):
+def project_points(points, position, rotation, width=WIDTH, height=HEIGHT):
     k, scale_xy = projection_parameters()
     optical = (points - position) @ rotation
     radial = np.linalg.norm(optical[:, :2], axis=1)
@@ -104,12 +104,12 @@ def project_points(points, position, rotation):
         where=radial > 1e-12,
     )
     return (optical[:, :2] * scale[:, None] / scale_xy * 0.5 + 0.5) * [
-        WIDTH,
-        HEIGHT,
+        width,
+        height,
     ] - 0.5
 
 
-def nominal_rays():
+def nominal_rays(width=WIDTH, height=HEIGHT):
     """Fit r(theta)=theta*(1+k*theta^2) to the three nominal FOV values."""
     horizontal, vertical, diagonal = np.deg2rad(FOV_HVD_DEG) / 2
 
@@ -124,8 +124,8 @@ def nominal_rays():
         1,
     )
     x, y = np.meshgrid(
-        (np.arange(WIDTH) + 0.5) / WIDTH * 2 - 1,
-        (np.arange(HEIGHT) + 0.5) / HEIGHT * 2 - 1,
+        (np.arange(width) + 0.5) / width * 2 - 1,
+        (np.arange(height) + 0.5) / height * 2 - 1,
     )
     x *= radius(horizontal, coefficient)
     y *= radius(vertical, coefficient)
@@ -140,7 +140,8 @@ def nominal_rays():
 
 
 class WristRenderer:
-    def __init__(self, model):
+    def __init__(self, model, width=WIDTH, height=HEIGHT, face_size=FACE_SIZE):
+        self.width, self.height = width, height
         self.board_geoms = np.flatnonzero(
             model.geom_bodyid == model.body("calibration_board").id
         )
@@ -159,7 +160,7 @@ class WristRenderer:
                 for a, b in zip(vertices, np.roll(vertices, -1, axis=0))
             ]
         )
-        rays = nominal_rays()
+        rays = nominal_rays(width, height)
         directions = np.array(list(FACE_DIRECTIONS.values()))
         faces = np.argmax(rays @ directions.T, axis=-1)
         self.maps = []
@@ -169,14 +170,21 @@ class WristRenderer:
                 continue
             camera_rays = rays @ face_rotation(direction)
             depth = np.maximum(-camera_rays[..., 2], 1e-8)
-            u = FACE_SIZE / 2 * camera_rays[..., 0] / depth + (FACE_SIZE - 1) / 2
-            v = -FACE_SIZE / 2 * camera_rays[..., 1] / depth + (FACE_SIZE - 1) / 2
+            u = face_size / 2 * camera_rays[..., 0] / depth + (face_size - 1) / 2
+            v = -face_size / 2 * camera_rays[..., 1] / depth + (face_size - 1) / 2
             self.maps.append((face, mask, u.astype(np.float32), v.astype(np.float32)))
         self.options = mujoco.MjvOption()
         # Group 3 contains the dexterous hands. The user specified unobstructed capture.
         self.options.geomgroup[3] = 0
         self.options.sitegroup[4] = 0
-        self.renderer = mujoco.Renderer(model, width=FACE_SIZE, height=FACE_SIZE)
+        self.renderer = mujoco.Renderer(model, width=face_size, height=face_size)
+        samples = model.vis.quality.offsamples
+        try:
+            # Segmentation IDs cannot be averaged by multisample antialiasing.
+            model.vis.quality.offsamples = 0
+            self.segmenter = mujoco.Renderer(model, width=face_size, height=face_size)
+        finally:
+            model.vis.quality.offsamples = samples
 
     def render(self, data):
         return {side: self.render_camera(data, side) for side in SIDES}
@@ -186,14 +194,14 @@ class WristRenderer:
         board = data.body("calibration_board")
         points = self.board_boundary @ board.xmat.reshape(3, 3).T + board.xpos
         position, rotation = camera_pose(data, side)
-        pixels = project_points(points, position, rotation)
+        pixels = project_points(points, position, rotation, self.width, self.height)
         full = bool(
-            np.all(pixels >= [0, 0]) and np.all(pixels <= [WIDTH - 1, HEIGHT - 1])
+            np.all(pixels >= [0, 0]) and np.all(pixels <= [self.width - 1, self.height - 1])
         )
         return {"board_pixel_fraction": float(mask.mean()), "full_board_in_frame": full}
 
     def render_camera(self, data, side):
-        image = np.empty((HEIGHT, WIDTH, 3), dtype=np.uint8)
+        image = np.empty((self.height, self.width, 3), dtype=np.uint8)
         for face, mask, u, v in self.maps:
             self.renderer.update_scene(
                 data, camera=f"{side}_wrist_{face}", scene_option=self.options
@@ -207,17 +215,18 @@ class WristRenderer:
 
     def close(self):
         self.renderer.close()
+        self.segmenter.close()
 
     def render_board_mask(self, data, side):
         """Count actual visible board pixels, including curved edges and occlusion."""
-        result = np.zeros((HEIGHT, WIDTH), dtype=np.uint8)
-        self.renderer.enable_segmentation_rendering()
+        result = np.zeros((self.height, self.width), dtype=np.uint8)
+        self.segmenter.enable_segmentation_rendering()
         try:
             for face, mask, u, v in self.maps:
-                self.renderer.update_scene(
+                self.segmenter.update_scene(
                     data, camera=f"{side}_wrist_{face}", scene_option=self.options
                 )
-                segmented = self.renderer.render()
+                segmented = self.segmenter.render()
                 board = (
                     (segmented[..., 1] == mujoco.mjtObj.mjOBJ_GEOM)
                     & np.isin(segmented[..., 0], self.board_geoms)
@@ -227,7 +236,7 @@ class WristRenderer:
                 )
                 result[mask] = projected[mask]
         finally:
-            self.renderer.disable_segmentation_rendering()
+            self.segmenter.disable_segmentation_rendering()
         return result
 
 

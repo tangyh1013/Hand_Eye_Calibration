@@ -94,12 +94,14 @@ class Plan(MotionPlan):
         }
 
 
-def prepare_plan(source_path, config_path, sdk_root, *, side="both", speed=0.5):
+def prepare_plan(source_path, config_path, sdk_root, *, side="both", speed=0.5, _extrinsic=False):
     source_path, config_path, sdk_root = map(Path, (source_path, config_path, sdk_root))
     speed = number(speed, "speed", strict=True)
     if speed > 1 or side not in ("left", "right", "both"):
         raise ValueError("speed must be in (0, 1] and side must be left/right/both")
     source = json.loads(source_path.read_text())
+    if source.get("calibration_task") == "wrist_extrinsic_only" and not _extrinsic:
+        raise ValueError("Use wrist_extrinsic_capture.py for the native extrinsic collection plan")
     validate_manifest(source)
     if (
         source.get("format") != "sw1_wrist_calibration_preview_v1"

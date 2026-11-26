@@ -2,6 +2,50 @@
 
 头部相机观察末端小板的场景、轨迹和覆盖率预览已移至 [Head_calibration](../Head_calibration/README.md)。
 
+## 当前：只采集腕部外参数据（1632×1264）
+
+入口 `view_wrist_extrinsic_motion.py`，轨迹 `artifacts/wrist_extrinsic_20261126/trajectory.json`。
+腕部相机刚性装在手腕上观察固定 Q12-800-60 大板；这是 eye-in-hand 布置。末端持 Q12-100-6 小板的头部任务仍在 `sim/Head_calibration`。
+
+- 左右各 **40 张拟合 + 8 张验证**，共 **96 个停点**；先左臂、后右臂，非活动臂保持 pose2，最后双臂回 pose2。
+- 每点连续稳定停留 **2 秒**；真机采集器在稳定满 **1 秒后**选择活动腕部相机的一张原生图。低帧率由采集命令配置。
+- 大板中心仍为 `base_link` 中 **[1.25, 0, 0.95] m**，竖直、长边水平；相机至板中心约 **0.50–0.90 m**。
+- 右臂 J6 正向上限 **22°**；其余关节留 0.04 rad 限位余量。名义速度上限 0.35 rad/s、加速度 0.60 rad/s²。
+- 以完整、清楚的角点和多轴旋转/平移为选点目标；不再把内参采集的 85% 覆盖目标套用于外参轨迹。正式 K/D 留待离线阶段提供。
+- 名义时长 **580.61 秒（9 分 41 秒）**；真机 `--speed 0.5` 为 **968.33 秒（16 分 8 秒）**，另加回零与稳定等待。
+
+已核验 4,970 个路径采样姿态、96 张原生仿真图，每张均检测到 88 个对应角点；最小角点间距左 20.95 px、右 21.13 px。两侧均通过多轴运动检查，但这些检查不是连续碰撞证明或真实标定精度保证。相机安装位置和 FOV 仍采用现有名义模型，正式内参接入后需重新核对视野。
+
+当前拟合图的**内角点凸包**累计覆盖率为左 **39.67%**、右 **36.94%**；包含白边的板面掩码覆盖为左 **53.24%**、右 **48.79%**。两种指标分别统计；验证图不参与累计。
+
+```bash
+cd /home/tang/Project/Hand_Eye_Calibration
+
+# 本机整机、双腕图像与实时累计覆盖；Space 暂停，R 重播，Q 退出
+env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
+  -m sim.Wrist_calibration.view_wrist_extrinsic_motion --speed 1
+
+# 离屏快照，输出目录必须尚不存在
+MUJOCO_GL=egl __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json \
+  /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
+  -m sim.Wrist_calibration.view_wrist_extrinsic_motion --start-at 200 \
+  --snapshot /tmp/wrist_extrinsic_preview
+
+# 从原候选池重新筛选和验证；保留当前结果，使用新的目录
+MUJOCO_GL=egl __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json \
+  /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
+  -m sim.Wrist_calibration.plan_wrist_extrinsic_motion \
+  --output /home/tang/Project/Hand_Eye_Calibration/sim/Wrist_calibration/artifacts/wrist_extrinsic_rebuild
+```
+
+实时预览缩小显示，覆盖计数始终使用 **1632×1264** 原生像素网格。上排是两个腕部当前视图，下排是已完成拟合停点的角点凸包累计；灰 0、红 1、橙 2、黄 3、绿 ≥4 次。移动帧和验证帧不计入；重播会清空重计。`preview_final/preview.png` 为本次快照。
+
+`trajectory.json` 保存每点关节角、`T_body_face_gripper`、拟合/验证用途、原生检测角点以及模型/源码/图片哈希。真实采集使用同级 `real/Wrist_calibration/wrist_extrinsic_capture.py`，运行结束后生成独立的实拍覆盖率图；仿真图不作为实测数据。
+
+## 旧方案：内外参联合采集预览
+
+以下为保留的 640×480、108 停点联合采集方案，旧入口仍使用这套数据。它不替代上面的原生分辨率外参采集入口。
+
 ## 双腕相机与固定大标定板
 
 此前规划文件为 `artifacts/calibration_motion/trajectory.json`，版本 `board_facing_v3_cumulative`。目标是**左右相机各自整组拟合图片的板面累计覆盖率 ≥85%**，每侧超过 30 张。累计覆盖用实际渲染的板面分割掩码逐像素求并集，各自除以完整的 640×480 画面；包含白边，排除支架和背景。左右图不相加，重复覆盖不重复计数，6 张独立验证图不参与达标判断。
@@ -74,4 +118,4 @@ MUJOCO_GL=egl /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
 
 `search_board_layout.py` 比较 9 组较远板位，以左右各自累计投影覆盖估计评分，结果保存在 `artifacts/cumulative_board_layout_search.json`。粗搜索只用于筛选；当前 [1.25, 0, 0.95] 板位随后以每臂 524,288 个样本、实际图片和分割掩码验证。旧近板方案保存在 `artifacts/calibration_motion_near_20261123/`，早期 1.80 m 方案在 `calibration_motion_far_20261123/`；均不是当前回放和真机适配器的输入。
 
-真机代码位于同级 `real/Wrist_calibration/`，默认只做离线转换和虚拟反馈验证。真机适配器仅注册、下发双臂 14 个关节，腰部须已处于 pose2 并机械自锁；腰部位姿和机身 IMU 只读，用于漂移检查、重力补偿及手眼变换计算。其专用 bridge 不配置腰部槽位，SDK 固定整机帧中的腰部字段为零，但整机固件 Hold 启停保护仍保留。最新离线导出位于 `real/Wrist_calibration/artifacts/arms_only_cumulative_85/`。
+真机代码位于同级 `real/Wrist_calibration/`，默认只做离线转换和虚拟反馈验证。真机适配器仅注册、下发双臂 14 个关节，腰部须已处于 pose2 并机械自锁；不读取腰部电机；仅只读机身 IMU 用于双臂重力补偿。旧入口的基座变换使用固定腰部 pose2 假设。其专用 bridge 不配置腰部槽位，SDK 固定整机帧中的腰部字段为零，但整机固件 Hold 启停保护仍保留。最新离线导出位于 `real/Wrist_calibration/artifacts/arms_only_cumulative_85/`。

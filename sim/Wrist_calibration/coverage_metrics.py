@@ -16,15 +16,17 @@ def read_board_mask(capture):
     if hashlib.sha256(path.read_bytes()).hexdigest() != capture["board_mask_sha256"]:
         raise ValueError(f"Board mask changed: {path}")
     mask = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
-    if mask is None or mask.shape != SHAPE or not np.isin(mask, [0, 255]).all():
+    expected_shape = tuple(reversed(capture.get("image_size", [640, 480])))
+    if mask is None or mask.shape != expected_shape or not np.isin(mask, [0, 255]).all():
         raise ValueError(f"Invalid board mask: {path}")
     return mask > 0
 
 
 def coverage_history(plan, side, fit_only=True):
     """Union only actual saved capture masks, never movement frames or both eyes."""
-    union = np.zeros(SHAPE, dtype=bool)
-    counts = np.zeros(SHAPE, dtype=np.uint16)
+    shape = tuple(reversed(plan.get("camera_assumptions", {}).get("resolution", [640, 480])))
+    union = np.zeros(shape, dtype=bool)
+    counts = np.zeros(shape, dtype=np.uint16)
     history = []
     for segment in plan["segments"]:
         capture = segment["capture"]
