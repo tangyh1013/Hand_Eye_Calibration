@@ -47,8 +47,9 @@ head at SDK pose2. Produce actual MuJoCo images and a replay, not robot commands
    Save each capture's pose, images and hashes immediately so a long render job
    can resume by verifying its completed observations instead of starting over.
 
-This work stays in sim/Head_calibration. The existing real runner uses a different
-hardware/calibration configuration and is not an execution target for this plan.
+The scene and planner live in sim/Head_calibration. The matching right-arm
+adapter now lives in real/Head_calibration; this workflow only validates its
+conversion offline and does not execute hardware commands.
 Root tasks files have pre-existing user deletions, so planning notes live here.
 
 ## 2026-11-26: replan with J6 capped during search

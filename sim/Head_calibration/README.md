@@ -1,19 +1,56 @@
 # SW1 V2 头部相机标定仿真
 
-## 当前修正轨迹：右手持板，J6 正向留余量
+## 当前轨迹：在 J6 ≤ +22° 范围内重新选点
 
-2026-11-26 真机记录在第 058 点出现 J6 目标 +30.12°、实测约 +25.37° 且估算力矩持续约 16 Nm 的受限现象。物理原因尚待现场确认，当前先使用 **+22° 临时规划上限**，保留 158 个拍照点（149 拟合、9 验证），每点 2 秒。所有连接重新检查，4,127 个路径采样通过；316 张原生分辨率图像均复核到 88 个内角点。最大 J6 目标为 +21.57°。
+右臂 link6 对应 `arm_j6_r`。+22° 上限现已用于候选采样、缓存复核、局部细化、路径连接和最终复核；负向下限及其他关节约束沿用原规划设置。只运动右臂，左臂、腰部和头部固定在 pose2。
 
-当前文件位于 `artifacts/head_right_motion_j6_limited/`。左右累计板面覆盖率分别为 **86.81% / 86.39%**，角点凸包覆盖率为 **50.33% / 47.91%**。图像与模型假设相同的保留点复用原始图片及哈希；移动路径重新检查，未放宽碰撞或关节约束。原始 172 点版本保留供对照，真机入口会拒绝该宽范围版本。
+在受限范围内新增 44,048 个可行候选，合并并重新复核 109,424 个候选后，按双目覆盖增益与姿态多样性重新选点。结果为 **117 个拍照点：105 个拟合、12 个验证，每点 2 秒**。选点在估计的新增覆盖增益低于阈值后结束，有限候选搜索不保证全局最优。
+
+| 指标 | 当前结果 |
+| --- | --- |
+| J6 正向规划上限 / 轨迹最大角 | +22° / +21.5692° |
+| J6 轨迹范围 | −42.0079° 至 +21.5692° |
+| 左 / 右累计板面覆盖 | **88.01% / 88.15%** |
+| 左 / 右角点凸包覆盖 | 48.73% / 47.01% |
+| 拍照点 / 原生双目图片 | 117 点 / 234 张，每张均检出 88 个角点 |
+| 整条路径复核 | 3,800 个采样，包含手部与支架 |
+| 仿真时长 / real 默认半速标称时长 | 10 分 41 秒 / 17 分 28 秒，real 另加启动与稳定等待 |
+
+产物位于 `artifacts/head_right_motion_j6_22_replanned_20261126/`。`trajectory.json` 为当前默认输入；`j6_angle_limit.png` 显示全程角度及 22° 上限，`live_coverage_preview.png` 为实时覆盖面板截图，`replay_verification.json` 保存重新载入场景后的全量复核结果。
 
 ```bash
-# 默认加载修正后的轨迹，并显示实时覆盖率
 env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
   /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/view_head_camera_motion.py \
   --speed 4
 ```
 
-对应 real 默认入口也使用修正后的轨迹，半速约 20 分 29 秒，另加启动及稳定等待。生成过程在 `replan_head_camera_site_limits.py`，约束在 `head_camera_site_limits.py`；重新生成时 `--output` 必须指定新目录。此限制是基于实测停滞留出的规划余量，不能解释为已查明机械极限或已完成真机验证。
+生成新的副本（输出目录必须尚不存在）：
+
+```bash
+MUJOCO_GL=egl /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
+  /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/plan_head_camera_motion.py \
+  --candidates /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/artifacts/head_right_j6_22_search_20261126/candidates_refined.npz \
+  --fit-count 96 --max-fit-count 192 --validation-count 12 \
+  --output /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/artifacts/head_right_j6_22_rebuild
+```
+
+场景导出保留 body/camera 位姿的 17 位有效数字，导出后重新载入并复核路径，避免默认 XML 写出精度影响贴近 8 px 边界的点。此次修复的原始场景、轨迹清单及原因记录位于 `serialization_evidence/`；修复保留原关节目标和拍摄图像，继续采用 8 px 边界检查。对应 real 已完成 117 点离线回放，记录在 `../../real/Head_calibration/artifacts/j6_22_replanned_final_verified/`。本次仅在本地生成和验证。
+
+## 历史筛点版本：158 点，J6 正向留余量
+
+2026-11-26 真机记录在第 058 点出现 J6 目标 +30.12°、实测约 +25.37° 且估算力矩持续约 16 Nm 的受限现象。物理原因尚待现场确认，当时使用 **+22° 临时规划上限**，保留 158 个拍照点（149 拟合、9 验证），每点 2 秒。所有连接重新检查，4,127 个路径采样通过；316 张原生分辨率图像均复核到 88 个内角点。最大 J6 目标为 +21.57°。
+
+历史筛点文件位于 `artifacts/head_right_motion_j6_limited/`。左右累计板面覆盖率分别为 **86.81% / 86.39%**，角点凸包覆盖率为 **50.33% / 47.91%**。图像与模型假设相同的保留点复用原始图片及哈希；移动路径重新检查，未放宽碰撞或关节约束。原始 172 点版本保留供对照，真机入口会拒绝该宽范围版本。
+
+```bash
+# 显式查看历史 158 点筛点版本
+env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
+  /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/view_head_camera_motion.py \
+  --trajectory /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/artifacts/head_right_motion_j6_limited/trajectory.json \
+  --speed 4
+```
+
+该历史版本半速约 20 分 29 秒，另加启动及稳定等待；当前默认入口已改用上文的 117 点新选点轨迹。生成过程在 `replan_head_camera_site_limits.py`，约束在 `head_camera_site_limits.py`；重新生成时 `--output` 必须指定新目录。此限制是基于实测停滞留出的规划余量，不能解释为已查明机械极限或已完成真机验证。
 
 ## 原始仿真轨迹：修正前，仅供对照
 
@@ -28,7 +65,7 @@ env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
 
 `--speed 4` 为四倍速预览，默认 `--speed 1`。**Space 暂停/继续，R 重播，C 切换板面/角点凸包热图，S 保存当前面板，Q 退出**。可用 `--start-at 秒数 --paused` 在指定时刻查看，`--coverage-layer corners` 默认显示角点凸包；加 `--snapshot /绝对路径/preview.png` 可无窗口保存面板（无显示环境需设置 `MUJOCO_GL=egl`）。
 
-当前生成 **160 个拟合停点 + 12 个验证停点**，每路 172 张原生分辨率图像，轨迹共 **774.57 s（约 12 分 55 秒）**。保存场景重新载入后复核了 4,681 个路径采样；全部 344 张图像均检出并匹配 88 个内角点。
+该原始版本生成 **160 个拟合停点 + 12 个验证停点**，每路 172 张原生分辨率图像，轨迹共 **774.57 s（约 12 分 55 秒）**。保存场景重新载入后复核了 4,681 个路径采样；全部 344 张图像均检出并匹配 88 个内角点。
 
 | 累计覆盖指标 | 左头部相机 | 右头部相机 |
 | --- | ---: | ---: |
@@ -46,7 +83,7 @@ env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
 
 产物位于 `artifacts/head_right_motion/`：`trajectory.json`、`scene.xml`、`captures/{left,right}/`、`masks/{left,right}/`、`coverage_dashboard.png`、`coverage_counts_{left,right}.npy`、`corner_coverage_counts_{left,right}.npy`、`validation_report.json` 和 `report.md`。`live_coverage_preview.png` / `live_corner_coverage_preview.png` 是完成拟合采集后的两种面板截图。实时面板校验掩码哈希，确保播放统计对应已验证的图片。
 
-本节的 172 点、1.5 秒停留轨迹仅供历史对照。当前真机入口 `../../real/Head_calibration/head_camera_sim_to_real.py` 只接受上文的 158 点修正轨迹，每点连续稳定 2 秒；详见 `../../real/Head_calibration/README.md`。
+本节的 172 点、1.5 秒停留轨迹仅供历史对照。当前真机入口 `../../real/Head_calibration/head_camera_sim_to_real.py` 默认采用上文的 117 点重新选点轨迹，每点连续稳定 2 秒；详见 `../../real/Head_calibration/README.md`。
 
 从候选缓存重新生成（输出必须是新目录）：
 

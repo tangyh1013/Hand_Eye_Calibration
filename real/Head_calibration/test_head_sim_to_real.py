@@ -95,18 +95,22 @@ def head_plan():
     )
 
 
-def test_actual_plan_keeps_158_stops_with_j6_margin_and_two_second_dwell(head_plan):
+def test_actual_plan_preserves_stops_with_j6_cap_and_two_second_dwell(head_plan):
     source = json.loads(head_plan.source_path.read_text())
     assert tuple(head_plan.groups) == ("right_arm",)
     assert head_plan.capture_position_tolerance == 0.03
-    assert sum(s.capture is not None for s in head_plan.segments) == 158
+    assert sum(s.capture is not None for s in head_plan.segments) == len(source["captures"]) > 30
     assert head_plan.upper[5] == np.deg2rad(22.0)
     assert all(s.target[5] <= head_plan.upper[5] for s in head_plan.segments)
-    assert "058" not in {s.capture["id"] for s in head_plan.segments if s.capture}
+    assert [s.capture["id"] for s in head_plan.segments if s.capture] == [
+        c["id"] for c in source["captures"]
+    ]
     for segment, raw in zip(head_plan.segments, source["segments"], strict=True):
         np.testing.assert_array_equal(segment.target, raw["target_qpos"])
         assert segment.move_s == raw["move_s"] / 0.5
         assert segment.hold_s == (2.0 if raw["capture"] else raw["hold_s"])
+        if raw["capture"]:
+            assert raw["hold_s"] == 2.0
         assert segment.joint_names == RIGHT_NAMES
 
 
@@ -144,13 +148,13 @@ def test_full_offline_replay_records_stable_windows_and_actual_wrist_fk(tmp_path
     entry.main(["--dry-run", "--output", str(output)])
     report = json.loads((output / "run_report.json").read_text())
     assert report["completed"] and not report["hardware_commands_enabled"]
-    assert report["capture_events_written"] == 158
     config = json.loads((output / "robot_config.json").read_text())
     assert tuple(config["controllers"]) == ("right_arm",)
     assert (output / "initial_position_ready.json").is_file()
     source = json.loads((output / "source_simulation_trajectory.json").read_text())
+    assert report["capture_events_written"] == len(source["captures"]) > 30
     events = [json.loads(line) for line in (output / "capture_events.jsonl").read_text().splitlines()]
-    assert len({e["id"] for e in events}) == 158
+    assert len({e["id"] for e in events}) == len(source["captures"])
     for event, capture in zip(events, source["captures"], strict=True):
         assert event["id"] == capture["id"]
         assert event["synthetic_feedback"]

@@ -16,6 +16,16 @@ displays both and switches heatmaps with C. Sixteen regression tests pass.
 ## J6 +22-degree constrained replanning (2026-11-26)
 
 - [x] Enforce the limit in search, refinement, paths and capped replay manifests.
-- [ ] Generate new candidates, capture selection and routes with two-second dwells.
-- [ ] Verify native images/path/coverage and activate the new local default.
-- [ ] Verify the corresponding real conversion offline; no remote sync or hardware run.
+- [x] Generate new candidates, capture selection and routes with two-second dwells.
+- [x] Verify native images/path/coverage and activate the new local default.
+- [x] Verify the corresponding real conversion offline; no remote sync or hardware run.
+
+Current result: 105 fitting + 12 held-out stops, 641.08 s in simulation. J6
+maximum 21.569216 degrees under the 22-degree cap; negative bound unchanged.
+Reopened-scene verification passed 3,800 path samples and 234 native images.
+Board union: 88.0058% / 88.1519%; corner hull: 48.7254% / 47.0148%.
+Default XML pose rounding moved one marginal capture across the 8 px boundary;
+body/camera poses now serialize with 17 significant digits, protected by a
+regression. Preserve the earlier XML and manifest in serialization_evidence.
+Real offline replay wrote all 117 two-second stable windows; nominal half-speed
+duration 1,048.07 s. Nothing was executed on hardware or synchronized remotely.

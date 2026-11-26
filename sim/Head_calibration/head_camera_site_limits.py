@@ -6,7 +6,7 @@ import math
 RIGHT_J6_UPPER_RAD = math.radians(22.0)
 DEFAULT_TRAJECTORY = (
     Path(__file__).resolve().parent
-    / "artifacts/head_right_motion_j6_limited/trajectory.json"
+    / "artifacts/head_right_motion_j6_22_replanned_20261126/trajectory.json"
 )
 SITE_CONSTRAINTS = {
     "right_j6_upper_rad": RIGHT_J6_UPPER_RAD,
