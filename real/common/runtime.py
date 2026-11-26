@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from sim_to_real_plan import (
+from .motion import (
     ARM_GROUP_NAMES,
     HOME_POSITION_TOLERANCE,
     SETTLED_POSITION_TOLERANCE,
@@ -96,7 +96,10 @@ class SettledReplay:
         self.names = self.segments[0].joint_names
         if any(s.joint_names != self.names for s in self.segments):
             raise ValueError("All replay segments must control the same joints")
-        if not np.isfinite(position_tolerance) or not 0 < position_tolerance <= SETTLED_POSITION_TOLERANCE:
+        if (
+            not np.isfinite(position_tolerance)
+            or not 0 < position_tolerance <= SETTLED_POSITION_TOLERANCE
+        ):
             raise ValueError("Invalid capture position tolerance")
         self.position_tolerance = float(position_tolerance)
         self.index = 0
@@ -110,7 +113,9 @@ class SettledReplay:
         if not np.isfinite(elapsed) or elapsed < self.last_elapsed or self.done:
             raise ValueError("Invalid replay time or playback is already complete")
         observed_q = vector(observed_q, len(self.names), "observed arm positions")
-        observed_velocity = vector(observed_velocity, len(self.names), "observed arm velocity")
+        observed_velocity = vector(
+            observed_velocity, len(self.names), "observed arm velocity"
+        )
         interval = elapsed - self.last_elapsed
         position_velocity = None
         if self.last_observed_q is not None and interval > 0:
@@ -132,7 +137,8 @@ class SettledReplay:
                 index = int(np.argmax(error))
                 position_speed = (
                     f"{np.max(np.abs(position_velocity)):.6f}"
-                    if position_velocity is not None else "unavailable"
+                    if position_velocity is not None
+                    else "unavailable"
                 )
                 raise TimeoutError(
                     f"Segment {self.index} ({segment.side}, capture={segment.capture['id'] if segment.capture else 'none'}): feedback did not settle before timeout; "

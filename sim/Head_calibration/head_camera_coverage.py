@@ -8,8 +8,8 @@ import cv2
 import mujoco
 import numpy as np
 
-from head_camera_scene import EYES, HEIGHT, WIDTH
-from view_end_board_setup import make_camera
+from sim.Head_calibration.head_camera_scene import EYES, HEIGHT, WIDTH
+from sim.Head_calibration.view_end_board_setup import make_camera
 
 COLORS = np.array(
     [[70, 70, 70], [204, 62, 45], [239, 142, 35], [237, 209, 58], [55, 165, 71]],

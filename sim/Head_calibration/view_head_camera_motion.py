@@ -1,19 +1,24 @@
 """Replay right-arm motion with live head images and native-pixel coverage counts."""
 
+from pathlib import Path
+import sys
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 import argparse
 import json
-from pathlib import Path
 import time
 
 import cv2
 import mujoco
 import numpy as np
 
-from head_camera_scene import EYES, FisheyeProjection, HeadRenderer
-from head_camera_motion import HeadMotion
-from head_camera_coverage import COLORS, CoverageTimeline, heatmap
-from head_camera_site_limits import DEFAULT_TRAJECTORY
-from view_end_board_setup import make_camera
+from sim.Head_calibration.head_camera_scene import EYES, FisheyeProjection, HeadRenderer
+from sim.Head_calibration.head_camera_motion import HeadMotion
+from sim.Head_calibration.head_camera_coverage import COLORS, CoverageTimeline, heatmap
+from sim.Head_calibration.head_camera_site_limits import DEFAULT_TRAJECTORY
+from sim.Head_calibration.view_end_board_setup import make_camera
 
 ROOT = Path(__file__).resolve().parent
 PANEL_W = 480

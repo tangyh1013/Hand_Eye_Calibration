@@ -1,29 +1,34 @@
 """Offline tests. No Robot construction or DDS connections are permitted here."""
 
+from pathlib import Path
+import sys
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 import copy
 from contextlib import nullcontext
 from dataclasses import replace
 import json
 import signal
-import sys
 import tempfile
 import time
 import unittest
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
+from real.Wrist_calibration.sim_to_real_plan import prepare_plan
 
-import sim_to_real
-from sim_to_real_plan import (
+from real.Wrist_calibration import sim_to_real
+from real.common import replay
+from real.common.motion import (
     ARM_GROUP_NAMES,
     WAIST_NAMES,
     GripperKinematics,
     Segment,
-    prepare_plan,
 )
-from sim_to_real_runtime import FeedbackGuard, SettledReplay
+from real.common.runtime import FeedbackGuard, SettledReplay
 
 HERE = Path(__file__).resolve().parent
 SIM_PLAN = (
@@ -658,7 +663,7 @@ class HardwareLifecycleTests(FeedbackFixtures, unittest.TestCase):
             "stark_telemetry": SimpleNamespace(defer_console=nullcontext),
             "stark_sdk_py": SimpleNamespace(STARK_SDK_PY_ROOT_DIR=str(SDK)),
             "stark_sdk_py.robot": SimpleNamespace(Robot=Robot),
-            "body_imu_observer": SimpleNamespace(BodyImuObserver=Observer),
+            "real.common.body_imu_observer": SimpleNamespace(BodyImuObserver=Observer),
         }
         segment = Segment(
             np.zeros(14),
@@ -695,10 +700,10 @@ class HardwareLifecycleTests(FeedbackFixtures, unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp)
-            sim_to_real.write_run_inputs(plan, output)
-            with patch.dict(sys.modules, fake_modules), patch.object(sim_to_real, "preflight_homing", preflight):
+            replay.write_run_inputs(plan, output)
+            with patch.dict(sys.modules, fake_modules):
                 try:
-                    result = sim_to_real.execute(plan, args, output, writer)
+                    result = replay.execute(plan, args, output, writer, homing_preflight=preflight)
                 except BaseException as exc:
                     result = exc
         return result, history, records

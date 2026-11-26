@@ -1,16 +1,20 @@
 """Body IMU tests with in-memory DDS; no waist feedback or network writers."""
 
-import json
-import sys
-import unittest
 from pathlib import Path
+import sys
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+import json
+import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
-from body_imu_observer import BodyImuObserver, decode_body_imu_sample
-from sim_to_real import SDK_ROOT
-from sim_to_real_plan import sdk_urdf_path
+from real.common.body_imu_observer import BodyImuObserver, decode_body_imu_sample
+from real.common.replay import SDK_ROOT
+from real.common.motion import sdk_urdf_path
 
 ROOT = Path(__file__).resolve().parent
 URDF = sdk_urdf_path(
@@ -101,7 +105,11 @@ class BodyImuObserverTests(unittest.TestCase):
     def test_fixed_left_arm_reads_only_its_seven_positions(self):
         wire = sample()
         # Waist/base/right motor objects expose no fields to this observer.
-        wire.motor_state = [object()] * 12 + [SimpleNamespace(q=0.) for _ in range(7)] + [object()] * 16
+        wire.motor_state = (
+            [object()] * 12
+            + [SimpleNamespace(q=0.0) for _ in range(7)]
+            + [object()] * 16
+        )
         observer, closed = self.run_receiver(wire, fixed_left_q=np.zeros(7))
         try:
             observer.wait_ready(timeout_s=1)
@@ -111,9 +119,11 @@ class BodyImuObserverTests(unittest.TestCase):
         self.assertEqual(closed, [True])
 
     def test_fixed_left_arm_drift_and_nonfinite_feedback_stop_observer(self):
-        for bad in (.031, float("nan")):
+        for bad in (0.031, float("nan")):
             wire = sample()
-            wire.motor_state = [object()] * 12 + [SimpleNamespace(q=bad) for _ in range(7)]
+            wire.motor_state = [object()] * 12 + [
+                SimpleNamespace(q=bad) for _ in range(7)
+            ]
             observer, _ = self.run_receiver(wire, fixed_left_q=np.zeros(7))
             try:
                 with self.assertRaisesRegex(RuntimeError, "left arm"):
@@ -130,7 +140,10 @@ class BodyImuObserverTests(unittest.TestCase):
             np.testing.assert_allclose(observer.gravity(), [9.81, 0, 0], atol=1e-8)
             timestamp = observer._snapshot[0] / 1e9
             with (
-                patch("body_imu_observer.time.monotonic", return_value=timestamp + 0.6),
+                patch(
+                    "real.common.body_imu_observer.time.monotonic",
+                    return_value=timestamp + 0.6,
+                ),
                 self.assertRaisesRegex(RuntimeError, "stale"),
             ):
                 observer.gravity()

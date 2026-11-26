@@ -1,20 +1,23 @@
 """Measured-start homing tests, using recorded angles and offline models only."""
 
+from pathlib import Path
+import sys
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 import json
 import tempfile
 import unittest
 from dataclasses import replace
-from pathlib import Path
 
 import numpy as np
-import sim_to_real
-from sim_to_real_plan import (
-    MAX_ACCELERATION,
-    MAX_VELOCITY,
+from real.Wrist_calibration.sim_to_real_plan import prepare_plan, MAX_ACCELERATION, MAX_VELOCITY
+from real.Wrist_calibration import sim_to_real
+from real.common.motion import (
     prepare_homing,
-    prepare_plan,
 )
-from startup_homing import preflight_homing
+from real.Wrist_calibration.startup_homing import preflight_homing
 
 RECORDED_START = np.array([
     -0.954633057, -0.142536536, -0.659345448, 0.803373396,

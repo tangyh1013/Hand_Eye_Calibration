@@ -6,10 +6,11 @@ from pathlib import Path
 
 import numpy as np
 
-from sim_to_real_plan import (
+
+from real.common.motion import (
     ARM_GROUP_NAMES,
     HOME_POSITION_TOLERANCE,
-    Plan,
+    MotionPlan,
     Segment,
     digest,
     joints,
@@ -18,13 +19,13 @@ from sim_to_real_plan import (
     validate_arm_config,
     vector,
 )
-from head_camera_site_limits import (
+from sim.Head_calibration.head_camera_site_limits import (
     DEFAULT_TRAJECTORY, RIGHT_J6_UPPER_RAD, SITE_CONSTRAINTS, apply_site_limits,
 )
 
 RIGHT_NAMES = ARM_GROUP_NAMES["right_arm"]
 CAPTURE_DWELL_S = 2.0
-SIM_DIR = Path(__file__).resolve().parents[2] / "sim/Wrist_calibration"
+SIM_DIR = Path(__file__).resolve().parents[2] / "sim/Head_calibration"
 SIM_PLAN = DEFAULT_TRAJECTORY
 
 
@@ -45,7 +46,7 @@ def validate_assembly(actual, expected):
 
 
 @dataclass(frozen=True)
-class HeadPlan(Plan):
+class HeadPlan(MotionPlan):
     geometry_verification: dict
     assembly: dict
     camera_assumptions: dict
@@ -112,11 +113,11 @@ class HeadPlan(Plan):
 
 def prepare_head_plan(source_path, config_path, sdk_root, *, speed=0.5):
     """Rebuild geometry from the selected SDK, including on a relocated robot PC."""
-    from head_camera_motion import HeadMotion, SceneChecks
-    from head_camera_scene import build_scene, camera_pose
-    from plan_head_camera_motion import verify_path
-    from view_calibration_setup import URDF, POSE_CONFIG
-    from view_end_board_setup import BOARD_SIZE, scene_metadata
+    from sim.Head_calibration.head_camera_motion import HeadMotion, SceneChecks
+    from sim.Head_calibration.head_camera_scene import build_scene, camera_pose
+    from sim.Head_calibration.plan_head_camera_motion import verify_path
+    from sim.common.robot_model import URDF, POSE_CONFIG
+    from sim.Head_calibration.view_end_board_setup import BOARD_SIZE, scene_metadata
 
     source_path, config_path, sdk_root = [
         Path(p).resolve() for p in (source_path, config_path, sdk_root)
@@ -142,6 +143,8 @@ def prepare_head_plan(source_path, config_path, sdk_root, *, speed=0.5):
         POSE_CONFIG,
         SIM_DIR / "head_camera_scene.py",
         SIM_DIR / "view_end_board_setup.py",
+        SIM_DIR.parent / "common/robot_model.py",
+        SIM_DIR.parent / "common/cubemap.py",
     ):
         if digest(path) != expected.get(path.name):
             raise ValueError(f"Simulation source changed: {path}")
@@ -231,8 +234,8 @@ def prepare_head_plan(source_path, config_path, sdk_root, *, speed=0.5):
 
 def preflight_head_homing(plan, segment, output):
     """Check the measured right-arm-to-pose2 path while firmware Hold is active."""
-    from head_camera_scene import build_scene
-    from head_camera_motion import SceneChecks
+    from sim.Head_calibration.head_camera_scene import build_scene
+    from sim.Head_calibration.head_camera_motion import SceneChecks
 
     if (
         digest(plan.urdf_path) != plan.fingerprints["urdf"]

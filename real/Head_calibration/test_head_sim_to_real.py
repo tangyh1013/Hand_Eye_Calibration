@@ -8,8 +8,8 @@ import json
 import numpy as np
 import pytest
 
-from sim_to_real_plan import ARM_GROUP_NAMES, Segment, prepare_homing
-from sim_to_real_runtime import FeedbackGuard, SettledReplay
+from real.common.motion import ARM_GROUP_NAMES, Segment, prepare_homing
+from real.common.runtime import FeedbackGuard, SettledReplay
 
 RIGHT_NAMES = ARM_GROUP_NAMES["right_arm"]
 
@@ -87,8 +87,8 @@ def test_right_only_feedback_and_homing_need_no_left_controller():
 
 @pytest.fixture(scope="module")
 def head_plan():
-    from head_camera_plan import SIM_PLAN, prepare_head_plan
-    from sim_to_real import SDK_ROOT
+    from real.Head_calibration.head_camera_plan import SIM_PLAN, prepare_head_plan
+    from real.common.replay import SDK_ROOT
 
     return prepare_head_plan(
         SIM_PLAN, Path(__file__).with_name("head_camera_robot_config.json"), SDK_ROOT
@@ -112,7 +112,7 @@ def test_actual_plan_keeps_158_stops_with_j6_margin_and_two_second_dwell(head_pl
 
 def test_assembly_comparison_accepts_roundoff_but_rejects_model_changes():
     from copy import deepcopy
-    from head_camera_plan import SIM_PLAN, validate_assembly
+    from real.Head_calibration.head_camera_plan import SIM_PLAN, validate_assembly
 
     reference = json.loads(SIM_PLAN.read_text())["assembly"]
     rounded = deepcopy(reference)
@@ -134,7 +134,7 @@ def test_assembly_comparison_accepts_roundoff_but_rejects_model_changes():
 
 
 def test_full_offline_replay_records_stable_windows_and_actual_wrist_fk(tmp_path, monkeypatch):
-    import head_camera_sim_to_real as entry
+    from real.Head_calibration import head_camera_sim_to_real as entry
 
     def never_execute(*args, **kwargs):
         pytest.fail("Offline entry reached hardware execution")
@@ -163,8 +163,8 @@ def test_full_offline_replay_records_stable_windows_and_actual_wrist_fk(tmp_path
 
 
 def test_real_entry_rejects_original_trajectory_that_reaches_stall_region():
-    from head_camera_plan import SIM_DIR, prepare_head_plan
-    from sim_to_real import SDK_ROOT
+    from real.Head_calibration.head_camera_plan import SIM_DIR, prepare_head_plan
+    from real.common.replay import SDK_ROOT
 
     with pytest.raises(ValueError, match="replanned head trajectory"):
         prepare_head_plan(
@@ -186,7 +186,7 @@ def test_recorded_stalled_wrist_cannot_be_counted_as_a_capture():
 
 
 def test_homing_uses_new_board_geometry_and_rejects_invalid_start(head_plan, tmp_path):
-    from head_camera_plan import preflight_head_homing
+    from real.Head_calibration.head_camera_plan import preflight_head_homing
 
     homing = prepare_homing(head_plan, np.full(7, 0.01))
     assert preflight_head_homing(head_plan, homing, tmp_path)["passed"]
@@ -197,7 +197,7 @@ def test_homing_uses_new_board_geometry_and_rejects_invalid_start(head_plan, tmp
 
 @pytest.mark.parametrize("failure", [None, "left_arm_drift", "preflight_rejected"])
 def test_right_only_real_lifecycle_with_fake_hardware(head_plan, failure):
-    from test_sim_to_real import HardwareLifecycleTests
+    from real.Wrist_calibration.test_sim_to_real import HardwareLifecycleTests
 
     plan = replace(head_plan, segments=(right_segment(),))
     result, history, records = HardwareLifecycleTests().run_fake(failure, source_plan=plan)

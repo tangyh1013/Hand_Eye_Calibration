@@ -1,11 +1,17 @@
 """Cumulative coverage must exclude the other wrist and held-out images."""
 
+from pathlib import Path
+import sys
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 import unittest
 from unittest.mock import patch
 
 import numpy as np
 
-from coverage_metrics import SHAPE, coverage_history, coverage_report
+from sim.Wrist_calibration.coverage_metrics import SHAPE, coverage_history, coverage_report
 
 
 class CoverageTests(unittest.TestCase):
@@ -28,7 +34,7 @@ class CoverageTests(unittest.TestCase):
             ]
         }
         with patch(
-            "coverage_metrics.read_board_mask", side_effect=lambda c: masks[c["id"]]
+            "sim.Wrist_calibration.coverage_metrics.read_board_mask", side_effect=lambda c: masks[c["id"]]
         ):
             report = coverage_report(plan)
             for side in ("left", "right"):

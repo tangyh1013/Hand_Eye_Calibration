@@ -1,8 +1,13 @@
 """Plot left/right cumulative board coverage from saved segmentation masks."""
 
+from pathlib import Path
+import sys
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 import argparse
 import json
-from pathlib import Path
 
 import matplotlib
 
@@ -11,7 +16,7 @@ import matplotlib.pyplot as plt
 from matplotlib.font_manager import FontProperties
 import numpy as np
 
-from coverage_metrics import coverage_history, coverage_report, TARGET
+from sim.Wrist_calibration.coverage_metrics import coverage_history, coverage_report, TARGET
 
 
 def plot(plan_path, output=None):

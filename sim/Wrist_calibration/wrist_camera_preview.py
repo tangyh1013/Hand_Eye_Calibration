@@ -11,29 +11,13 @@ import numpy as np
 from functools import lru_cache
 from scipy.optimize import brentq
 
-from camera_geometry import FOV_HVD_DEG, LENS_POSITION, OPTICAL_TO_HOUSING, view_metrics
+from sim.common.cubemap import FACE_DIRECTIONS, face_rotation
+from sim.Wrist_calibration.camera_geometry import FOV_HVD_DEG, LENS_POSITION, OPTICAL_TO_HOUSING, view_metrics
 
 
 WIDTH, HEIGHT = 640, 480
 FACE_SIZE = 400
 SIDES = {"left": "l", "right": "r"}
-FACE_DIRECTIONS = {
-    "front": [0, 0, 1],
-    "right": [1, 0, 0],
-    "left": [-1, 0, 0],
-    "down": [0, 1, 0],
-    "up": [0, -1, 0],
-    "back": [0, 0, -1],
-}
-
-
-def face_rotation(direction):
-    """MuJoCo camera axes expressed in the nominal optical coordinate system."""
-    forward = np.asarray(direction, dtype=float)
-    up = np.array([0, 0, 1] if abs(forward[1]) > 0.5 else [0, -1, 0])
-    right = np.cross(forward, up)
-    up = np.cross(right, forward)
-    return np.column_stack((right, up, -forward))
 
 
 def add_wrist_cameras(spec):

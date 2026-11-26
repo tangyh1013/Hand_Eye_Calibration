@@ -1,9 +1,14 @@
 """Search, render and verify right-arm target poses for the fixed head cameras."""
 
+from pathlib import Path
+import sys
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 import argparse
 import hashlib
 import json
-from pathlib import Path
 
 import cv2
 import mujoco
@@ -11,7 +16,7 @@ import numpy as np
 from scipy.spatial.distance import cdist
 from scipy.stats import qmc
 
-from head_camera_scene import (
+from sim.Head_calibration.head_camera_scene import (
     EYES,
     HEIGHT,
     WIDTH,
@@ -19,9 +24,9 @@ from head_camera_scene import (
     HeadRenderer,
     build_scene,
 )
-from head_camera_motion import MAX_STEP, V_MAX, A_MAX, SceneChecks, move_duration
-from view_calibration_setup import URDF, POSE_CONFIG
-from view_end_board_setup import scene_metadata, BOARD_SIZE
+from sim.Head_calibration.head_camera_motion import MAX_STEP, V_MAX, A_MAX, SceneChecks, move_duration
+from sim.common.robot_model import URDF, POSE_CONFIG
+from sim.Head_calibration.view_end_board_setup import scene_metadata, BOARD_SIZE
 
 ROOT = Path(__file__).resolve().parent
 COARSE_SIZE = (160, 124)
@@ -193,7 +198,7 @@ def select(
     rejects = {"home_path": 0, "detection": 0}
     fit = validation = 0
     if initial_records:
-        from head_camera_coverage import read_mask
+        from sim.Head_calibration.head_camera_coverage import read_mask
 
         pool_q = np.array([point["q"] for point in pool])
         for record in initial_records:
@@ -516,6 +521,8 @@ def main():
                 POSE_CONFIG,
                 ROOT / "head_camera_scene.py",
                 ROOT / "view_end_board_setup.py",
+                ROOT.parent / "common/robot_model.py",
+                ROOT.parent / "common/cubemap.py",
             ]
         },
         "generation": {
@@ -535,7 +542,7 @@ def main():
         "verification": verification,
     }
     (output / "trajectory.json").write_text(json.dumps(plan, indent=2) + "\n")
-    from head_camera_coverage import save_report
+    from sim.Head_calibration.head_camera_coverage import save_report
 
     save_report(output, plan, model, data)
     print(

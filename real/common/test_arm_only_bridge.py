@@ -1,17 +1,22 @@
 """Exercise the actual SDK packet-aggregation domain without starting DDS."""
 
-import json
 from pathlib import Path
+import sys
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+import json
 import subprocess
 import tempfile
 import unittest
 
 import yaml
 
-from sim_to_real import SDK_ROOT
-from sim_to_real_plan import prepare_plan
+from real.common.replay import SDK_ROOT
+from real.Wrist_calibration.sim_to_real_plan import prepare_plan
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1] / "Wrist_calibration"
 SDK = SDK_ROOT
 PLAN = (
     ROOT.parents[1]
@@ -24,7 +29,7 @@ class ArmOnlyBridgeTests(unittest.TestCase):
         self.check_aggregation_scope("arms_only_busi.yaml", 12)
 
     def test_right_only_bridge_leaves_left_waist_base_and_hand_fields_zero(self):
-        self.check_aggregation_scope("right_arm_only_busi.yaml", 19)
+        self.check_aggregation_scope("../Head_calibration/right_arm_only_busi.yaml", 19)
 
     def check_aggregation_scope(self, filename, first_motor):
         bridge = yaml.safe_load((ROOT / filename).read_text())["pc_bridge"]

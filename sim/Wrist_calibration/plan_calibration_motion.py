@@ -4,11 +4,16 @@ Offline MuJoCo only. Run with MUJOCO_GL=egl and the SDK Python environment.
 The fixed camera transform is never aimed or adjusted independently of the wrist.
 """
 
+from pathlib import Path
+import sys
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 import argparse
 import hashlib
 import json
 import math
-from pathlib import Path
 
 import cv2
 import mujoco
@@ -17,7 +22,7 @@ from scipy.spatial.distance import cdist
 from scipy.spatial.transform import Rotation
 from scipy.stats import qmc
 
-from camera_geometry import (
+from sim.Wrist_calibration.camera_geometry import (
     GEOMETRY_REVISION,
     LENS_POSITION,
     OPTICAL_TO_HOUSING,
@@ -25,7 +30,7 @@ from camera_geometry import (
     camera_assumptions,
     require_board_facing,
 )
-from view_calibration_setup import (
+from sim.Wrist_calibration.view_calibration_setup import (
     BOARD_CENTER,
     BOARD_ROTATION,
     BOARD_SIZE,
@@ -33,8 +38,8 @@ from view_calibration_setup import (
     URDF,
     build_scene,
 )
-from wrist_camera_preview import WristRenderer, camera_pose, project_points as project
-from coverage_metrics import TARGET, read_board_mask
+from sim.Wrist_calibration.wrist_camera_preview import WristRenderer, camera_pose, project_points as project
+from sim.Wrist_calibration.coverage_metrics import TARGET, read_board_mask
 
 ROOT = Path(__file__).resolve().parent
 MAX_STEP = 0.015

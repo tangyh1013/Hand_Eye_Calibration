@@ -7,3 +7,5 @@ sim/Wrist_calibration/artifacts/
 real/Wrist_calibration/artifacts/
 artifacts/real_candidate.json
 artifacts/real_motion/
+sim/Head_calibration/artifacts/
+real/Head_calibration/artifacts/

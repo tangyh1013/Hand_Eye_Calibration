@@ -5,16 +5,17 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import numpy as np
-from sim_to_real_plan import ARM_NAMES, MAX_ACCELERATION, MAX_VELOCITY, digest
+from real.common.motion import ARM_NAMES, digest
+from real.Wrist_calibration.sim_to_real_plan import MAX_ACCELERATION, MAX_VELOCITY
 
 
 def preflight_homing(plan, segment, output):
     # These dependencies are only needed when checking a real startup path.
     import mujoco
     import stark_calibration.preflight.arm as preflight_module
-    from plan_calibration_motion import SceneChecks
+    from sim.Wrist_calibration.plan_calibration_motion import SceneChecks
     from stark_calibration.preflight.arm import ArmPreflightChecker
-    from view_calibration_setup import URDF, build_scene
+    from sim.Wrist_calibration.view_calibration_setup import URDF, build_scene
 
     if URDF.resolve() != plan.urdf_path or digest(URDF) != plan.fingerprints["urdf"]:
         raise ValueError("Homing preflight model differs from the validated plan")

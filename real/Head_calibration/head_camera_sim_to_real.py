@@ -4,18 +4,23 @@ Default is offline. --execute uses the existing Stark aging-test lifecycle.
 Capture events describe stable image-selection windows; camera recording is external.
 """
 
+from pathlib import Path
+import sys
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 import argparse
 from datetime import datetime, timezone
 import json
-from pathlib import Path
 
-from head_camera_plan import (
+from real.Head_calibration.head_camera_plan import (
     CAPTURE_DWELL_S,
     SIM_PLAN,
     prepare_head_plan,
     preflight_head_homing,
 )
-from sim_to_real import (
+from real.common.replay import (
     SDK_ROOT,
     ENO_ROOT,
     CaptureWriter,
@@ -23,7 +28,7 @@ from sim_to_real import (
     execute,
     write_run_inputs,
 )
-from sim_to_real_plan import digest
+from real.common.motion import digest
 
 HERE = Path(__file__).resolve().parent
 

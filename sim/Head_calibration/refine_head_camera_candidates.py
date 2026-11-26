@@ -1,14 +1,19 @@
 """Search around verified right-arm captures to fill gaps left by global sampling."""
 
+from pathlib import Path
+import sys
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 import argparse
 import hashlib
 import json
-from pathlib import Path
 
 import numpy as np
 
-from head_camera_scene import build_scene
-from head_camera_motion import SceneChecks
+from sim.Head_calibration.head_camera_scene import build_scene
+from sim.Head_calibration.head_camera_motion import SceneChecks
 
 
 def main():

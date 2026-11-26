@@ -1,0 +1,46 @@
+# SW1 V2 头部相机标定 sim-to-real
+
+## 当前方案：右手持板，头部相机观察
+
+入口为 **`head_camera_sim_to_real.py`**，读取 `../../sim/Head_calibration/artifacts/head_right_motion_j6_limited/trajectory.json`，对应 Q12-100-6 掌侧支架及 1632×1264 头部双目仿真。全部 **158 个拍照点（149 拟合 + 9 验证）连续稳定停留至少 2 秒**，移动中不产生采集事件。保留合格点的顺序，重新检查连接路径并使用五次插值，正常结束时右臂回到 pose2 零位。
+
+2026-11-26 的原轨迹运行在第 058 点出现 J6 到位超时：目标 +30.12°，实测停在约 +25.37°，最后 5 秒估算力矩为 15.5–16.2 Nm。现场物理原因尚未确认。根据这次记录，**J6 正向临时规划上限设为 +22°**，留出余量；这不是对真实机械限位的测量。新轨迹删除 14 个超出规划范围的拍照点，最大 J6 目标为 +21.57°，累计板面覆盖率为左 86.81%、右 86.39%。真机入口对全部运动目标及启动回零路径执行此上限，拒绝原始宽范围轨迹；力矩限制和到位容差不变。
+
+如果机器人仍在本次故障的顶住姿态，先按现场既有操作方式检查腕部/支架/线缆并退回无干涉的 pose2，再启动新轨迹。脚本不会从超出临时规划范围的实测起点自动运动。原运行的 50 条成功停点事件和遥测仍保留；它们不等同于已确认采集了 50 张相机图片。
+
+只注册 `right_arm`，控制右臂 7 个关节。`head_camera_robot_config.json` 指向仅含右臂槽位的 `right_arm_only_busi.yaml`（SHM 槽 3，对应电机 19–25）。左臂只读检查，须已处于 pose2 零位，偏离超过 0.03 rad 即停止；不会给左臂发送保持或运动目标。腰部沿用 `[0.6, -0.7, 0, 0] rad` 的 pose2 机械自锁假设，不读取腰部电机，也不下发腰部控制指令。机身 IMU 仍只读用于右臂重力补偿。
+
+SDK 的 DDS 帧仍为固定整机结构；未配置的左臂、腰部等电机字段全零。**SDK 整机固件 Hold 的启动、停止和退出保护保留**，这与仅注册右臂控制器是两个不同层面的范围。控制环境与此前真机脚本相同：PC 控制已就绪，其他 LowCmd 发布者已停止；本入口不自动切换整机控制权。
+
+在当前开发机运行（换到机器人电脑时使用该电脑的 SDK Python 和项目路径）：
+
+```bash
+# 完整离线检查及虚拟回放，不连接机器人
+/home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
+  /home/tang/Project/Hand_Eye_Calibration/real/Head_calibration/head_camera_sim_to_real.py \
+  --dry-run
+
+# 真机执行，仅右臂；eth0 换成实际 DDS 网卡
+/home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
+  /home/tang/Project/Hand_Eye_Calibration/real/Head_calibration/head_camera_sim_to_real.py \
+  eth0 --execute
+```
+
+默认 `--speed 0.5`，只缩放运动速度，**2 秒停留不随速度缩放**。当前轨迹标称约 **20 分 29 秒**，另加启动保持、实测起点回零和实际稳定等待。默认半速的关节速度不超过 0.15 rad/s，加速度不超过 0.125 rad/s²。`--plan`、`--robot-config`、`--sdk-root`、`--eno-root` 和 `--output` 可显式指定；输出目录必须尚不存在。不要使用旧入口的 `--arm right` 来执行这套头部相机轨迹。
+
+每次启动重建当前 SDK 的掌侧小板场景，核对模型、装配、相机及源文件指纹，重新检查全部 4,127 个路径采样。跨机器比较装配时，配置与指纹仍须完全一致，仅计算所得位姿允许 1e-12 的绝对浮点误差。实测右臂起点到零位的路径在固件 Hold 期间单独预检，通过后才释放并执行。启动保持和归零沿用已用的老化测试流程；回零到位后连续静止 1 秒才进入采集轨迹。每个拍照点要求右臂位置误差 ≤0.03 rad、由相邻位置计算的速度 ≤0.03 rad/s，并连续满足 2 秒；中间移动会重新计满 2 秒，额外等待超过 5 秒仍未完成则停止。反馈新鲜度、驱动状态、温度、力矩、0.10 rad 跟随误差与 SDK 过载保护继续逐周期检查。
+
+此入口负责运动及稳定窗口记录，**相机录像由外部采集器完成**。每点结束后 `capture_events.jsonl` 写出 ID、用途、右臂实测状态、只读左臂位置、稳定持续时间及 `T_base_gripper_assuming_locked_waist`（此处 gripper 为 `r_wrist`）。`stable_window_monotonic_ns_estimate` 是根据稳定持续时间和事件时刻估算的主机单调时钟区间，供连续录像选帧；它不是相机曝光时间，也不是在点位继续等待的拍照触发信号。实际图像应按曝光时间关联该窗口内的反馈。
+
+日志默认在 `artifacts/head_right_<mode>_<time>/`，包括真实执行配置快照、`source_simulation_trajectory.json`、转换后的 `trajectory.json`、`capture_events.jsonl` 和 `run_report.json`；真机另保存启动归零预检、重建场景和 DDS 遥测。转换结果保留 `hardware_validated: false`，安装位置、光心和成像参数仍是仿真假设。
+
+全程离线回放已输出 158 条稳定窗口，实测反馈模拟的腕部 FK 与仿真一致。测试覆盖右臂单控制器生命周期、左臂漂移停止、归零预检失败时不释放 Hold、2 秒连续稳定计时，以及 SDK 原生帧中其他电机字段全零。**这次加入 J6 规划上限的修正轨迹尚未在真机执行。**
+
+
+公共控制实现位于 [real/common](../common/README.md)。本目录仅维护头部标定入口、右臂配置、轨迹与启动路径校验。
+
+```bash
+python -m pytest -q real/Head_calibration real/common
+```
+
+历史运行记录随目录迁移，内部记录的原路径与源文件哈希原样保留，供追溯使用。

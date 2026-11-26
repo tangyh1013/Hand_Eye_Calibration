@@ -4,8 +4,8 @@ import hashlib
 import json
 
 import numpy as np
-from camera_geometry import validate_manifest
-from coverage_metrics import coverage_history
+from sim.Wrist_calibration.camera_geometry import validate_manifest
+from sim.Wrist_calibration.coverage_metrics import coverage_history
 
 
 class CalibrationMotion:

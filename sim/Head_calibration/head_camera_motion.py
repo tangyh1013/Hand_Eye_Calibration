@@ -7,7 +7,7 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
-from head_camera_scene import (
+from sim.Head_calibration.head_camera_scene import (
     CORNER_LOCAL,
     EYES,
     JOINT_NAMES,

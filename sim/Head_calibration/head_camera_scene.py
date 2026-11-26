@@ -5,8 +5,8 @@ import mujoco
 import numpy as np
 from scipy.optimize import brentq
 
-from view_end_board_setup import BOARD_SIZE, build_scene as build_photo_scene
-from wrist_camera_preview import FACE_DIRECTIONS, face_rotation
+from sim.Head_calibration.view_end_board_setup import BOARD_SIZE, build_scene as build_photo_scene
+from sim.common.cubemap import FACE_DIRECTIONS, face_rotation
 
 WIDTH, HEIGHT = 1632, 1264
 FOV_HVD = np.array([161.0, 129.0, 197.0])

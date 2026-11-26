@@ -1,19 +1,24 @@
 """Reuse verified images, omit constrained poses and recheck every connection."""
 
+from pathlib import Path
+import sys
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 import argparse
 from copy import deepcopy
 import json
-from pathlib import Path
 import shutil
 
 import numpy as np
 
-from head_camera_motion import HeadMotion, SceneChecks, move_duration
-from head_camera_scene import build_scene
-from head_camera_site_limits import (
+from sim.Head_calibration.head_camera_motion import HeadMotion, SceneChecks, move_duration
+from sim.Head_calibration.head_camera_scene import build_scene
+from sim.Head_calibration.head_camera_site_limits import (
     DEFAULT_TRAJECTORY, RIGHT_J6_UPPER_RAD, SITE_CONSTRAINTS, apply_site_limits,
 )
-from plan_head_camera_motion import digest, verify_path
+from sim.Head_calibration.plan_head_camera_motion import digest, verify_path
 
 ROOT = Path(__file__).resolve().parent
 
@@ -79,7 +84,7 @@ def replan(source, output):
                 destination = output / view[kind]
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(original, destination)
-    from head_camera_coverage import save_report
+    from sim.Head_calibration.head_camera_coverage import save_report
 
     save_report(output, plan, model, data)
     for capture in plan["captures"]:

@@ -12,12 +12,12 @@ import cv2
 import mujoco
 import numpy as np
 from scipy.spatial.distance import cdist
-from calibration_motion import CalibrationMotion
-from camera_geometry import require_board_facing
-from plan_calibration_motion import board_corners, SceneChecks, project
-from view_calibration_setup import build_scene, URDF, POSE_CONFIG
-from wrist_camera_preview import camera_pose
-from coverage_metrics import coverage_report, TARGET
+from sim.Wrist_calibration.calibration_motion import CalibrationMotion
+from sim.Wrist_calibration.camera_geometry import require_board_facing
+from sim.Wrist_calibration.plan_calibration_motion import board_corners, SceneChecks, project
+from sim.Wrist_calibration.view_calibration_setup import build_scene, URDF, POSE_CONFIG
+from sim.Wrist_calibration.wrist_camera_preview import camera_pose
+from sim.Wrist_calibration.coverage_metrics import coverage_report, TARGET
 
 root = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser(description=__doc__)

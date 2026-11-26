@@ -1,15 +1,20 @@
 """Compare fixed board positions using the current optics and full robot meshes."""
 
+from pathlib import Path
+import sys
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 import argparse
 import json
-from pathlib import Path
 
 import numpy as np
 import cv2
 
-from plan_calibration_motion import SceneChecks, candidates
-from view_calibration_setup import build_scene
-from wrist_camera_preview import project_points
+from sim.Wrist_calibration.plan_calibration_motion import SceneChecks, candidates
+from sim.Wrist_calibration.view_calibration_setup import build_scene
+from sim.Wrist_calibration.wrist_camera_preview import project_points
 
 
 def main():

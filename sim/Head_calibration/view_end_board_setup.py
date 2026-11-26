@@ -6,15 +6,20 @@ short bracket arms and a rounded frame parallel to the palm. The waist stays at
 pose2. Mount offsets are photo estimates, not measured calibration extrinsics.
 """
 
+from pathlib import Path
+import sys
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 import argparse
 import json
-from pathlib import Path
 import time
 
 import mujoco
 import numpy as np
 
-from view_calibration_setup import load_fixed_robot
+from sim.common.robot_model import load_fixed_robot
 
 
 BOARD_SIZE = np.array([0.100, 0.100])  # Square outline visible in the latest photos.

@@ -47,6 +47,6 @@ head at SDK pose2. Produce actual MuJoCo images and a replay, not robot commands
    Save each capture's pose, images and hashes immediately so a long render job
    can resume by verifying its completed observations instead of starting over.
 
-This work stays in sim/Wrist_calibration. The existing real runner uses a different
+This work stays in sim/Head_calibration. The existing real runner uses a different
 hardware/calibration configuration and is not an execution target for this plan.
 Root tasks files have pre-existing user deletions, so planning notes live here.

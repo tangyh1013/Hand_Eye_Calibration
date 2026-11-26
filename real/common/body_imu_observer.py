@@ -4,8 +4,8 @@ import threading
 import time
 
 import numpy as np
-from sim_to_real_plan import GripperKinematics, HOME_POSITION_TOLERANCE, vector
-from sim_to_real_runtime import STALE_S
+from .motion import GripperKinematics, HOME_POSITION_TOLERANCE, vector
+from .runtime import STALE_S
 
 
 def decode_body_imu_sample(sample):
@@ -34,7 +34,9 @@ class BodyImuObserver:
         from stark_sdk_py.dds import DdsConfig, DdsConnection
 
         self._imu_type = ImuState
-        self._fixed_left_q = None if fixed_left_q is None else vector(fixed_left_q, 7, "fixed left arm")
+        self._fixed_left_q = (
+            None if fixed_left_q is None else vector(fixed_left_q, 7, "fixed left arm")
+        )
         self._dds_error_type = DDSException
         fk = GripperKinematics(urdf)
         rotation = (
@@ -82,9 +84,18 @@ class BodyImuObserver:
                     received_ns = time.monotonic_ns()
                     left_q = None
                     if self._fixed_left_q is not None:
-                        left_q = vector([m.q for m in sample.motor_state[12:19]], 7, "read-only left arm")
-                        if np.max(np.abs(left_q - self._fixed_left_q)) > HOME_POSITION_TOLERANCE:
-                            raise ValueError("Read-only left arm departed pose2; no left-arm commands are sent")
+                        left_q = vector(
+                            [m.q for m in sample.motor_state[12:19]],
+                            7,
+                            "read-only left arm",
+                        )
+                        if (
+                            np.max(np.abs(left_q - self._fixed_left_q))
+                            > HOME_POSITION_TOLERANCE
+                        ):
+                            raise ValueError(
+                                "Read-only left arm departed pose2; no left-arm commands are sent"
+                            )
                     imu = decode_body_imu_sample(sample)
                     self._imu.update(
                         self._imu_type.from_wire_values(imu),
@@ -109,7 +120,9 @@ class BodyImuObserver:
 
     def _read(self):
         if self._error is not None:
-            raise RuntimeError(f"Body IMU observer failed: {self._error}") from self._error
+            raise RuntimeError(
+                f"Body IMU observer failed: {self._error}"
+            ) from self._error
         snapshot = self._snapshot
         if snapshot is None:
             raise RuntimeError("Body IMU observer is not ready")

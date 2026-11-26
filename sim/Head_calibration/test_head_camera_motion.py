@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 import cv2
 
-from head_camera_scene import (
+from sim.Head_calibration.head_camera_scene import (
     EYES,
     FOV_HVD,
     JOINT_NAMES,
@@ -13,7 +13,7 @@ from head_camera_scene import (
     build_scene,
     camera_pose,
 )
-from head_camera_motion import SceneChecks, move_duration, V_MAX, A_MAX
+from sim.Head_calibration.head_camera_motion import SceneChecks, move_duration, V_MAX, A_MAX
 
 
 @pytest.fixture(scope="module")
@@ -107,7 +107,7 @@ def test_quintic_timing_respects_speed_and_acceleration():
 
 
 def test_coverage_counts_fit_stops_separately_and_rewinds(tmp_path):
-    from head_camera_coverage import CoverageTimeline, heatmap
+    from sim.Head_calibration.head_camera_coverage import CoverageTimeline, heatmap
 
     captures = []
     for i, use in enumerate(("fit", "validation", "fit")):
@@ -159,7 +159,7 @@ def test_coverage_counts_fit_stops_separately_and_rewinds(tmp_path):
 def test_selection_does_not_repeat_an_approximate_footprint(monkeypatch, tmp_path):
     """A frame-occlusion mismatch must not keep winning over a new image region."""
     from types import SimpleNamespace
-    import plan_head_camera_motion as planner
+    from sim.Head_calibration import plan_head_camera_motion as planner
 
     footprints = np.zeros((3, 2, 160 * 124), np.uint8)
     footprints[:2, :, :1000] = 1  # Two poses project to the same image region.

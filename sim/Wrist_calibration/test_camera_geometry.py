@@ -1,18 +1,24 @@
 """Regression checks for rigid cameras and physically board-facing motion."""
 
+from pathlib import Path
+import sys
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 import unittest
 
 import mujoco
 import numpy as np
 
-from camera_geometry import (
+from sim.Wrist_calibration.camera_geometry import (
     OPTICAL_TO_HOUSING,
     LENS_POSITION,
     require_board_facing,
     validate_manifest,
 )
-from view_calibration_setup import build_scene, BOARD_CENTER
-from wrist_camera_preview import camera_pose
+from sim.Wrist_calibration.view_calibration_setup import build_scene, BOARD_CENTER
+from sim.Wrist_calibration.wrist_camera_preview import camera_pose
 
 
 class CameraGeometryTests(unittest.TestCase):
@@ -60,7 +66,7 @@ class CameraGeometryTests(unittest.TestCase):
             require_board_facing(*camera_pose(d, side), BOARD_CENTER)
 
     def test_near_board_pose_is_rejected_even_when_optical_axis_is_aligned(self):
-        from view_calibration_setup import BOARD_ROTATION
+        from sim.Wrist_calibration.view_calibration_setup import BOARD_ROTATION
 
         with self.assertRaisesRegex(ValueError, "not facing"):
             require_board_facing(np.array([-0.3, 0, 0]), BOARD_ROTATION, np.zeros(3))
@@ -89,7 +95,7 @@ class CameraGeometryTests(unittest.TestCase):
             )
 
     def test_board_clearance_bound_contains_every_robot_mesh_vertex(self):
-        from plan_calibration_motion import SceneChecks
+        from sim.Wrist_calibration.plan_calibration_motion import SceneChecks
 
         _, model, data = build_scene(movable_arms=True, board_center=[1.0, 0, 0.82])
         checks = SceneChecks(model, data)
@@ -105,9 +111,9 @@ class CameraGeometryTests(unittest.TestCase):
         self.assertLessEqual(checks.board_clearance(), actual_plane_separation + 1e-7)
 
     def test_fisheye_boundary_can_clip_while_all_four_vertices_fit(self):
-        from plan_calibration_motion import board_outline
-        from view_calibration_setup import BOARD_ROTATION
-        from wrist_camera_preview import project_points
+        from sim.Wrist_calibration.plan_calibration_motion import board_outline
+        from sim.Wrist_calibration.view_calibration_setup import BOARD_ROTATION
+        from sim.Wrist_calibration.wrist_camera_preview import project_points
 
         pixels = project_points(
             board_outline(np.zeros(3)), np.array([-0.14, 0, 0]), BOARD_ROTATION
