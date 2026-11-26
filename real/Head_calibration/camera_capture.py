@@ -3,10 +3,8 @@
 from collections import deque
 from dataclasses import asdict
 import json
-import multiprocessing as mp
 from pathlib import Path
 import queue
-import re
 import signal
 import threading
 import time
@@ -15,7 +13,8 @@ import traceback
 import numpy as np
 
 from real.Head_calibration.capture_data import CAMERA_IDS, select_pair
-from real.common.motion import digest
+from real.common.camera_process import CameraProcess
+from real.common.native_images import save_native_frames
 
 WIDTH, HEIGHT, FPS = 1632, 1264, 60
 CAMERA_CONFIG = {
@@ -120,38 +119,7 @@ class FrameBuffer:
 
 
 def save_pair(output, pair, capture_id, target_ns):
-    import cv2
-
-    if not re.fullmatch(r"[A-Za-z0-9_-]+", capture_id):
-        raise ValueError("Invalid capture filename")
-    result = {}
-    for camera, selected in pair.items():
-        path = output / "images" / camera / f"{capture_id}.png"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        if path.exists():
-            raise FileExistsError(path)
-        frame = selected["frame"]
-        rgb = frame.to_rgb().as_numpy()
-        if rgb.shape != (HEIGHT, WIDTH, 3) or rgb.dtype != np.uint8:
-            raise ValueError(f"Unexpected RGB shape/dtype for {camera}")
-        # Low PNG compression limits CPU time; every native pixel is retained.
-        okay, encoded = cv2.imencode(
-            ".png",
-            cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR),
-            [cv2.IMWRITE_PNG_COMPRESSION, 1],
-        )
-        if not okay:
-            raise RuntimeError(f"PNG encoding failed for {camera}")
-        with path.open("xb") as stream:
-            stream.write(encoded.tobytes())
-        result[camera] = {
-            **{k: v for k, v in selected.items() if k != "frame"},
-            "image": path.relative_to(output).as_posix(),
-            "sha256": digest(path),
-            "selection_delay_ns": selected["exposure_monotonic_ns_estimate"]
-            - target_ns,
-        }
-    return result
+    return save_native_frames(output, pair, capture_id, target_ns, image_size=(WIDTH, HEIGHT))
 
 
 def _camera_worker(output, requests, replies, heartbeat):
@@ -222,78 +190,9 @@ def _camera_worker(output, requests, replies, heartbeat):
                 heartbeat[i] = -1
 
 
-class CameraCapture:
-    """Only metadata crosses the process boundary; native image buffers stay there."""
-
+class CameraCapture(CameraProcess):
     def __init__(self, output):
-        context = mp.get_context("spawn")
-        self.requests = context.Queue(maxsize=2)
-        self.replies = context.Queue(maxsize=4)
-        self.heartbeat = context.Array("q", len(CAMERA_IDS), lock=False)
-        self.process = context.Process(
-            target=_camera_worker,
-            args=(str(output), self.requests, self.replies, self.heartbeat),
-            name="head-cameras",
-        )
-        self.process.start()
-        try:
-            self.ready = self._reply(timeout=60)
-            if self.ready["kind"] != "ready":
-                raise RuntimeError(f"Unexpected camera startup response: {self.ready}")
-            self.check_health()
-        except BaseException:
-            self.close()
-            raise
-
-    def _reply(self, timeout):
-        try:
-            reply = self.replies.get(timeout=timeout)
-        except queue.Empty as exc:
-            raise TimeoutError("Camera process did not reply") from exc
-        if reply["kind"] == "error":
-            raise RuntimeError(reply["traceback"])
-        return reply
-
-    def check_health(self):
-        now = time.monotonic_ns()
-        # Shared integers avoid locks, IPC and image processing in the control loop.
-        if any(t <= 0 or now - t > 1_000_000_000 for t in self.heartbeat):
-            raise RuntimeError(
-                "Head camera stream stopped or exceeded 1 s freshness limit"
-            )
-
-    def capture(self, capture_id, target_ns, end_ns):
-        self.check_health()
-        self.requests.put_nowait(
-            {"id": capture_id, "target_ns": target_ns, "end_ns": end_ns}
-        )
-        result = self._reply(timeout=10)
-        if result["kind"] != "capture" or result["id"] != capture_id:
-            raise RuntimeError("Camera response does not match requested stop")
-        return result
-
-    def close(self):
-        if self.process.is_alive():
-            self.requests.put(None, timeout=2)
-            self.process.join(timeout=15)
-        if self.process.is_alive():
-            self.process.terminate()
-            self.process.join(timeout=5)
-            raise TimeoutError("Camera process did not close cleanly")
-        errors = []
-        while True:
-            try:
-                result = self.replies.get_nowait()
-            except queue.Empty:
-                break
-            if result["kind"] == "error":
-                errors.append(result["traceback"])
-        self.requests.close()
-        self.replies.close()
-        if errors or self.process.exitcode != 0:
-            raise RuntimeError(
-                f"Camera process failed (exit={self.process.exitcode}): {errors}"
-            )
+        super().__init__(output, _camera_worker, CAMERA_IDS, name="head-cameras")
 
 
 def main():

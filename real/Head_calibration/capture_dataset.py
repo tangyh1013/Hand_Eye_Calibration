@@ -93,6 +93,10 @@ class HeadCaptureSession:
             "runtime.py",
             "motion.py",
             "body_imu_observer.py",
+            "capture_feedback.py",
+            "camera_process.py",
+            "native_images.py",
+            "image_coverage.py",
         ):
             source = Path(__file__).parents[1] / "common" / filename
             relative = f"common/{filename}"
