@@ -18,6 +18,11 @@ from sim.Head_calibration.head_camera_scene import EYES, FisheyeProjection, Head
 from sim.Head_calibration.head_camera_motion import HeadMotion
 from sim.Head_calibration.head_camera_coverage import COLORS, CoverageTimeline, heatmap
 from sim.Head_calibration.head_camera_site_limits import DEFAULT_TRAJECTORY
+from sim.Head_calibration.aligned_head_scene import (
+    AlignedMotion,
+    AlignedRenderer,
+    DEFAULT_ALIGNED_TRAJECTORY,
+)
 from sim.Head_calibration.view_end_board_setup import make_camera
 
 ROOT = Path(__file__).resolve().parent
@@ -26,7 +31,17 @@ PANEL_H = round(PANEL_W * 1264 / 1632)
 WINDOW = "Fixed head cameras | Right arm | Coverage"
 
 
-def dashboard(frames, timeline, elapsed, duration, phase, speed, paused, layer="board"):
+def dashboard(
+    frames,
+    timeline,
+    elapsed,
+    duration,
+    phase,
+    speed,
+    paused,
+    layer="board",
+    aligned=False,
+):
     top, label, footer = 40, 24, 44
     height = top + 2 * (label + PANEL_H) + footer
     canvas = np.full((height, PANEL_W * 2, 3), (24, 31, 40), np.uint8)
@@ -47,7 +62,12 @@ def dashboard(frames, timeline, elapsed, duration, phase, speed, paused, layer="
         x = column * PANEL_W
         cv2.putText(
             canvas,
-            f"{eye.upper()} HEAD | live simulation",
+            f"{eye.upper()} HEAD | "
+            + (
+                "aligned sim; gray = unverified region"
+                if aligned
+                else "live simulation"
+            ),
             (x + 10, top + 17),
             cv2.FONT_HERSHEY_SIMPLEX,
             0.46,
@@ -62,7 +82,11 @@ def dashboard(frames, timeline, elapsed, duration, phase, speed, paused, layer="
         y += PANEL_H
         coverage = float((timeline.counts[eye] > 0).mean())
         corner_coverage = float((timeline.corner_counts[eye] > 0).mean())
-        title = f"BOARD {coverage:.2%} | CORNERS {corner_coverage:.2%} | {timeline.completed}/{len(timeline.captures)}"
+        title = (
+            f"CORNERS {corner_coverage:.2%} | BOARD {coverage:.2%}"
+            if aligned
+            else f"BOARD {coverage:.2%} | CORNERS {corner_coverage:.2%}"
+        ) + f" | {timeline.completed}/{len(timeline.captures)}"
         cv2.putText(
             canvas,
             title,
@@ -137,14 +161,14 @@ def main():
     parser.add_argument(
         "--trajectory",
         type=Path,
-        default=DEFAULT_TRAJECTORY,
+        default=DEFAULT_ALIGNED_TRAJECTORY
+        if DEFAULT_ALIGNED_TRAJECTORY.exists()
+        else DEFAULT_TRAJECTORY,
     )
     parser.add_argument("--speed", type=float, default=1.0)
     parser.add_argument("--start-at", type=float, default=0.0)
     parser.add_argument("--paused", action="store_true")
-    parser.add_argument(
-        "--coverage-layer", choices=("board", "corners"), default="board"
-    )
+    parser.add_argument("--coverage-layer", choices=("board", "corners"))
     parser.add_argument(
         "--snapshot",
         type=Path,
@@ -162,15 +186,20 @@ def main():
     model = mujoco.MjModel.from_xml_path(
         str((args.trajectory.parent / raw["scene"]).resolve())
     )
-    motion = HeadMotion(args.trajectory, model)
+    aligned = raw.get("format") == "sw1_right_arm_head_calibration_aligned_v1"
+    motion = (AlignedMotion if aligned else HeadMotion)(args.trajectory, model)
     data = mujoco.MjData(model)
     timeline = CoverageTimeline(args.trajectory.parent, motion.plan["captures"])
     elapsed = min(args.start_at, motion.duration)
     paused = args.paused
-    layer = args.coverage_layer
+    layer = args.coverage_layer or ("corners" if aligned else "board")
     # Preview pixels are scaled for interactive speed. Counts always use the
     # full 1632x1264 validated masks, never these preview images or transit frames.
-    renderer = HeadRenderer(model, FisheyeProjection(816, 632), face_size=640)
+    renderer = (
+        AlignedRenderer(model, motion.profile, 816, 632, face_size=640)
+        if aligned
+        else HeadRenderer(model, FisheyeProjection(816, 632), face_size=640)
+    )
     cached_key = cached_image = None
 
     def frame():
@@ -184,7 +213,15 @@ def main():
         timeline.update(elapsed)
         frames = {eye: renderer.render(data, eye) for eye in EYES}
         cached_image = dashboard(
-            frames, timeline, elapsed, motion.duration, phase, args.speed, paused, layer
+            frames,
+            timeline,
+            elapsed,
+            motion.duration,
+            phase,
+            args.speed,
+            paused,
+            layer,
+            aligned,
         )
         cached_key = key
         return cached_image

@@ -170,3 +170,24 @@ def test_aligned_replay_checks_limits_dwell_and_evidence_integrity(tmp_path):
     (tmp_path / "profile.json").write_text(json.dumps({**profile, "changed": True}))
     with pytest.raises(ValueError, match="Verified alignment_profile changed"):
         AlignedMotion(path, model)
+
+
+def test_native_detection_retry_retains_corner_error_gate(monkeypatch):
+    import sim.Head_calibration.verify_head_camera_motion as verification
+
+    image = np.full((1264, 1632, 3), 230, np.uint8)
+    for row in range(9):
+        for col in range(12):
+            if (row + col) % 2 == 0:
+                image[
+                    300 + 20 * row : 320 + 20 * row, 400 + 20 * col : 420 + 20 * col
+                ] = 10
+    x, y = np.meshgrid(
+        400 + 20 * np.arange(1, 12) - 0.5, 300 + 20 * np.arange(1, 9) - 0.5
+    )
+    expected = np.column_stack([x.ravel(), y.ravel()])
+    monkeypatch.setattr(verification, "detect_target", lambda *args: None)
+    detected, method = verification.recheck_native_target(image, expected)
+    assert method == "normalized_accurate_roi"
+    assert detected["count"] == 88 and detected["max_error_px"] < 1
+    assert verification.recheck_native_target(image, expected + [30, 0])[0] is None

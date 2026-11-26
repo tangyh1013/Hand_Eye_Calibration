@@ -1,6 +1,44 @@
 # SW1 V2 头部相机标定仿真
 
-## 当前轨迹：在 J6 ≤ +22° 范围内重新选点
+## 当前仿真：根据 2026-11-26 实拍对齐并增加采集点
+
+新入口仍为 `view_head_camera_motion.py`，默认优先打开 `artifacts/head_right_real_aligned_20261126/trajectory.json`；保留显式指定旧轨迹的能力。实时窗口同时显示双目图像和各自累计角点覆盖，C 键可切换含白边板面覆盖。热图统计使用完整的 **1632×1264** 像素；移动过程和验证图片不计入拟合覆盖。
+
+```bash
+env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
+  /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/view_head_camera_motion.py \
+  --trajectory /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/artifacts/head_right_real_aligned_20261126/trajectory.json \
+  --speed 4
+```
+
+旧模型只依据标称 FOV 和照片估计板位。现在用真机曝光时记录的右腕位姿与检测角点，联合拟合两路成像参数及板的有效安装变换。预留验证图片的角点预测 RMS 为左 **1.52 px**、右 **2.05 px**。参数位于 `profiles/head_real_20261126.json`，属于暂定的规划模型，并非最终内外参标定结果。拟合工具及复现方式见 `../../Offline_calibration/README.md` 的头部对齐部分。
+
+新规划要求至少 **240 个拟合点 + 24 个验证点**；有新增覆盖收益时可继续增加至 360 个拟合点。候选点优化的是内角点凸包覆盖与姿态变化，板面白边不参与这个覆盖目标。每个采集点保留 2 秒停留。仍只运动右臂，左臂、腰部和头部固定；J6 ≤ +22°，原有其他关节范围、速度、加速度及碰撞检查保留。
+
+本次实际选出 **240 拟合 + 24 验证，共 264 个停点、528 张仿真图片**。整幅有效角点覆盖预测为 **左 68.25%、右 69.38%**，双目合计为 **68.81%**（分母为两张完整图像的总像素数）。若只看实拍角点总体包络内部，则分别为 88.08%、88.27%；两种分母不能混用，整幅 85% 目标尚未达到。
+
+仿真时长 **21 分 9 秒**。独立重载后验证了 6,927 个路径采样，528 张图片均检出并匹配 88 个角点，覆盖重播清零检查通过。左路第 136 张有强阴影，独立复核使用显式归一化/高精度原生 ROI 重检，误差 0.61 px；仍保留 2 px 上限。该重检记录在 `replay_verification.json` 中。
+
+- 角点距实拍训练角点总体包络至少 24 px，相邻角点间距至少 8 px，入射角不超过 55°。图像灰色区域表示未由现有实拍支持的规划区域，**不代表真实传感器边界或精确镜头遮挡**。
+- 相机 CAD 外壳未开透明镜头孔。新光心根据实拍拟合，光学渲染和可见性射线略过该未开孔外壳；整机视图和碰撞检测仍保留外壳。RGB 保留抗锯齿，分割 ID 使用独立无多重采样缓冲，避免 GPU 将物体 ID 混色。
+- 原 117 对图经原生 ROI 重检后，左 99 / 右 98 张成功检出。只统计拟合图片时，实拍角点覆盖为 **43.89% / 42.77%**；旧仿真同口径预测为 **48.73% / 47.01%**。此前约 88% 是含白边板面覆盖，不能当作有效角点覆盖。
+- 完整新结果及前后对比见新产物目录的 `report.md`、`validation_report.json`、`coverage_comparison.png` 和 `replay_verification.json`。仿真预测覆盖必须经下一轮实拍复核，点数增加不能保证相机所有像素均可被右臂覆盖。
+
+新格式明确标记为 `simulation_only`，现有 real 入口会拒绝直接执行此格式；远端原 117 点控制轨迹没有被这次仿真修改替换。
+
+重新生成（输出必须为新目录，中断恢复加 `--resume`）：
+
+```bash
+MUJOCO_GL=egl OPENBLAS_NUM_THREADS=1 \
+  /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
+  /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/plan_aligned_head_motion.py \
+  --fit-count 240 --max-fit-count 360 --validation-count 24 \
+  --output /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/artifacts/head_real_aligned_rebuild
+```
+
+本机若 EGL 自动选到软件渲染，可额外设置 `__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json` 使用已验证的 NVIDIA 渲染器。生成器复核 54,603 个候选后逐点渲染两路原生图片、检查全部 88 个角点，再连接和复核完整路径。有限候选搜索不保证全局最优。
+
+## 旧名义模型轨迹：117 点，现有 real 使用版本
 
 右臂 link6 对应 `arm_j6_r`。+22° 上限现已用于候选采样、缓存复核、局部细化、路径连接和最终复核；负向下限及其他关节约束沿用原规划设置。标定轨迹只运动右臂，左臂、腰部和头部固定在 pose2。对应 real 启动时先将双臂从实测姿态回到 pose2，再保持左臂、执行右臂轨迹；腰部电机不参与控制。
 
@@ -16,7 +54,7 @@
 | 整条路径复核 | 3,800 个采样，包含手部与支架 |
 | 仿真时长 / real 默认半速标称时长 | 10 分 41 秒 / 17 分 28 秒，real 另加启动与稳定等待 |
 
-产物位于 `artifacts/head_right_motion_j6_22_replanned_20261126/`。`trajectory.json` 为当前默认输入；`j6_angle_limit.png` 显示全程角度及 22° 上限，`live_coverage_preview.png` 为实时覆盖面板截图，`replay_verification.json` 保存重新载入场景后的全量复核结果。
+产物位于 `artifacts/head_right_motion_j6_22_replanned_20261126/`。其 `trajectory.json` 仍是真机入口的默认输入；`j6_angle_limit.png` 显示全程角度及 22° 上限，`live_coverage_preview.png` 为当时的实时覆盖面板截图，`replay_verification.json` 保存重新载入场景后的全量复核结果。
 
 ```bash
 env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
@@ -50,7 +88,7 @@ env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
   --speed 4
 ```
 
-该历史版本半速约 20 分 29 秒，另加启动及稳定等待；当前默认入口已改用上文的 117 点新选点轨迹。生成过程在 `replan_head_camera_site_limits.py`，约束在 `head_camera_site_limits.py`；重新生成时 `--output` 必须指定新目录。此限制是基于实测停滞留出的规划余量，不能解释为已查明机械极限或已完成真机验证。
+该历史版本半速约 20 分 29 秒，另加启动及稳定等待；当前 real 默认入口使用上文的 117 点名义模型轨迹。生成过程在 `replan_head_camera_site_limits.py`，约束在 `head_camera_site_limits.py`；重新生成时 `--output` 必须指定新目录。此限制是基于实测停滞留出的规划余量，不能解释为已查明机械极限或已完成真机验证。
 
 ## 原始仿真轨迹：修正前，仅供对照
 
@@ -106,6 +144,8 @@ MUJOCO_GL=egl /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
 ```
 
 ## 当前硬件：按实物照片安装掌侧小标定板
+
+此安装展示入口保留照片估计的初始几何；最新实拍拟合的有效安装变换用于本文顶部的轨迹场景，通过 `view_head_camera_motion.py` 查看。
 
 `view_end_board_setup.py` 按 2026-11-25 提供的两张实物照片更新：**保留灵巧手、移除腕部相机，在掌侧安装灰色包边框和 Q12-100-6**。另一侧按镜像装配。基座和腰部固定在 SDK pose2，双臂保持 pose2 零位。标定板是手腕的固定子体，随关节运动，不跟随观察视角。
 
