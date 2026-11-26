@@ -56,7 +56,7 @@ class BodyImuObserverTests(unittest.TestCase):
             observer.close()
         self.assertEqual(closed, [True])
 
-    def run_receiver(self, wire):
+    def run_receiver(self, wire, **options):
         closed = []
         samples = [wire]
 
@@ -95,8 +95,31 @@ class BodyImuObserverTests(unittest.TestCase):
             ),
         }
         with patch.dict(sys.modules, modules):
-            observer = BodyImuObserver("fake_no_network", URDF)
+            observer = BodyImuObserver("fake_no_network", URDF, **options)
         return observer, closed
+
+    def test_fixed_left_arm_reads_only_its_seven_positions(self):
+        wire = sample()
+        # Waist/base/right motor objects expose no fields to this observer.
+        wire.motor_state = [object()] * 12 + [SimpleNamespace(q=0.) for _ in range(7)] + [object()] * 16
+        observer, closed = self.run_receiver(wire, fixed_left_q=np.zeros(7))
+        try:
+            observer.wait_ready(timeout_s=1)
+            np.testing.assert_array_equal(observer.fixed_left_positions(), np.zeros(7))
+        finally:
+            observer.close()
+        self.assertEqual(closed, [True])
+
+    def test_fixed_left_arm_drift_and_nonfinite_feedback_stop_observer(self):
+        for bad in (.031, float("nan")):
+            wire = sample()
+            wire.motor_state = [object()] * 12 + [SimpleNamespace(q=bad) for _ in range(7)]
+            observer, _ = self.run_receiver(wire, fixed_left_q=np.zeros(7))
+            try:
+                with self.assertRaisesRegex(RuntimeError, "left arm"):
+                    observer.wait_ready(timeout_s=1)
+            finally:
+                observer.close()
 
     def test_read_only_receiver_gravity_freshness_and_close(self):
         observer, closed = self.run_receiver(sample())

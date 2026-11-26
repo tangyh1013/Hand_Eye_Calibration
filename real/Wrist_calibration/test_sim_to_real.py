@@ -480,9 +480,10 @@ class RuntimeTests(FeedbackFixtures, unittest.TestCase):
 class HardwareLifecycleTests(FeedbackFixtures, unittest.TestCase):
     """Run the real entry path only with injected in-memory hardware modules."""
 
-    def run_fake(self, failure=None, control_mode="direct"):
+    def run_fake(self, failure=None, control_mode="direct", *, source_plan=None):
         history = []
-        states = self.states(time.monotonic())
+        groups = ARM_GROUP_NAMES if source_plan is None else source_plan.groups
+        states = {g: s for g, s in self.states(time.monotonic()).items() if g in groups}
         callback_elapsed = 0.0
         if failure in ("startup_hold", "startup_transient"):
             states["left_arm"].position[0] = 0.02
@@ -506,8 +507,8 @@ class HardwareLifecycleTests(FeedbackFixtures, unittest.TestCase):
                 return state
 
             def set_positions(self, q, *, velocities, accelerations):
-                test.assertIn(self.group, ARM_GROUP_NAMES)
-                test.assertEqual(len(q), len(ARM_GROUP_NAMES[self.group]))
+                test.assertIn(self.group, groups)
+                test.assertEqual(len(q), len(groups[self.group]))
                 test.assertTrue(np.isfinite(accelerations).all())
                 if failure in ("startup_hold", "startup_transient") and callback_elapsed <= 2.0:
                     np.testing.assert_array_equal(q, entry_positions[self.group])
@@ -529,7 +530,12 @@ class HardwareLifecycleTests(FeedbackFixtures, unittest.TestCase):
                 history.append("gravity_" + self.group)
 
         class Observer:
-            def __init__(self, interface, urdf):
+            def __init__(self, interface, urdf, *, fixed_left_q=None):
+                if tuple(groups) == ("right_arm",):
+                    np.testing.assert_array_equal(fixed_left_q, np.zeros(7))
+                    history.append("observe_fixed_left")
+                else:
+                    test.assertIsNone(fixed_left_q)
                 history.append("observe_body_imu")
 
             def wait_ready(self, **kwargs):
@@ -544,9 +550,15 @@ class HardwareLifecycleTests(FeedbackFixtures, unittest.TestCase):
             def close(self):
                 history.append("observer_close")
 
+            def fixed_left_positions(self):
+                history.append("read_fixed_left")
+                if failure == "left_arm_drift" and callback_elapsed >= 0.1:
+                    raise RuntimeError("Read-only left arm departed pose2")
+                return np.zeros(7)
+
         class Robot:
             def __init__(self):
-                self.controllers = {g: Controller(g) for g in ARM_GROUP_NAMES}
+                self.controllers = {g: Controller(g) for g in groups}
                 self.stopped = False
                 self.faulted = False
 
@@ -554,14 +566,14 @@ class HardwareLifecycleTests(FeedbackFixtures, unittest.TestCase):
             def load_from_config(cls, **kwargs):
                 history.append("load")
                 config = json.loads(Path(kwargs["file_path"]).read_text())
-                test.assertEqual(set(config["controllers"]), set(ARM_GROUP_NAMES))
+                test.assertEqual(set(config["controllers"]), set(groups))
                 robot = cls()
                 robot.start()
                 return robot
 
             def start(self):
-                test.assertIn("gravity_left_arm", history)
-                test.assertIn("gravity_right_arm", history)
+                for group in groups:
+                    test.assertIn("gravity_" + group, history)
                 history.append("start")
 
             def stop(self):
@@ -577,7 +589,7 @@ class HardwareLifecycleTests(FeedbackFixtures, unittest.TestCase):
 
             def add_control_loop(self, callback, *controllers, **kwargs):
                 self.callback, self.owned = callback, controllers
-                test.assertEqual(len(controllers), 2)
+                test.assertEqual(tuple(c.group for c in controllers), tuple(groups))
 
             def stop_control_loops(self):
                 self.stopped = True
@@ -656,7 +668,7 @@ class HardwareLifecycleTests(FeedbackFixtures, unittest.TestCase):
             "left",
             {"id": "last_capture", "use": "fit", "gripper_frame": "arm_link7_l"},
         )
-        plan = replace(self.plan, segments=(segment,))
+        plan = replace(self.plan, segments=(segment,)) if source_plan is None else source_plan
         records = []
         def submit(record):
             if record.get("event") == "initial_position_ready":
@@ -669,7 +681,7 @@ class HardwareLifecycleTests(FeedbackFixtures, unittest.TestCase):
             test.assertIn("hold", history)
             test.assertNotIn("resume", history)
             test.assertFalse(any(h.startswith("send_") for h in history))
-            np.testing.assert_array_equal(homing.origin, np.r_[states["left_arm"].position, states["right_arm"].position])
+            np.testing.assert_array_equal(homing.origin, np.concatenate([states[g].position for g in groups]))
             history.append("homing_preflight")
             if failure == "preflight_rejected":
                 raise RuntimeError("Startup return preflight failed: collision")

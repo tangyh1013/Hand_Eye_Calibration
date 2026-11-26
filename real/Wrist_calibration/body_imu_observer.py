@@ -1,10 +1,10 @@
-"""Read body IMU for arm gravity compensation; never read waist motors or write DDS."""
+"""Read body IMU and optional fixed left-arm positions; no waist reads or DDS writes."""
 
 import threading
 import time
 
 import numpy as np
-from sim_to_real_plan import GripperKinematics
+from sim_to_real_plan import GripperKinematics, HOME_POSITION_TOLERANCE, vector
 from sim_to_real_runtime import STALE_S
 
 
@@ -24,7 +24,7 @@ def decode_body_imu_sample(sample):
 
 
 class BodyImuObserver:
-    def __init__(self, network_interface, urdf):
+    def __init__(self, network_interface, urdf, *, fixed_left_q=None):
         # Imported only by the explicit real path. Offline conversion has no DDS.
         from cyclonedds.core import DDSException, Policy, Qos
         from cyclonedds.sub import DataReader, Subscriber
@@ -34,6 +34,7 @@ class BodyImuObserver:
         from stark_sdk_py.dds import DdsConfig, DdsConnection
 
         self._imu_type = ImuState
+        self._fixed_left_q = None if fixed_left_q is None else vector(fixed_left_q, 7, "fixed left arm")
         self._dds_error_type = DDSException
         fk = GripperKinematics(urdf)
         rotation = (
@@ -79,6 +80,11 @@ class BodyImuObserver:
                     ):
                         continue
                     received_ns = time.monotonic_ns()
+                    left_q = None
+                    if self._fixed_left_q is not None:
+                        left_q = vector([m.q for m in sample.motor_state[12:19]], 7, "read-only left arm")
+                        if np.max(np.abs(left_q - self._fixed_left_q)) > HOME_POSITION_TOLERANCE:
+                            raise ValueError("Read-only left arm departed pose2; no left-arm commands are sent")
                     imu = decode_body_imu_sample(sample)
                     self._imu.update(
                         self._imu_type.from_wire_values(imu),
@@ -88,7 +94,7 @@ class BodyImuObserver:
                     if gravity is None:
                         raise ValueError("Body IMU gravity is unavailable")
                     gravity.setflags(write=False)
-                    self._snapshot = (received_ns, gravity)
+                    self._snapshot = (received_ns, gravity, left_q)
                     last_tick = int(sample.tick)
                     self._ready.set()
                 self._stop.wait(0.01)
@@ -114,6 +120,12 @@ class BodyImuObserver:
 
     def gravity(self):
         return self._read()[1].copy()
+
+    def fixed_left_positions(self):
+        positions = self._read()[2]
+        if positions is None:
+            raise RuntimeError("Fixed left-arm observation was not configured")
+        return positions.copy()
 
     def close(self):
         self._stop.set()

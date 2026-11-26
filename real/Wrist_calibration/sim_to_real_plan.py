@@ -141,10 +141,13 @@ class Segment:
     hold_s: float
     side: str
     capture: dict | None
+    joint_names: tuple[str, ...] = ARM_NAMES
 
     def __post_init__(self):
-        object.__setattr__(self, "origin", vector(self.origin, 14, "segment origin"))
-        object.__setattr__(self, "target", vector(self.target, 14, "segment target"))
+        if tuple(self.joint_names) not in (ARM_NAMES, ARM_GROUP_NAMES["right_arm"]):
+            raise ValueError("Segment must name both arms or exactly the right arm")
+        object.__setattr__(self, "origin", vector(self.origin, len(self.joint_names), "segment origin"))
+        object.__setattr__(self, "target", vector(self.target, len(self.joint_names), "segment target"))
         object.__setattr__(self, "move_s", number(self.move_s, "move_s", strict=True))
         object.__setattr__(self, "hold_s", number(self.hold_s, "hold_s"))
 
@@ -171,6 +174,26 @@ class Plan:
     fingerprints: dict
     board: dict
     bridge_path: Path
+
+    @property
+    def groups(self):
+        return ARM_GROUP_NAMES
+
+    @property
+    def joint_names(self):
+        return ARM_NAMES
+
+    @property
+    def capture_position_tolerance(self):
+        return SETTLED_POSITION_TOLERANCE
+
+    @property
+    def max_velocity(self):
+        return MAX_VELOCITY
+
+    @property
+    def max_acceleration(self):
+        return MAX_ACCELERATION
 
     def export(self):
         return {
@@ -227,71 +250,41 @@ class Plan:
 
 def prepare_homing(plan, observed_q):
     """Time a measured-pose return using the calibration speed/acceleration caps."""
-    segment = Segment(observed_q, np.zeros(14), 2.0, 1.0, "alignment", None)
+    segment = Segment(observed_q, np.zeros(len(plan.joint_names)), 2.0, 1.0, "alignment", None, plan.joint_names)
     for q in (segment.origin, segment.target):
         if np.any(q < plan.lower) or np.any(q > plan.upper):
             raise ValueError("Homing endpoint exceeds model joint limits")
     travel = float(np.max(np.abs(segment.target - segment.origin)))
     duration = max(
         segment.move_s,
-        1.875 * travel / (MAX_VELOCITY * plan.speed),
-        np.sqrt(10 / np.sqrt(3) * travel / (MAX_ACCELERATION * plan.speed**2)),
+        1.875 * travel / (plan.max_velocity * plan.speed),
+        np.sqrt(10 / np.sqrt(3) * travel / (plan.max_acceleration * plan.speed**2)),
     )
     return replace(segment, move_s=float(duration))
 
 
-def prepare_plan(source_path, config_path, sdk_root, *, side="both", speed=0.5):
-    source_path, config_path, sdk_root = map(Path, (source_path, config_path, sdk_root))
-    speed = number(speed, "speed", strict=True)
-    if speed > 1 or side not in ("left", "right", "both"):
-        raise ValueError("speed must be in (0, 1] and side must be left/right/both")
-    source = json.loads(source_path.read_text())
-    validate_manifest(source)
-    if (
-        source.get("format") != "sw1_wrist_calibration_preview_v1"
-        or source.get("simulation_only") is not True
-    ):
-        raise ValueError("Expected the original simulation-only calibration plan")
-    if source.get("interpolation") != "quintic_smoothstep":
-        raise ValueError("Only the validated quintic simulation path is supported")
-    urdf = sdk_urdf_path(source["source_urdf"], sdk_root)
-    pose_config = sdk_root / "example/cfg/sw1_pose_sequence_demo.json"
-    if (
-        digest(urdf) != source["source_urdf_sha256"]
-        or digest(pose_config) != source["pose_config_sha256"]
-    ):
-        raise ValueError("Simulation model or pose2 configuration has changed")
-    full_joints = joints(urdf)
-    names = source["joint_names"]
-    if len(names) != 14 or set(names) != set(ARM_NAMES):
-        raise ValueError("Simulation must contain exactly the 14 named arm joints")
-    order = [names.index(name) for name in ARM_NAMES]
-    origin = vector(source["initial_qpos"], 14, "initial_qpos")[order]
-    if np.any(origin != 0):
-        raise ValueError("The verified entry posture requires zero arm joints")
-    waist = vector(source["fixed_waist_pose2_rad"], 4, "pose2")
-    if not np.array_equal(waist, [0.6, -0.7, 0, 0]):
-        raise ValueError("The fixed waist must match the planned pose2")
-
+def validate_arm_config(config_path, sdk_root, full_joints, group_names=ARM_GROUP_NAMES):
+    """Validate exactly the declared controllers, bridge ranges and SDK limits."""
     config = json.loads(config_path.read_text())["controllers"]
-    if set(config) != set(ARM_GROUP_NAMES):
-        raise ValueError("Only left_arm and right_arm controllers are permitted")
+    if set(config) != set(group_names):
+        raise ValueError(f"Only {' and '.join(group_names)} controllers are permitted")
     bridge_paths = {
         (config_path.parent / c["dds_bridge_busi"]).resolve() for c in config.values()
     }
     if len(bridge_paths) != 1:
-        raise ValueError("Both arms must use one arms-only bridge configuration")
+        raise ValueError("Controlled arms must use one scoped bridge configuration")
     bridge_path = bridge_paths.pop()
     bridge = yaml.safe_load(bridge_path.read_text())
     pc = bridge["pc_bridge"]
-    expected_slots = [("left_arm", 2, 12, 7), ("right_arm", 3, 19, 7)]
+    motor_slots = {"left_arm": (2, 12, 7), "right_arm": (3, 19, 7)}
+    expected_slots = sorted((name, *motor_slots[name]) for name in group_names)
     slots = [
         (s["name"], s["shm_slot_index"], s["global_start_idx"], s["dof"])
         for s in pc["slots"]
     ]
     if sorted(slots) != expected_slots:
         raise ValueError(
-            "Bridge must contain only arm motor ranges 12..18 and 19..25; no waist hold slot"
+            "Bridge slots must exactly match the controlled arm scope; no other hold slot"
         )
     if not all(
         pc.get(k) is True
@@ -306,7 +299,7 @@ def prepare_plan(source_path, config_path, sdk_root, *, side="both", speed=0.5):
             "SDK Hold/feedback/parent-exit protections must remain enabled"
         )
     torque_limits = {}
-    for group, group_names in ARM_GROUP_NAMES.items():
+    for group, group_names in group_names.items():
         entry = config[group]
         if entry["type"] != "advanced_arm" or entry["control_fps"] != 200:
             raise ValueError(f"{group}: expected a 200 Hz advanced controller")
@@ -355,6 +348,44 @@ def prepare_plan(source_path, config_path, sdk_root, *, side="both", speed=0.5):
             raise ValueError(
                 f"{group}: leave network_interface empty to use the explicit CLI interface"
             )
+
+    return bridge_path, torque_limits
+
+
+def prepare_plan(source_path, config_path, sdk_root, *, side="both", speed=0.5):
+    source_path, config_path, sdk_root = map(Path, (source_path, config_path, sdk_root))
+    speed = number(speed, "speed", strict=True)
+    if speed > 1 or side not in ("left", "right", "both"):
+        raise ValueError("speed must be in (0, 1] and side must be left/right/both")
+    source = json.loads(source_path.read_text())
+    validate_manifest(source)
+    if (
+        source.get("format") != "sw1_wrist_calibration_preview_v1"
+        or source.get("simulation_only") is not True
+    ):
+        raise ValueError("Expected the original simulation-only calibration plan")
+    if source.get("interpolation") != "quintic_smoothstep":
+        raise ValueError("Only the validated quintic simulation path is supported")
+    urdf = sdk_urdf_path(source["source_urdf"], sdk_root)
+    pose_config = sdk_root / "example/cfg/sw1_pose_sequence_demo.json"
+    if (
+        digest(urdf) != source["source_urdf_sha256"]
+        or digest(pose_config) != source["pose_config_sha256"]
+    ):
+        raise ValueError("Simulation model or pose2 configuration has changed")
+    full_joints = joints(urdf)
+    names = source["joint_names"]
+    if len(names) != 14 or set(names) != set(ARM_NAMES):
+        raise ValueError("Simulation must contain exactly the 14 named arm joints")
+    order = [names.index(name) for name in ARM_NAMES]
+    origin = vector(source["initial_qpos"], 14, "initial_qpos")[order]
+    if np.any(origin != 0):
+        raise ValueError("The verified entry posture requires zero arm joints")
+    waist = vector(source["fixed_waist_pose2_rad"], 4, "pose2")
+    if not np.array_equal(waist, [0.6, -0.7, 0, 0]):
+        raise ValueError("The fixed waist must match the planned pose2")
+
+    bridge_path, torque_limits = validate_arm_config(config_path, sdk_root, full_joints)
 
     lower = np.array(
         [float(full_joints[n].find("limit").get("lower")) for n in ARM_NAMES]

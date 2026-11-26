@@ -4,7 +4,6 @@ import numpy as np
 
 from sim_to_real_plan import (
     ARM_GROUP_NAMES,
-    ARM_NAMES,
     HOME_POSITION_TOLERANCE,
     SETTLED_POSITION_TOLERANCE,
     vector,
@@ -17,26 +16,29 @@ SETTLE_TIMEOUT_S = 5.0
 MAX_TEMPERATURE_C = 75.0
 
 
-def arm_feedback(states):
-    return np.r_[states["left_arm"].position, states["right_arm"].position]
+def arm_feedback(states, groups=ARM_GROUP_NAMES):
+    return np.concatenate([states[group].position for group in groups])
 
 
-def velocities(states):
-    return np.concatenate([states[group].velocity for group in ARM_GROUP_NAMES])
+def velocities(states, groups=ARM_GROUP_NAMES):
+    return np.concatenate([states[group].velocity for group in groups])
 
 
 class FeedbackGuard:
     def __init__(self, plan):
         self.plan = plan
+        self.groups = plan.groups
+        self.names = plan.joint_names
         self.last_ticks = {}
         self.last_progress = {}
 
     def start_ready(self, states):
         """Wait for a stationary measured hold before the preflighted return."""
-        return np.max(np.abs(velocities(states))) <= SETTLED_VELOCITY
+        return np.max(np.abs(velocities(states, self.groups))) <= SETTLED_VELOCITY
 
     def check(self, states, now, desired_q):
-        for group, names in ARM_GROUP_NAMES.items():
+        desired_q = vector(desired_q, len(self.names), "desired arm positions")
+        for group, names in self.groups.items():
             state = states[group]
             for field in ("position", "velocity", "torque"):
                 values = np.asarray(getattr(state, field))
@@ -71,14 +73,14 @@ class FeedbackGuard:
                 raise RuntimeError(
                     f"{group}: observed torque exceeds its configured peak limit"
                 )
-        observed_q = arm_feedback(states)
+        observed_q = arm_feedback(states, self.groups)
         if np.any(observed_q < self.plan.lower) or np.any(observed_q > self.plan.upper):
             raise RuntimeError("Observed arm position exceeds model limits")
         error = observed_q - desired_q
         if np.max(np.abs(error)) > TRACKING_TOLERANCE:
             index = int(np.argmax(np.abs(error)))
             raise RuntimeError(
-                f"Arm tracking error exceeds 0.10 rad: {ARM_NAMES[index]}, "
+                f"Arm tracking error exceeds 0.10 rad: {self.names[index]}, "
                 f"desired_q_rad={desired_q[index]:.6f}, "
                 f"observed_q_rad={observed_q[index]:.6f}, error_rad={error[index]:.6f}"
             )
@@ -87,10 +89,16 @@ class FeedbackGuard:
 class SettledReplay:
     """One monotonic clock. Each segment waits for a continuous stable dwell."""
 
-    def __init__(self, segments):
+    def __init__(self, segments, *, position_tolerance=SETTLED_POSITION_TOLERANCE):
         self.segments = tuple(segments)
         if not self.segments:
             raise ValueError("Replay requires at least one segment")
+        self.names = self.segments[0].joint_names
+        if any(s.joint_names != self.names for s in self.segments):
+            raise ValueError("All replay segments must control the same joints")
+        if not np.isfinite(position_tolerance) or not 0 < position_tolerance <= SETTLED_POSITION_TOLERANCE:
+            raise ValueError("Invalid capture position tolerance")
+        self.position_tolerance = float(position_tolerance)
         self.index = 0
         self.started = 0.0
         self.stable_since = None
@@ -101,8 +109,8 @@ class SettledReplay:
     def step(self, elapsed, observed_q, observed_velocity):
         if not np.isfinite(elapsed) or elapsed < self.last_elapsed or self.done:
             raise ValueError("Invalid replay time or playback is already complete")
-        observed_q = vector(observed_q, 14, "observed arm positions")
-        observed_velocity = vector(observed_velocity, 14, "observed arm velocity")
+        observed_q = vector(observed_q, len(self.names), "observed arm positions")
+        observed_velocity = vector(observed_velocity, len(self.names), "observed arm velocity")
         interval = elapsed - self.last_elapsed
         position_velocity = None
         if self.last_observed_q is not None and interval > 0:
@@ -118,7 +126,7 @@ class SettledReplay:
             position_tolerance = (
                 HOME_POSITION_TOLERANCE
                 if segment.side == "alignment"
-                else SETTLED_POSITION_TOLERANCE
+                else self.position_tolerance
             )
             if local - segment.move_s > segment.hold_s + SETTLE_TIMEOUT_S:
                 index = int(np.argmax(error))
@@ -128,7 +136,7 @@ class SettledReplay:
                 )
                 raise TimeoutError(
                     f"Segment {self.index} ({segment.side}): feedback did not settle before timeout; "
-                    f"max position error={error[index]:.6f} rad at {ARM_NAMES[index]} "
+                    f"max position error={error[index]:.6f} rad at {self.names[index]} "
                     f"(limit={position_tolerance:.6f}), "
                     f"position-derived max speed={position_speed} rad/s "
                     f"(limit={SETTLED_VELOCITY:.6f}), "
@@ -152,6 +160,8 @@ class SettledReplay:
                         **segment.capture,
                         "side": segment.side,
                         "elapsed_s": elapsed,
+                        "stable_start_elapsed_s": self.stable_since,
+                        "stable_duration_s": elapsed - self.stable_since,
                         "settled_position_velocity_rad_s": position_velocity.tolist(),
                     }
                 elif segment.side == "alignment":
