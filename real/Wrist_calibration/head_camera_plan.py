@@ -25,6 +25,22 @@ SIM_DIR = Path(__file__).resolve().parents[2] / "sim/Wrist_calibration"
 SIM_PLAN = SIM_DIR / "artifacts/head_right_motion/trajectory.json"
 
 
+def validate_assembly(actual, expected):
+    """Keep metadata exact; tolerate platform roundoff only in computed poses."""
+    if {k: v for k, v in actual.items() if k != "arms"} != {
+        k: v for k, v in expected.items() if k != "arms"
+    } or actual["arms"].keys() != expected["arms"].keys():
+        raise ValueError("Board assembly differs from the planned configuration")
+    for side, poses in actual["arms"].items():
+        reference = expected["arms"][side]
+        if poses.keys() != reference.keys():
+            raise ValueError(f"Board assembly pose fields differ: {side}")
+        for name, values in poses.items():
+            a, b = np.asarray(values), np.asarray(reference[name])
+            if a.shape != b.shape or not np.allclose(a, b, rtol=0, atol=1e-12):
+                raise ValueError(f"Board assembly pose differs: {side}.{name}")
+
+
 @dataclass(frozen=True)
 class HeadPlan(Plan):
     geometry_verification: dict
@@ -132,8 +148,7 @@ def prepare_head_plan(source_path, config_path, sdk_root, *, speed=0.5):
     _, model, data = build_scene()
     motion = HeadMotion(source_path, model)
     current_assembly = scene_metadata(data, BOARD_SIZE)
-    if source["assembly"] != current_assembly:
-        raise ValueError("Board assembly differs from the planned configuration")
+    validate_assembly(current_assembly, source["assembly"])
     for eye, recorded in source["head_cameras"].items():
         position, rotation = camera_pose(data, eye)
         np.testing.assert_allclose(position, recorded["position_base_m"], atol=1e-9)

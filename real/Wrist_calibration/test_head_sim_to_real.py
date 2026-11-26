@@ -107,6 +107,29 @@ def test_actual_plan_keeps_172_stops_and_overrides_dwell(head_plan):
         assert segment.joint_names == RIGHT_NAMES
 
 
+def test_assembly_comparison_accepts_roundoff_but_rejects_model_changes():
+    from copy import deepcopy
+    from head_camera_plan import SIM_PLAN, validate_assembly
+
+    reference = json.loads(SIM_PLAN.read_text())["assembly"]
+    rounded = deepcopy(reference)
+    rounded["arms"]["right"]["T_arm_link7_board"][0][0] += 3e-15
+    validate_assembly(rounded, reference)
+    for change in ("translation", "nan", "shape", "metadata"):
+        modified = deepcopy(reference)
+        position = modified["arms"]["right"]["board_center_base_m"]
+        if change == "translation":
+            position[0] += 1e-6
+        elif change == "nan":
+            position[0] = float("nan")
+        elif change == "shape":
+            position.append(0.0)
+        else:
+            modified["board"]["square_size_m"] += 1e-15
+        with pytest.raises(ValueError, match="Board assembly"):
+            validate_assembly(modified, reference)
+
+
 def test_full_offline_replay_records_stable_windows_and_actual_wrist_fk(tmp_path, monkeypatch):
     import head_camera_sim_to_real as entry
 
