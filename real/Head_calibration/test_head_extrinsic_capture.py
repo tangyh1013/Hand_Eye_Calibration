@@ -10,7 +10,7 @@ import pytest
 from real.Head_calibration.head_camera_plan import prepare_head_plan, build_head_homing_scene
 from real.common.replay import SDK_ROOT
 from sim.Head_calibration.aligned_head_scene import build_scene
-from sim.Head_calibration.head_extrinsic_motion import DEFAULT_EXTRINSIC_TRAJECTORY
+from real.common.paths import HEAD_EXTRINSIC_PLAN as DEFAULT_EXTRINSIC_TRAJECTORY
 
 CONFIG = Path(__file__).with_name("head_camera_robot_config.json")
 pytestmark = pytest.mark.skipif(

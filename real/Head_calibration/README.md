@@ -4,7 +4,7 @@
 
 ## 外参专用采集：60 拟合 + 12 验证
 
-新增 **`head_extrinsic_capture.py`**，默认读取 `output/sim/Head_calibration/artifacts/head_extrinsic_right_20261126/trajectory.json`。只做数据采集，**不要求提供内参，不在运动中或采集结束后求解外参**。正式 K/D 稍后接入离线求解；现有实拍拟合模型只用于轨迹可见性与装配几何预测。
+新增 **`head_extrinsic_capture.py`**，默认读取 `plans/Head_calibration/head_extrinsic_right_20261126/trajectory.json`。只做数据采集，**不要求提供内参，不在运动中或采集结束后求解外参**。正式 K/D 稍后接入离线求解；现有实拍拟合模型只用于轨迹可见性与装配几何预测。
 
 启动时双臂先回 pose2，随后左臂保持零位、右臂执行 72 个拍照点，正常结束回 pose2。腰部电机不注册、不控制、不读取或记录。J6 正向上限 +22°。每点连续稳定满 1 秒后，两路各选一张图，保持原有 2 秒稳定窗口；原生 **1632×1264、60 Hz**，不缩放、不裁切、不做应用层去畸变。
 
@@ -39,7 +39,7 @@ docker exec -it stark-sdk-py-dev-1 \
 
 ## 原 117 点方案：双臂启动回 pose2，随后右手持板标定
 
-入口为 **`head_camera_sim_to_real.py`**，读取 `output/sim/Head_calibration/artifacts/head_right_motion_j6_22_replanned_20261126/trajectory.json`，对应 Q12-100-6 掌侧支架及 1632×1264 头部双目仿真。全部 **117 个拍照点（105 拟合 + 12 验证）连续稳定停留至少 2 秒**，移动中不产生采集事件。在 J6 上限内重新搜索、选点、排序并检查连接路径，使用五次插值，正常结束时右臂回到 pose2 零位。
+入口为 **`head_camera_sim_to_real.py`**，读取 `plans/Head_calibration/head_right_motion_j6_22_replanned_20261126/trajectory.json`，对应 Q12-100-6 掌侧支架及 1632×1264 头部双目仿真。全部 **117 个拍照点（105 拟合 + 12 验证）连续稳定停留至少 2 秒**，移动中不产生采集事件。在 J6 上限内重新搜索、选点、排序并检查连接路径，使用五次插值，正常结束时右臂回到 pose2 零位。
 
 **当前 `--execute` 同时采集两路头部图像**：原生 **1632×1264、60 Hz** 连续读帧，在每点连续稳定满 **1 秒后的第一帧**各保存一张无损 PNG，随后完成原有 2 秒稳定停留。完整运行得到左、右各 117 张，共 234 张。数据全部保存在运行机器；在 Thor 上执行就保存在 Thor，完成后直接在 Thor 生成覆盖率图，不自动传回开发机。`--dry-run` 只作离线回放，不打开相机、不连接机器人。
 
@@ -122,3 +122,5 @@ python -m pytest -q real/Head_calibration real/common
 ```
 
 历史运行记录随目录迁移，内部记录的原路径与源文件哈希原样保留，供追溯使用。
+
+真机启动读取工程根目录 `plans/` 中的固定轨迹和场景，不依赖 `output/`。在没有采集或处理任务运行时，可以清空 `output/` 后重新录制；`plans/`、执行代码及配置应保留。

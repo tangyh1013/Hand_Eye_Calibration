@@ -9,11 +9,12 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from real.common.replay import SDK_ROOT, ENO_ROOT, CaptureWriter, dry_run, execute, write_run_inputs
+from real.common.paths import WRIST_LEGACY_PLAN
 from real.Wrist_calibration.sim_to_real_plan import prepare_plan
 from real.Wrist_calibration.startup_homing import preflight_homing
 
 HERE = Path(__file__).resolve().parent
-SIM_PLAN = HERE.parents[1] / "output/sim/Wrist_calibration/artifacts/calibration_motion/trajectory.json"
+SIM_PLAN = WRIST_LEGACY_PLAN
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)

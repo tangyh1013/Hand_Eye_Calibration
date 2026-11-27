@@ -21,12 +21,13 @@ from real.common.motion import (
     vector,
 )
 from sim.Head_calibration.head_camera_site_limits import (
-    DEFAULT_TRAJECTORY, RIGHT_J6_UPPER_RAD, SITE_CONSTRAINTS, apply_site_limits,
+    RIGHT_J6_UPPER_RAD, SITE_CONSTRAINTS, apply_site_limits,
 )
+from real.common.paths import HEAD_LEGACY_PLAN
 
 CAPTURE_DWELL_S = 2.0
 SIM_DIR = Path(__file__).resolve().parents[2] / "sim/Head_calibration"
-SIM_PLAN = DEFAULT_TRAJECTORY
+SIM_PLAN = HEAD_LEGACY_PLAN
 
 
 def validate_assembly(actual, expected):

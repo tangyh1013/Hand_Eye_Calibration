@@ -15,7 +15,7 @@ from real.common.motion import digest
 from real.common.replay import SDK_ROOT, ENO_ROOT, CaptureWriter, dry_run, execute, write_run_inputs
 from real.Wrist_calibration.wrist_extrinsic_plan import prepare_extrinsic_plan
 from real.Wrist_calibration.startup_homing import preflight_homing
-from sim.Wrist_calibration.wrist_extrinsic_motion import DEFAULT_TRAJECTORY
+from real.common.paths import WRIST_EXTRINSIC_PLAN as DEFAULT_TRAJECTORY
 
 HERE = Path(__file__).resolve().parent
 

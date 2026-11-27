@@ -28,7 +28,7 @@ from real.common.runtime import FeedbackGuard, SettledReplay
 HERE = Path(__file__).resolve().parent
 SIM_PLAN = (
     HERE.parents[1]
-    / "output/sim/Wrist_calibration/artifacts/calibration_motion/trajectory.json"
+    / "plans/Wrist_calibration/calibration_motion/trajectory.json"
 )
 SDK = sim_to_real.SDK_ROOT
 CONFIG = HERE / "robot_config.json"

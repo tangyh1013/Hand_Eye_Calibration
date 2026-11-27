@@ -6,7 +6,7 @@
 
 ## 当前：外参数据采集入口
 
-使用 **`wrist_extrinsic_capture.py`**。默认读取 `output/sim/Wrist_calibration/artifacts/wrist_extrinsic_20261126/trajectory.json`，只保存图像和实测数据，之后另行用正式内参离线求外参。默认 dry-run 不连接相机或机器人。
+使用 **`wrist_extrinsic_capture.py`**。默认读取 `plans/Wrist_calibration/wrist_extrinsic_20261126/trajectory.json`，只保存图像和实测数据，之后另行用正式内参离线求外参。默认 dry-run 不连接相机或机器人。
 
 腕部相机需要装回固定腕部安装位，观察场景中的 **Q12-800-60、800×600 mm 固定大板**，板中心 `base_link=[1.25, 0, 0.95] m`。手持 Q12-100-6 小板属于头部标定任务。当前仿真沿用相机无遮挡假设，固定板及躯干在采集过程中必须保持不动。
 
@@ -70,7 +70,7 @@ python -m real.Wrist_calibration.coverage_report /absolute/path/to/dataset --wor
 
 ## 腕部相机观察远处固定板
 
-真机入口为 `sim_to_real.py`，从 `output/sim/Wrist_calibration/artifacts/calibration_motion/trajectory.json` 读取已规划的轨迹。本目录负责关节运动和停点记录，仿真与渲染仍在 `sim/Wrist_calibration/`。
+真机入口为 `sim_to_real.py`，从 `plans/Wrist_calibration/calibration_motion/trajectory.json` 读取已规划的轨迹。本目录负责关节运动和停点记录，仿真与渲染仍在 `sim/Wrist_calibration/`。
 
 控制流程参考 `stark_eno_test/durability/real_arm/sw1_arm_load_test.py` 和 `sw1_arm_pose_switch_enoa1.py`，复用 `durability/common` 中的双臂驱动启动检查、时序预算和遥测收尾。当前实现已通过离线和模拟硬件测试，尚未在真机上执行。
 
@@ -163,3 +163,5 @@ python -m pytest -q real/Wrist_calibration real/common
 测试使用内存中的假控制器验证正常结束、驱动故障、起始姿态错误、只读反馈故障和中断后的关闭顺序，不会实例化真实 Robot 或建立 DDS 连接。只读订阅测试验证完全没有腰部反馈时仍可获取机身 IMU、IMU 单位及安装旋转，并覆盖 IMU 失效和过期。启动保持测试覆盖持续刷新、短时速度尖峰后继续等待、持续不稳定时超时退出、驱动故障与中断停止。故障清理测试验证直接经 SDK close 收尾，保留原始错误，不向已故障的 SHM 通道再次请求 Hold。双臂守卫和到位判定只使用 14 个臂关节；记录测试核对所有 108 个停点的变换及腰部假设标记。原生帧测试用 g++ 编译 SDK 的真实 `bridge_domain.h`，检查启动、运动、停止三阶段未配置的腰部等槽位始终全零；不启动 bridge 进程。
 
 回零回归测试覆盖非零起点的平滑接管、速度与加速度上限、预检拒绝时不启动运动、未回到零位时不进入标定，以及已记录中断姿态的真实模型路径预检。所有自动化测试均为离线或假控制器，不启动真机。
+
+真机启动读取工程根目录 `plans/` 中的固定轨迹和场景，不依赖 `output/`。在没有采集或处理任务运行时，可以清空 `output/` 后重新录制；`plans/`、执行代码及配置应保留。

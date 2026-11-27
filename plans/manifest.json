@@ -1,0 +1,13 @@
+{
+  "purpose": "Verified real-runtime inputs; independent of disposable output data",
+  "files_sha256": {
+    "Head_calibration/head_extrinsic_right_20261126/trajectory.json": "05b82544020c9cd985687eb874aaf09c9d6d6c42b5029185208986aa06ac5dfd",
+    "Head_calibration/head_extrinsic_right_20261126/scene.xml": "56ec3e500b493a4b7a463776f85088214e1887b83183fd22743409bfe24cadbe",
+    "Head_calibration/head_extrinsic_right_20261126/profile.json": "8b931a04e9a8b64d2df74f96632e27f6874e1aabe07fb01d773535dd97fe2364",
+    "Head_calibration/head_right_motion_j6_22_replanned_20261126/trajectory.json": "22a1dbd6696a72bf72843171bef04626bdf97780a63c97970a72cf0099fc5df6",
+    "Head_calibration/head_right_motion_j6_22_replanned_20261126/scene.xml": "624453493acbe91622065c033e4fb9d2d633ec15727aad806d1e56b26383f15e",
+    "Wrist_calibration/wrist_extrinsic_20261126/trajectory.json": "1e9fc5e37169e01e257048d8e48c70182a923a8c509772f77b213221476b4496",
+    "Wrist_calibration/wrist_extrinsic_20261126/scene.xml": "a7dea66ada7b957bcac2382226f9519c05b5296d8e4b47fc251115ba3fc38b61",
+    "Wrist_calibration/calibration_motion/trajectory.json": "1efb38f2fe098ecac26f27af9599cc89b63b6ca7c16fd82fce09034a32fcb5e1"
+  }
+}

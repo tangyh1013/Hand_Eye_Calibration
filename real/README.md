@@ -19,3 +19,5 @@ docker exec -it stark-sdk-py-dev-1 \
   python /root/application_ws/Hand_Eye_Calibration/real/Head_calibration/head_extrinsic_capture.py \
   eth0 --execute --speed 1.0
 ```
+
+真机使用的四套固定轨迹及必要场景、对齐参数已独立保存在工程根目录 `plans/`，通过 `common/paths.py` 指定默认路径。`output/` 仅用于运行产物；在没有任务运行时可清空整个 `output/`，不影响下一次真机启动。原始图像删除后无法继续用于离线标定。仿真图片和覆盖率缓存删除后需要重新生成。

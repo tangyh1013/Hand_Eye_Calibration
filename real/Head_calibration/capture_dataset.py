@@ -89,6 +89,7 @@ class HeadCaptureSession:
             self.manifest["capture_code_sha256"][source.name] = digest(source)
         (code / "common").mkdir()
         for filename in (
+            "paths.py",
             "replay.py",
             "runtime.py",
             "motion.py",

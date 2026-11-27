@@ -1,0 +1,695 @@
+<mujoco model="SW1_V2_right_arm_head_camera_calibration">
+  <compiler angle="radian" />
+
+  <visual>
+    <global offwidth="1632" offheight="1632" />
+    <headlight ambient="0.35 0.35 0.35" diffuse="0.55 0.55 0.55" specular="0.1 0.1 0.1" />
+    <map znear="0.001" />
+  </visual>
+
+  <asset>
+    <texture type="skybox" colorspace="auto" name="studio_sky" builtin="gradient" rgb1="0.8 0.86 0.92" rgb2="0.4 0.48 0.58" width="512" height="3072" />
+    <mesh name="chassis_base" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/chassis_base.stl" />
+    <mesh name="chassis_suspension" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/chassis_suspension.stl" />
+    <mesh name="left_front_steer_link" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/left_front_steer_link.stl" />
+    <mesh name="left_front_wheel_link" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/left_front_wheel_link.stl" />
+    <mesh name="left_rear_steer_link" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/left_rear_steer_link.stl" />
+    <mesh name="left_rear_wheel_link" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/left_rear_wheel_link.stl" />
+    <mesh name="right_front_steer_link" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/right_front_steer_link.stl" />
+    <mesh name="right_front_wheel_link" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/right_front_wheel_link.stl" />
+    <mesh name="right_rear_steer_link" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/right_rear_steer_link.stl" />
+    <mesh name="right_rear_wheel_link" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/right_rear_wheel_link.stl" />
+    <mesh name="body_link1" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/body_link1.stl" />
+    <mesh name="body_link2" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/body_link2.stl" />
+    <mesh name="body_link3" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/body_link3.stl" />
+    <mesh name="body_face" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/body_face.stl" />
+    <mesh name="arm_left_link1" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/arm_left_link1.stl" />
+    <mesh name="arm_left_link2" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/arm_left_link2.stl" />
+    <mesh name="arm_left_link3" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/arm_left_link3.stl" />
+    <mesh name="arm_left_link4" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/arm_left_link4.stl" />
+    <mesh name="arm_left_link5" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/arm_left_link5.stl" />
+    <mesh name="arm_left_link6" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/arm_left_link6.stl" />
+    <mesh name="arm_left_link7_rev" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/arm_left_link7_rev.stl" scale="0.001 0.001 0.001" />
+    <mesh name="arm_right_link1" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/arm_right_link1.stl" />
+    <mesh name="arm_right_link2" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/arm_right_link2.stl" />
+    <mesh name="arm_right_link3" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/arm_right_link3.stl" />
+    <mesh name="arm_right_link4" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/arm_right_link4.stl" />
+    <mesh name="arm_right_link5" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/arm_right_link5.stl" />
+    <mesh name="arm_right_link6" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/arm_right_link6.stl" />
+    <mesh name="arm_right_link7_rev" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/arm_right_link7_rev.stl" scale="0.001 0.001 0.001" />
+    <mesh name="r_mount" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/r_mount.STL" />
+    <mesh name="l_mount" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/l_mount.STL" />
+    <mesh name="r_wrist" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/r_wrist.STL" />
+    <mesh name="r_thumb_proximal" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/r_thumb_proximal.STL" />
+    <mesh name="r_thumb_proximal_abd" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/r_thumb_proximal_abd.STL" />
+    <mesh name="r_thumb_middle" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/r_thumb_middle.STL" />
+    <mesh name="r_thumb_distal" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/r_thumb_distal.STL" />
+    <mesh name="r_index_finger_proximal" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/r_index_finger_proximal.STL" />
+    <mesh name="r_index_finger_proximal_abd" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/r_index_finger_proximal_abd.STL" />
+    <mesh name="r_index_finger_middle" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/r_index_finger_middle.STL" />
+    <mesh name="r_index_finger_distal" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/r_index_finger_distal.STL" />
+    <mesh name="r_middle_finger_proximal" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/r_middle_finger_proximal.STL" />
+    <mesh name="r_middle_finger_proximal_abd" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/r_middle_finger_proximal_abd.STL" />
+    <mesh name="r_middle_finger_middle" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/r_middle_finger_middle.STL" />
+    <mesh name="r_middle_finger_distal" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/r_middle_finger_distal.STL" />
+    <mesh name="r_ring_finger_proximal" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/r_ring_finger_proximal.STL" />
+    <mesh name="r_ring_finger_proximal_abd" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/r_ring_finger_proximal_abd.STL" />
+    <mesh name="r_ring_finger_middle" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/r_ring_finger_middle.STL" />
+    <mesh name="r_ring_finger_distal" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/r_ring_finger_distal.STL" />
+    <mesh name="r_pinky_proximal" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/r_pinky_proximal.STL" />
+    <mesh name="r_pinky_proximal_abd" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/r_pinky_proximal_abd.STL" />
+    <mesh name="r_pinky_middle" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/r_pinky_middle.STL" />
+    <mesh name="r_pinky_distal" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/r_pinky_distal.STL" />
+    <mesh name="l_wrist" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/l_wrist.STL" />
+    <mesh name="l_thumb_proximal" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/l_thumb_proximal.STL" />
+    <mesh name="l_thumb_proximal_abd" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/l_thumb_proximal_abd.STL" />
+    <mesh name="l_thumb_middle" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/l_thumb_middle.STL" />
+    <mesh name="l_thumb_distal" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/l_thumb_distal.STL" />
+    <mesh name="l_index_finger_proximal" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/l_index_finger_proximal.STL" />
+    <mesh name="l_index_finger_proximal_abd" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/l_index_finger_proximal_abd.STL" />
+    <mesh name="l_index_finger_middle" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/l_index_finger_middle.STL" />
+    <mesh name="l_index_finger_distal" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/l_index_finger_distal.STL" />
+    <mesh name="l_middle_finger_proximal" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/l_middle_finger_proximal.STL" />
+    <mesh name="l_middle_finger_proximal_abd" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/l_middle_finger_proximal_abd.STL" />
+    <mesh name="l_middle_finger_middle" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/l_middle_finger_middle.STL" />
+    <mesh name="l_middle_finger_distal" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/l_middle_finger_distal.STL" />
+    <mesh name="l_ring_finger_proximal" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/l_ring_finger_proximal.STL" />
+    <mesh name="l_ring_finger_proximal_abd" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/l_ring_finger_proximal_abd.STL" />
+    <mesh name="l_ring_finger_middle" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/l_ring_finger_middle.STL" />
+    <mesh name="l_ring_finger_distal" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/l_ring_finger_distal.STL" />
+    <mesh name="l_pinky_proximal" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/l_pinky_proximal.STL" />
+    <mesh name="l_pinky_proximal_abd" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/l_pinky_proximal_abd.STL" />
+    <mesh name="l_pinky_middle" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/l_pinky_middle.STL" />
+    <mesh name="l_pinky_distal" file="/home/tang/Project/Stark/stark_sdk_py/src/stark_sdk_py/descriptor/es1_v2_wujibeta2_wristcam_urdf/meshes/l_pinky_distal.STL" />
+    <mesh name="holder_frame" vertex="0.056 0.052 0 0.0559231 0.0527804 0 0.0556955 0.0535307 0 0.0553259 0.0542223 0 0.0548284 0.0548284 0 0.0542223 0.0553259 0 0.0535307 0.0556955 0 0.0527804 0.0559231 0 0.052 0.056 0 -0.052 0.056 0 -0.0527804 0.0559231 0 -0.0535307 0.0556955 0 -0.0542223 0.0553259 0 -0.0548284 0.0548284 0 -0.0553259 0.0542223 0 -0.0556955 0.0535307 0 -0.0559231 0.0527804 0 -0.056 0.052 0 -0.056 -0.052 0 -0.0559231 -0.0527804 0 -0.0556955 -0.0535307 0 -0.0553259 -0.0542223 0 -0.0548284 -0.0548284 0 -0.0542223 -0.0553259 0 -0.0535307 -0.0556955 0 -0.0527804 -0.0559231 0 -0.052 -0.056 0 0.052 -0.056 0 0.0527804 -0.0559231 0 0.0535307 -0.0556955 0 0.0542223 -0.0553259 0 0.0548284 -0.0548284 0 0.0553259 -0.0542223 0 0.0556955 -0.0535307 0 0.0559231 -0.0527804 0 0.056 -0.052 0 0.046 0.034 0 0.0457694 0.0363411 0 0.0450866 0.0385922 0 0.0439776 0.0406668 0 0.0424853 0.0424853 0 0.0406668 0.0439776 0 0.0385922 0.0450866 0 0.0363411 0.0457694 0 0.034 0.046 0 -0.034 0.046 0 -0.0363411 0.0457694 0 -0.0385922 0.0450866 0 -0.0406668 0.0439776 0 -0.0424853 0.0424853 0 -0.0439776 0.0406668 0 -0.0450866 0.0385922 0 -0.0457694 0.0363411 0 -0.046 0.034 0 -0.046 -0.034 0 -0.0457694 -0.0363411 0 -0.0450866 -0.0385922 0 -0.0439776 -0.0406668 0 -0.0424853 -0.0424853 0 -0.0406668 -0.0439776 0 -0.0385922 -0.0450866 0 -0.0363411 -0.0457694 0 -0.034 -0.046 0 0.034 -0.046 0 0.0363411 -0.0457694 0 0.0385922 -0.0450866 0 0.0406668 -0.0439776 0 0.0424853 -0.0424853 0 0.0439776 -0.0406668 0 0.0450866 -0.0385922 0 0.0457694 -0.0363411 0 0.046 -0.034 0 0.056 0.052 0.007 0.0559231 0.0527804 0.007 0.0556955 0.0535307 0.007 0.0553259 0.0542223 0.007 0.0548284 0.0548284 0.007 0.0542223 0.0553259 0.007 0.0535307 0.0556955 0.007 0.0527804 0.0559231 0.007 0.052 0.056 0.007 -0.052 0.056 0.007 -0.0527804 0.0559231 0.007 -0.0535307 0.0556955 0.007 -0.0542223 0.0553259 0.007 -0.0548284 0.0548284 0.007 -0.0553259 0.0542223 0.007 -0.0556955 0.0535307 0.007 -0.0559231 0.0527804 0.007 -0.056 0.052 0.007 -0.056 -0.052 0.007 -0.0559231 -0.0527804 0.007 -0.0556955 -0.0535307 0.007 -0.0553259 -0.0542223 0.007 -0.0548284 -0.0548284 0.007 -0.0542223 -0.0553259 0.007 -0.0535307 -0.0556955 0.007 -0.0527804 -0.0559231 0.007 -0.052 -0.056 0.007 0.052 -0.056 0.007 0.0527804 -0.0559231 0.007 0.0535307 -0.0556955 0.007 0.0542223 -0.0553259 0.007 0.0548284 -0.0548284 0.007 0.0553259 -0.0542223 0.007 0.0556955 -0.0535307 0.007 0.0559231 -0.0527804 0.007 0.056 -0.052 0.007 0.046 0.034 0.007 0.0457694 0.0363411 0.007 0.0450866 0.0385922 0.007 0.0439776 0.0406668 0.007 0.0424853 0.0424853 0.007 0.0406668 0.0439776 0.007 0.0385922 0.0450866 0.007 0.0363411 0.0457694 0.007 0.034 0.046 0.007 -0.034 0.046 0.007 -0.0363411 0.0457694 0.007 -0.0385922 0.0450866 0.007 -0.0406668 0.0439776 0.007 -0.0424853 0.0424853 0.007 -0.0439776 0.0406668 0.007 -0.0450866 0.0385922 0.007 -0.0457694 0.0363411 0.007 -0.046 0.034 0.007 -0.046 -0.034 0.007 -0.0457694 -0.0363411 0.007 -0.0450866 -0.0385922 0.007 -0.0439776 -0.0406668 0.007 -0.0424853 -0.0424853 0.007 -0.0406668 -0.0439776 0.007 -0.0385922 -0.0450866 0.007 -0.0363411 -0.0457694 0.007 -0.034 -0.046 0.007 0.034 -0.046 0.007 0.0363411 -0.0457694 0.007 0.0385922 -0.0450866 0.007 0.0406668 -0.0439776 0.007 0.0424853 -0.0424853 0.007 0.0439776 -0.0406668 0.007 0.0450866 -0.0385922 0.007 0.0457694 -0.0363411 0.007 0.046 -0.034 0.007" face="0 36 37 0 37 1 72 73 109 72 109 108 0 1 73 0 73 72 36 108 109 36 109 37 1 37 38 1 38 2 73 74 110 73 110 109 1 2 74 1 74 73 37 109 110 37 110 38 2 38 39 2 39 3 74 75 111 74 111 110 2 3 75 2 75 74 38 110 111 38 111 39 3 39 40 3 40 4 75 76 112 75 112 111 3 4 76 3 76 75 39 111 112 39 112 40 4 40 41 4 41 5 76 77 113 76 113 112 4 5 77 4 77 76 40 112 113 40 113 41 5 41 42 5 42 6 77 78 114 77 114 113 5 6 78 5 78 77 41 113 114 41 114 42 6 42 43 6 43 7 78 79 115 78 115 114 6 7 79 6 79 78 42 114 115 42 115 43 7 43 44 7 44 8 79 80 116 79 116 115 7 8 80 7 80 79 43 115 116 43 116 44 8 44 45 8 45 9 80 81 117 80 117 116 8 9 81 8 81 80 44 116 117 44 117 45 9 45 46 9 46 10 81 82 118 81 118 117 9 10 82 9 82 81 45 117 118 45 118 46 10 46 47 10 47 11 82 83 119 82 119 118 10 11 83 10 83 82 46 118 119 46 119 47 11 47 48 11 48 12 83 84 120 83 120 119 11 12 84 11 84 83 47 119 120 47 120 48 12 48 49 12 49 13 84 85 121 84 121 120 12 13 85 12 85 84 48 120 121 48 121 49 13 49 50 13 50 14 85 86 122 85 122 121 13 14 86 13 86 85 49 121 122 49 122 50 14 50 51 14 51 15 86 87 123 86 123 122 14 15 87 14 87 86 50 122 123 50 123 51 15 51 52 15 52 16 87 88 124 87 124 123 15 16 88 15 88 87 51 123 124 51 124 52 16 52 53 16 53 17 88 89 125 88 125 124 16 17 89 16 89 88 52 124 125 52 125 53 17 53 54 17 54 18 89 90 126 89 126 125 17 18 90 17 90 89 53 125 126 53 126 54 18 54 55 18 55 19 90 91 127 90 127 126 18 19 91 18 91 90 54 126 127 54 127 55 19 55 56 19 56 20 91 92 128 91 128 127 19 20 92 19 92 91 55 127 128 55 128 56 20 56 57 20 57 21 92 93 129 92 129 128 20 21 93 20 93 92 56 128 129 56 129 57 21 57 58 21 58 22 93 94 130 93 130 129 21 22 94 21 94 93 57 129 130 57 130 58 22 58 59 22 59 23 94 95 131 94 131 130 22 23 95 22 95 94 58 130 131 58 131 59 23 59 60 23 60 24 95 96 132 95 132 131 23 24 96 23 96 95 59 131 132 59 132 60 24 60 61 24 61 25 96 97 133 96 133 132 24 25 97 24 97 96 60 132 133 60 133 61 25 61 62 25 62 26 97 98 134 97 134 133 25 26 98 25 98 97 61 133 134 61 134 62 26 62 63 26 63 27 98 99 135 98 135 134 26 27 99 26 99 98 62 134 135 62 135 63 27 63 64 27 64 28 99 100 136 99 136 135 27 28 100 27 100 99 63 135 136 63 136 64 28 64 65 28 65 29 100 101 137 100 137 136 28 29 101 28 101 100 64 136 137 64 137 65 29 65 66 29 66 30 101 102 138 101 138 137 29 30 102 29 102 101 65 137 138 65 138 66 30 66 67 30 67 31 102 103 139 102 139 138 30 31 103 30 103 102 66 138 139 66 139 67 31 67 68 31 68 32 103 104 140 103 140 139 31 32 104 31 104 103 67 139 140 67 140 68 32 68 69 32 69 33 104 105 141 104 141 140 32 33 105 32 105 104 68 140 141 68 141 69 33 69 70 33 70 34 105 106 142 105 142 141 33 34 106 33 106 105 69 141 142 69 142 70 34 70 71 34 71 35 106 107 143 106 143 142 34 35 107 34 107 106 70 142 143 70 143 71 35 71 36 35 36 0 107 72 108 107 108 143 35 0 72 35 72 107 71 143 108 71 108 36" />
+    <mesh name="holder_collar" vertex="0.043 0.017 0 0.0426541 0.0205116 0 0.0416298 0.0238883 0 0.0399665 0.0270003 0 0.0377279 0.0297279 0 0.0350003 0.0319665 0 0.0318883 0.0336298 0 0.0285116 0.0346541 0 0.025 0.035 0 -0.025 0.035 0 -0.0285116 0.0346541 0 -0.0318883 0.0336298 0 -0.0350003 0.0319665 0 -0.0377279 0.0297279 0 -0.0399665 0.0270003 0 -0.0416298 0.0238883 0 -0.0426541 0.0205116 0 -0.043 0.017 0 -0.043 -0.017 0 -0.0426541 -0.0205116 0 -0.0416298 -0.0238883 0 -0.0399665 -0.0270003 0 -0.0377279 -0.0297279 0 -0.0350003 -0.0319665 0 -0.0318883 -0.0336298 0 -0.0285116 -0.0346541 0 -0.025 -0.035 0 0.025 -0.035 0 0.0285116 -0.0346541 0 0.0318883 -0.0336298 0 0.0350003 -0.0319665 0 0.0377279 -0.0297279 0 0.0399665 -0.0270003 0 0.0416298 -0.0238883 0 0.0426541 -0.0205116 0 0.043 -0.017 0 0.035 0.013 0 0.034731 0.0157313 0 0.0339343 0.0183576 0 0.0326406 0.020778 0 0.0308995 0.0228995 0 0.028778 0.0246406 0 0.0263576 0.0259343 0 0.0237313 0.026731 0 0.021 0.027 0 -0.021 0.027 0 -0.0237313 0.026731 0 -0.0263576 0.0259343 0 -0.028778 0.0246406 0 -0.0308995 0.0228995 0 -0.0326406 0.020778 0 -0.0339343 0.0183576 0 -0.034731 0.0157313 0 -0.035 0.013 0 -0.035 -0.013 0 -0.034731 -0.0157313 0 -0.0339343 -0.0183576 0 -0.0326406 -0.020778 0 -0.0308995 -0.0228995 0 -0.028778 -0.0246406 0 -0.0263576 -0.0259343 0 -0.0237313 -0.026731 0 -0.021 -0.027 0 0.021 -0.027 0 0.0237313 -0.026731 0 0.0263576 -0.0259343 0 0.028778 -0.0246406 0 0.0308995 -0.0228995 0 0.0326406 -0.020778 0 0.0339343 -0.0183576 0 0.034731 -0.0157313 0 0.035 -0.013 0 0.043 0.017 0.009 0.0426541 0.0205116 0.009 0.0416298 0.0238883 0.009 0.0399665 0.0270003 0.009 0.0377279 0.0297279 0.009 0.0350003 0.0319665 0.009 0.0318883 0.0336298 0.009 0.0285116 0.0346541 0.009 0.025 0.035 0.009 -0.025 0.035 0.009 -0.0285116 0.0346541 0.009 -0.0318883 0.0336298 0.009 -0.0350003 0.0319665 0.009 -0.0377279 0.0297279 0.009 -0.0399665 0.0270003 0.009 -0.0416298 0.0238883 0.009 -0.0426541 0.0205116 0.009 -0.043 0.017 0.009 -0.043 -0.017 0.009 -0.0426541 -0.0205116 0.009 -0.0416298 -0.0238883 0.009 -0.0399665 -0.0270003 0.009 -0.0377279 -0.0297279 0.009 -0.0350003 -0.0319665 0.009 -0.0318883 -0.0336298 0.009 -0.0285116 -0.0346541 0.009 -0.025 -0.035 0.009 0.025 -0.035 0.009 0.0285116 -0.0346541 0.009 0.0318883 -0.0336298 0.009 0.0350003 -0.0319665 0.009 0.0377279 -0.0297279 0.009 0.0399665 -0.0270003 0.009 0.0416298 -0.0238883 0.009 0.0426541 -0.0205116 0.009 0.043 -0.017 0.009 0.035 0.013 0.009 0.034731 0.0157313 0.009 0.0339343 0.0183576 0.009 0.0326406 0.020778 0.009 0.0308995 0.0228995 0.009 0.028778 0.0246406 0.009 0.0263576 0.0259343 0.009 0.0237313 0.026731 0.009 0.021 0.027 0.009 -0.021 0.027 0.009 -0.0237313 0.026731 0.009 -0.0263576 0.0259343 0.009 -0.028778 0.0246406 0.009 -0.0308995 0.0228995 0.009 -0.0326406 0.020778 0.009 -0.0339343 0.0183576 0.009 -0.034731 0.0157313 0.009 -0.035 0.013 0.009 -0.035 -0.013 0.009 -0.034731 -0.0157313 0.009 -0.0339343 -0.0183576 0.009 -0.0326406 -0.020778 0.009 -0.0308995 -0.0228995 0.009 -0.028778 -0.0246406 0.009 -0.0263576 -0.0259343 0.009 -0.0237313 -0.026731 0.009 -0.021 -0.027 0.009 0.021 -0.027 0.009 0.0237313 -0.026731 0.009 0.0263576 -0.0259343 0.009 0.028778 -0.0246406 0.009 0.0308995 -0.0228995 0.009 0.0326406 -0.020778 0.009 0.0339343 -0.0183576 0.009 0.034731 -0.0157313 0.009 0.035 -0.013 0.009" face="0 36 37 0 37 1 72 73 109 72 109 108 0 1 73 0 73 72 36 108 109 36 109 37 1 37 38 1 38 2 73 74 110 73 110 109 1 2 74 1 74 73 37 109 110 37 110 38 2 38 39 2 39 3 74 75 111 74 111 110 2 3 75 2 75 74 38 110 111 38 111 39 3 39 40 3 40 4 75 76 112 75 112 111 3 4 76 3 76 75 39 111 112 39 112 40 4 40 41 4 41 5 76 77 113 76 113 112 4 5 77 4 77 76 40 112 113 40 113 41 5 41 42 5 42 6 77 78 114 77 114 113 5 6 78 5 78 77 41 113 114 41 114 42 6 42 43 6 43 7 78 79 115 78 115 114 6 7 79 6 79 78 42 114 115 42 115 43 7 43 44 7 44 8 79 80 116 79 116 115 7 8 80 7 80 79 43 115 116 43 116 44 8 44 45 8 45 9 80 81 117 80 117 116 8 9 81 8 81 80 44 116 117 44 117 45 9 45 46 9 46 10 81 82 118 81 118 117 9 10 82 9 82 81 45 117 118 45 118 46 10 46 47 10 47 11 82 83 119 82 119 118 10 11 83 10 83 82 46 118 119 46 119 47 11 47 48 11 48 12 83 84 120 83 120 119 11 12 84 11 84 83 47 119 120 47 120 48 12 48 49 12 49 13 84 85 121 84 121 120 12 13 85 12 85 84 48 120 121 48 121 49 13 49 50 13 50 14 85 86 122 85 122 121 13 14 86 13 86 85 49 121 122 49 122 50 14 50 51 14 51 15 86 87 123 86 123 122 14 15 87 14 87 86 50 122 123 50 123 51 15 51 52 15 52 16 87 88 124 87 124 123 15 16 88 15 88 87 51 123 124 51 124 52 16 52 53 16 53 17 88 89 125 88 125 124 16 17 89 16 89 88 52 124 125 52 125 53 17 53 54 17 54 18 89 90 126 89 126 125 17 18 90 17 90 89 53 125 126 53 126 54 18 54 55 18 55 19 90 91 127 90 127 126 18 19 91 18 91 90 54 126 127 54 127 55 19 55 56 19 56 20 91 92 128 91 128 127 19 20 92 19 92 91 55 127 128 55 128 56 20 56 57 20 57 21 92 93 129 92 129 128 20 21 93 20 93 92 56 128 129 56 129 57 21 57 58 21 58 22 93 94 130 93 130 129 21 22 94 21 94 93 57 129 130 57 130 58 22 58 59 22 59 23 94 95 131 94 131 130 22 23 95 22 95 94 58 130 131 58 131 59 23 59 60 23 60 24 95 96 132 95 132 131 23 24 96 23 96 95 59 131 132 59 132 60 24 60 61 24 61 25 96 97 133 96 133 132 24 25 97 24 97 96 60 132 133 60 133 61 25 61 62 25 62 26 97 98 134 97 134 133 25 26 98 25 98 97 61 133 134 61 134 62 26 62 63 26 63 27 98 99 135 98 135 134 26 27 99 26 99 98 62 134 135 62 135 63 27 63 64 27 64 28 99 100 136 99 136 135 27 28 100 27 100 99 63 135 136 63 136 64 28 64 65 28 65 29 100 101 137 100 137 136 28 29 101 28 101 100 64 136 137 64 137 65 29 65 66 29 66 30 101 102 138 101 138 137 29 30 102 29 102 101 65 137 138 65 138 66 30 66 67 30 67 31 102 103 139 102 139 138 30 31 103 30 103 102 66 138 139 66 139 67 31 67 68 31 68 32 103 104 140 103 140 139 31 32 104 31 104 103 67 139 140 67 140 68 32 68 69 32 69 33 104 105 141 104 141 140 32 33 105 32 105 104 68 140 141 68 141 69 33 69 70 33 70 34 105 106 142 105 142 141 33 34 106 33 106 105 69 141 142 69 142 70 34 70 71 34 71 35 106 107 143 106 143 142 34 35 107 34 107 106 70 142 143 70 143 71 35 71 36 35 36 0 107 72 108 107 108 143 35 0 72 35 72 107 71 143 108 71 108 36" />
+  </asset>
+
+  <worldbody>
+    <geom name="floor" size="3 3 0.01" type="plane" rgba="0.24 0.29 0.35 1" />
+    <light pos="2 -2 3" dir="-0.421076 0.336861 -0.842152" diffuse="0.65 0.65 0.65" />
+    <body name="base_link" pos="0 0 0" quat="1 0 0 0">
+      <body name="chassis_base" pos="0 0 0.13542309999999999" quat="1 0 0 0">
+        <inertial pos="0.0161321 0.000923854 0.00546213" quat="-0.0488251 0.658185 0.0536517 0.749353" mass="73.5181" diaginertia="2.83372 1.87758 1.48554" />
+        <geom type="mesh" group="1" density="0" rgba="1 1 1 1" mesh="chassis_base" />
+        <body name="chassis_imu_link" pos="-0.1764 -0.068400000000000002 0.071612499999999996" quat="0.70710678118827874 0 0 0.70710678118481629">
+          <geom size="0.01 0.015" type="cylinder" group="1" density="0" rgba="1 0 0 1" />
+        </body>
+        <body name="chassis_suspension_link" pos="-0.18152199999999999 0.00027595799999999998 -0.0085000000000000075" quat="1 0 0 0">
+          <inertial pos="-0.0205068 0.000196413 0.0467121" quat="0.678257 0.678786 -0.199056 0.198982" mass="6.83593" diaginertia="0.185003 0.1656 0.0324411" />
+          <geom type="mesh" group="1" density="0" rgba="0.792157 0.819608 0.933333 1" mesh="chassis_suspension" />
+          <body name="left_rear_steer_link" pos="-0.037500000000000006 0.17271203568413401 0.017499999999999988" quat="1 0 0 0">
+            <inertial pos="-0.000642764 0.0150861 -0.025453" quat="0.699673 0.116402 -0.270976 0.650754" mass="0.427338" diaginertia="0.00100343 0.000691499 0.000651005" />
+            <geom type="mesh" group="1" density="0" rgba="0.792157 0.819608 0.933333 1" mesh="left_rear_steer_link" />
+            <body name="left_rear_wheel_link" pos="0 0 -0.085500000000000007" quat="1 0 0 0">
+              <inertial pos="3.15269e-05 0.000838256 0.000267512" quat="0.705032 -0.00188186 0.0174557 0.708959" mass="3.2" diaginertia="0.00611618 0.00508133 0.00501836" />
+              <geom type="mesh" group="1" density="0" rgba="0.792157 0.819608 0.933333 1" mesh="left_rear_wheel_link" />
+            </body>
+          </body>
+          <body name="right_rear_steer_link" pos="-0.037500000000000006 -0.17271203568413401 0.017499999999999988" quat="1 0 0 0">
+            <inertial pos="0.000642764 -0.0150861 -0.025453" quat="0.699673 0.116402 -0.270976 0.650754" mass="0.427338" diaginertia="0.00100343 0.000691499 0.000651005" />
+            <geom type="mesh" group="1" density="0" rgba="0.792157 0.819608 0.933333 1" mesh="right_rear_steer_link" />
+            <body name="right_rear_wheel_link" pos="0 0 -0.085500000000013204" quat="1 0 0 0">
+              <inertial pos="-3.15269e-05 -0.000838256 0.000267512" quat="0.705032 -0.00188186 0.0174557 0.708959" mass="3.2" diaginertia="0.00611618 0.00508133 0.00501836" />
+              <geom type="mesh" group="1" density="0" rgba="0.792157 0.819608 0.933333 1" mesh="right_rear_wheel_link" />
+            </body>
+          </body>
+        </body>
+        <body name="left_front_steer_link" pos="0.219022547207195 0.17271203568413501 0.009000000000000008" quat="1 0 0 0">
+          <inertial pos="-0.000642764 0.0150861 -0.025453" quat="0.699673 0.116402 -0.270976 0.650754" mass="0.427338" diaginertia="0.00100343 0.000691499 0.000651005" />
+          <geom type="mesh" group="1" density="0" rgba="0.792157 0.819608 0.933333 1" mesh="left_front_steer_link" />
+          <body name="left_front_wheel_link" pos="0 0 -0.085499999999996398" quat="1 0 0 0">
+            <inertial pos="3.15269e-05 0.000838256 0.000267512" quat="0.705032 -0.00188186 0.0174557 0.708959" mass="3.2" diaginertia="0.00611618 0.00508133 0.00501836" />
+            <geom type="mesh" group="1" density="0" rgba="0.792157 0.819608 0.933333 1" mesh="left_front_wheel_link" />
+          </body>
+        </body>
+        <body name="right_front_steer_link" pos="0.219022547207195 -0.17271202364789601 0.009000000000000008" quat="1 0 0 0">
+          <inertial pos="0.000642764 -0.0150861 -0.025453" quat="0.699673 0.116402 -0.270976 0.650754" mass="0.427338" diaginertia="0.00100343 0.000691499 0.000651005" />
+          <geom type="mesh" group="1" density="0" rgba="0.792157 0.819608 0.933333 1" mesh="right_front_steer_link" />
+          <body name="right_front_wheel_link" pos="0 0 -0.085500000000000007" quat="1 0 0 0">
+            <inertial pos="-3.15269e-05 -0.000838256 0.000267512" quat="0.705032 -0.00188186 0.0174557 0.708959" mass="3.2" diaginertia="0.00611618 0.00508133 0.00501836" />
+            <geom type="mesh" group="1" density="0" rgba="0.792157 0.819608 0.933333 1" mesh="right_front_wheel_link" />
+          </body>
+        </body>
+        <body name="waist_link1" pos="0.199000007004801 0 0.11050000000000001" quat="0.88448925183570093 0 -0.4665605677584872 0">
+          <inertial pos="0.0627045 0.000749965 0.330593" quat="0.996502 -0.00124846 0.0835621 0.000113723" mass="13.1304" diaginertia="1.95337 1.87771 0.0958614" />
+          <geom type="mesh" group="1" density="0" rgba="1 1 1 1" mesh="body_link1" />
+          <body name="waist_link2" pos="0.083249966546429077 0 0.50150066799815896" quat="0.35923989662919525 0 0.93324525001193803 0">
+            <inertial pos="-0.0269333 0.000200365 0.218084" quat="0.998965 0.000213695 -0.0454776 -5.59822e-05" mass="6.49955" diaginertia="0.484477 0.435815 0.0569961" />
+            <geom type="mesh" group="1" density="0" rgba="1 1 1 1" mesh="body_link2" />
+            <body name="waist_link3" pos="-0.062499999999999924 0 0.43499999999999961" quat="0.70710678111403225 0 -0.70710678125906212 0">
+              <inertial pos="-0.000131358 -0.00241051 0.00289635" quat="0.707479 0.706595 -0.0100713 0.00976956" mass="3.64225" diaginertia="0.0193966 0.0189993 0.00469492" />
+              <geom type="mesh" group="1" density="0" rgba="0.792157 0.819608 0.933333 1" mesh="body_link3" />
+              <body name="body_face" pos="-1.0408340855860843e-17 0 0.067999999999999935" quat="0.99999999999999967 0 0 0">
+                <inertial pos="0.00993954 0.000373524 0.232911" quat="0.999959 -0.000497999 0.00894307 -0.00114384" mass="11.4083" diaginertia="0.930465 0.865121 0.0929465" />
+                <geom type="mesh" group="5" density="0" rgba="1 1 1 1" mesh="body_face" />
+                <body name="body_imu_link" pos="0.026749999999999972 0 0.16699999999999987" quat="0.50000000000244826 -0.49999999999999944 -0.49999999999755113 0.49999999999999944">
+                  <geom size="0.012" group="1" density="0" rgba="1 0 0 1" />
+                </body>
+                <body name="arm_link1_l" pos="-0.022099997176201883 0.13645514835495784 0.35200072940790256" quat="0.99999999999999967 0 0 0">
+                  <inertial pos="0.00486 0.0751 -0.0052" quat="0.747795 0.662453 -0.0240754 -0.0371367" mass="1.36" diaginertia="0.00256709 0.00244233 0.00160058" />
+                  <geom type="mesh" group="1" density="0" rgba="0.976471 0.345098 0 1" mesh="arm_left_link1" />
+                  <body name="arm_link2_l" pos="-5.4210108624275222e-19 0.08795922053061267 -0.0065376317103337783" quat="0.99999999999999967 0 0 0">
+                    <inertial pos="0.00024 5.36e-05 -0.134" quat="0.72525 -0.00950945 0.00400839 0.688409" mass="1.73" diaginertia="0.0065419 0.00639982 0.00247828" />
+                    <geom type="mesh" group="1" density="0" rgba="0.792157 0.819608 0.933333 1" mesh="arm_left_link2" />
+                    <body name="arm_link3_l" pos="0 0 -0.19399460637581276" quat="0.99999999999999967 0 0 0">
+                      <inertial pos="-3.42e-05 0.00438 -0.0598" quat="0.994925 0.100512 -0.00134182 0.00443028" mass="0.98" diaginertia="0.00173001 0.00163869 0.0011713" />
+                      <geom type="mesh" group="1" density="0" rgba="0.792157 0.819608 0.933333 1" mesh="arm_left_link3" />
+                      <body name="arm_link4_l" pos="6.9388939039072284e-18 0 -0.079038786375198108" quat="0.70710618961896243 0 -0.707107372753637 0">
+                        <inertial pos="-0.0666 -0.000254 -0.0682" quat="0.672246 0.250415 0.246802 0.65151" mass="0.84" diaginertia="0.00309064 0.00287258 0.000926781" />
+                        <geom type="mesh" group="1" density="0" rgba="0.976471 0.345098 0 1" mesh="arm_left_link4" />
+                        <body name="arm_link5_l" pos="-0.084049511968792359 0 -0.12383951381034591" quat="0.99999999999999967 0 0 0">
+                          <inertial pos="0.000227 0.00394 -0.0656" quat="0.997961 0.00920376 -0.00260296 -0.0630984" mass="1.15" diaginertia="0.00253168 0.00242875 0.00125057" />
+                          <geom type="mesh" group="1" density="0" rgba="0.792157 0.819608 0.933333 1" mesh="arm_left_link5" />
+                          <body name="arm_link6_l" pos="1.0201999999959188e-05 0 -0.1492399999999999" quat="0.99999999999999967 0 0 0">
+                            <inertial pos="0.000359 -0.000171 -0.00485" quat="0.69635 0.0320661 0.0272107 0.716469" mass="0.58" diaginertia="0.000440033 0.000403277 0.00035969" />
+                            <geom type="mesh" group="1" density="0" rgba="0.976471 0.345098 0 1" mesh="arm_left_link6" />
+                            <body name="arm_link7_l" pos="-0.027603846718479652 5.9111089814933821e-05 0.00023320350481800941" quat="0.99999999999999967 0 0 0">
+                              <inertial pos="0.00229 3.32e-05 -0.0275" quat="0.950429 0.0031193 -0.310854 -0.00668657" mass="0.057" diaginertia="6.52466e-05 6.51001e-05 1.38533e-05" />
+                              <geom type="mesh" group="1" density="0" rgba="0.976471 0.345098 0 1" mesh="arm_left_link7_rev" />
+                              <body name="l_mount" pos="0.028812499999999946 0 -0.053976199999999933" quat="0.99619469809174521 0 0.08715574274765811 0">
+                                <inertial pos="-0.00422339 0.00164738 -0.0236713" quat="0.703532 0.135298 0.0875533 0.69215" mass="0.046" diaginertia="3.90807e-05 3.38709e-05 1.09425e-05" />
+                                <geom type="mesh" group="1" density="0" rgba="0.866667 0.909804 1 1" mesh="l_mount" />
+                                <body name="l_wrist" pos="0.0030000476990780793 -0.00030010923368042886 -0.028499826130815819" quat="0.99999999999999967 0 0 0">
+                                  <inertial pos="-0.00354846 0.00346684 -0.0356861" quat="0.711749 -0.0415337 -0.107622 0.692896" mass="0.2323" diaginertia="0.000155585 9.95156e-05 7.71172e-05" />
+                                  <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="l_wrist" />
+                                  <body name="l_thumb_proximal" pos="0.017207952300899974 -0.0081379907663199878 -0.016459173869199952" quat="0.62948175511792015 0.060619086331627901 -0.72007064476695026 -0.28561567339851873">
+                                    <inertial pos="0.000791225 0.00178311 -0.00701986" quat="0.936928 0.0292296 -0.0818877 0.338536" mass="0.011" diaginertia="8.62864e-07 8.21693e-07 6.54356e-07" />
+                                    <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="l_thumb_proximal" />
+                                    <body name="l_thumb_proximal_abd" pos="0.00025789000000004227 0.00063167000000002686 -0.014161000000000024" quat="0.93471070879122897 -0.091928914079822385 0.34251856709845691 0.023366574843623419">
+                                      <inertial pos="1.22552e-05 -4.92145e-06 -0.0135605" quat="0.846494 -0.00222931 -0.00121984 0.532392" mass="0.0336" diaginertia="4.38854e-06 4.24746e-06 1.23727e-06" />
+                                      <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="l_thumb_proximal_abd" />
+                                      <body name="l_thumb_middle" pos="-4.3135999999971419e-05 2.4905000000028168e-05 -0.033496000000000012" quat="0.96500633038081929 0.011289494171799029 0.042132862665792206 -0.25857330011019214">
+                                        <inertial pos="7.07487e-07 4.31165e-08 -0.0143056" quat="0.70627 -3.2641e-05 -3.35882e-05 0.707942" mass="0.0358" diaginertia="4.92859e-06 4.8196e-06 1.32688e-06" />
+                                        <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="l_thumb_middle" />
+                                        <body name="l_thumb_distal" pos="2.6020852139652106e-17 3.4694469519536142e-17 -0.035000000000000031" quat="1 0 0 0">
+                                          <inertial pos="1.969e-05 -0.000512401 -0.0149323" quat="0.686307 0.0431774 -0.0347446 0.725198" mass="0.0159" diaginertia="1.38099e-06 1.3339e-06 6.79986e-07" />
+                                          <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="l_thumb_distal" />
+                                          <body name="l_thumb_tip" pos="-1.0408340855860843e-17 -1.0408340855860843e-17 -0.029787000000000056" quat="1 0 0 0" />
+                                        </body>
+                                      </body>
+                                    </body>
+                                  </body>
+                                  <body name="l_index_finger_proximal" pos="0.022651952300899961 0.0033251092336799835 -0.069978173869199953" quat="0.99627156990011678 0.016384959611152442 -0.069307483012554225 -0.048692554931544313">
+                                    <inertial pos="-1.83184e-09 0.00178137 -0.00760139" quat="0.999275 0.0380628 0 0" mass="0.0116" diaginertia="9.19684e-07 9.08608e-07 7.88412e-07" />
+                                    <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="l_index_finger_proximal" />
+                                    <body name="l_index_finger_proximal_abd" pos="-3.2959746043559335e-17 0.0012009801922233012 -0.014499999983838994" quat="0.99999999999999967 0 0 0">
+                                      <inertial pos="-8.04677e-08 -7.30404e-07 -0.0187994" quat="0.983237 1.60588e-05 -3.84243e-06 0.18233" mass="0.0339" diaginertia="7.01589e-06 7.01555e-06 9.1448e-07" />
+                                      <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="l_index_finger_proximal_abd" />
+                                      <body name="l_index_finger_middle" pos="5.377642775528102e-17 2.0057740190981832e-17 -0.037599999999999939" quat="0.99999999999999967 0 0 0">
+                                        <inertial pos="5.07335e-08 0.000247887 -0.0190348" quat="0.707235 -0.0108069 0.0107958 0.706814" mass="0.0212" diaginertia="2.47797e-06 2.40525e-06 6.52478e-07" />
+                                        <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="l_index_finger_middle" />
+                                        <body name="l_index_finger_distal" pos="-2.0383000842727483e-17 -8.4025668367626594e-18 -0.029500000000000089" quat="0.99999999999999967 0 0 0">
+                                          <inertial pos="-0.000273616 3.02075e-05 -0.0121849" quat="0.729924 0.00300152 -0.0683924 0.680091" mass="0.0078" diaginertia="5.74442e-07 5.40524e-07 2.7383e-07" />
+                                          <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="l_index_finger_distal" />
+                                          <body name="l_index_finger_tip" pos="-3.2092384305570931e-17 3.5778671692021646e-18 -0.02474999999999996" quat="0.99999999999999967 0 0 0" />
+                                        </body>
+                                      </body>
+                                    </body>
+                                  </body>
+                                  <body name="l_middle_finger_proximal" pos="0.00094305230092194903 0.0083030092336799886 -0.073920173869199968" quat="0.99984064306673659 0.016953927433421518 0.0055842327493371919 0.00026298493814384729">
+                                    <inertial pos="-1.83184e-09 0.00178137 -0.00760139" quat="0.999275 0.0380628 0 0" mass="0.0116" diaginertia="9.19684e-07 9.08608e-07 7.88412e-07" />
+                                    <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="l_middle_finger_proximal" />
+                                    <body name="l_middle_finger_proximal_abd" pos="-5.4643789493269423e-17 0.0012009801922233522 -0.014499999983838894" quat="0.99999999999999978 0 0 0">
+                                      <inertial pos="-8.04677e-08 -7.30404e-07 -0.0187994" quat="0.983237 1.60588e-05 -3.84243e-06 0.18233" mass="0.0339" diaginertia="7.01589e-06 7.01555e-06 9.1448e-07" />
+                                      <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="l_middle_finger_proximal_abd" />
+                                      <body name="l_middle_finger_middle" pos="4.7271214720367993e-17 1.2774103877542103e-17 -0.037600000000000001" quat="0.99999999999999978 0 0 0">
+                                        <inertial pos="5.07335e-08 0.000247887 -0.0190348" quat="0.707235 -0.0108069 0.0107958 0.706814" mass="0.0212" diaginertia="2.47797e-06 2.40525e-06 6.52478e-07" />
+                                        <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="l_middle_finger_middle" />
+                                        <body name="l_middle_finger_distal" pos="-1.6696713456276768e-17 4.8662042819759554e-19 -0.029500000000000151" quat="0.99999999999999978 0 0 0">
+                                          <inertial pos="-0.000273616 3.02075e-05 -0.0121849" quat="0.729924 0.00300152 -0.0683924 0.680091" mass="0.0078" diaginertia="5.74442e-07 5.40524e-07 2.7383e-07" />
+                                          <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="l_middle_finger_distal" />
+                                          <body name="l_middle_finger_tip" pos="-5.8546917314217239e-18 -1.1937447083891668e-17 -0.02474999999999997" quat="0.99999999999999978 0 0 0" />
+                                        </body>
+                                      </body>
+                                    </body>
+                                  </body>
+                                  <body name="l_ring_finger_proximal" pos="-0.019752047699099974 0.0055929092336799964 -0.065397173869199909" quat="0.99689302111462696 0.0058870939492790611 0.071055741610242543 0.033477278294418426">
+                                    <inertial pos="-1.83184e-09 0.00178137 -0.00760139" quat="0.999275 0.0380628 0 0" mass="0.0116" diaginertia="9.19684e-07 9.08608e-07 7.88412e-07" />
+                                    <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="l_ring_finger_proximal" />
+                                    <body name="l_ring_finger_proximal_abd" pos="1.7347234759768071e-17 0.0012009801922232785 -0.014499999983838977" quat="0.99999999999999967 0 0 0">
+                                      <inertial pos="-8.04677e-08 -7.30404e-07 -0.0187994" quat="0.983237 1.60588e-05 -3.84243e-06 0.18233" mass="0.0339" diaginertia="7.01589e-06 7.01555e-06 9.1448e-07" />
+                                      <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="l_ring_finger_proximal_abd" />
+                                      <body name="l_ring_finger_middle" pos="5.6378512969246231e-17 3.0357660829594124e-18 -0.037600000000000001" quat="0.99999999999999967 0 0 0">
+                                        <inertial pos="5.07335e-08 0.000247887 -0.0190348" quat="0.707235 -0.0108069 0.0107958 0.706814" mass="0.0212" diaginertia="2.47797e-06 2.40525e-06 6.52478e-07" />
+                                        <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="l_ring_finger_middle" />
+                                        <body name="l_ring_finger_distal" pos="5.8980598183211441e-17 -8.9988780316296868e-18 -0.029500000000000109" quat="0.99999999999999967 0 0 0">
+                                          <inertial pos="-0.000273616 3.02075e-05 -0.0121849" quat="0.729924 0.00300152 -0.0683924 0.680091" mass="0.0078" diaginertia="5.74442e-07 5.40524e-07 2.7383e-07" />
+                                          <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="l_ring_finger_distal" />
+                                          <body name="l_ring_finger_tip" pos="3.0357660829594124e-17 1.463672932855431e-18 -0.024749999999999963" quat="0.99999999999999967 0 0 0" />
+                                        </body>
+                                      </body>
+                                    </body>
+                                  </body>
+                                  <body name="l_pinky_proximal" pos="-0.037357047699099935 0.00073375923367999219 -0.055292173869199955" quat="0.98999638301731885 -0.0035794893694225654 0.12421112134298222 0.066827735284076872">
+                                    <inertial pos="2.12813e-07 0.00178136 -0.00760145" quat="0.999275 0.0380616 -2.43111e-05 0.000106336" mass="0.0116" diaginertia="9.19664e-07 9.08603e-07 7.88413e-07" />
+                                    <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="l_pinky_proximal" />
+                                    <body name="l_pinky_proximal_abd" pos="-5.2041704279304213e-17 0.0012009802625051046 -0.014500000023571911" quat="0.99999999999999978 0 0 0">
+                                      <inertial pos="-1.55649e-06 -5.45404e-07 -0.016785" quat="0.762165 7.77169e-06 -3.02083e-05 0.647382" mass="0.0304" diaginertia="5.38014e-06 5.37944e-06 8.1771e-07" />
+                                      <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="l_pinky_proximal_abd" />
+                                      <body name="l_pinky_middle" pos="-9.9999999999067848e-05 9.3241386833753381e-18 -0.033600000000000005" quat="0.99999999999999978 0 0 0">
+                                        <inertial pos="3.23236e-07 0.000264491 -0.0178807" quat="0.707241 -0.0112918 0.0112863 0.706792" mass="0.0188" diaginertia="2.05957e-06 1.98647e-06 5.84911e-07" />
+                                        <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="l_pinky_middle" />
+                                        <body name="l_pinky_distal" pos="-4.4235448637408581e-17 1.951563910473908e-17 -0.027499999028579573" quat="0.99999999999999978 0 0 0">
+                                          <inertial pos="-0.000273616 3.02075e-05 -0.0121849" quat="0.729924 0.00300152 -0.0683924 0.680091" mass="0.0078" diaginertia="5.74442e-07 5.40524e-07 2.7383e-07" />
+                                          <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="l_pinky_distal" />
+                                          <body name="l_pinky_tip" pos="-2.6020852139652106e-18 1.1275702593849246e-17 -0.02474999999999998" quat="0.99999999999999978 0 0 0" />
+                                        </body>
+                                      </body>
+                                    </body>
+                                  </body>
+                                  <body name="left_board_adapter" pos="0 0 0" quat="1 0 0 0">
+                                    <geom name="left_wrist_collar" pos="-0.008 0 0.008" quat="1 0 0 0" type="mesh" group="2" density="0" rgba="0.42 0.44 0.46 1" mesh="holder_collar" />
+                                    <geom name="left_bracket_step_0" size="0.005 0.004 0.0105475" pos="-0.0525 -0.025 0.017" quat="0.707107 0.603361 -0.368721 0" type="box" group="2" density="0" rgba="0.42 0.44 0.46 1" />
+                                    <geom name="left_bracket_arm_0" size="0.005 0.004 0.016" pos="-0.058 -0.034 0.001" quat="0 1 0 0" type="box" group="2" density="0" rgba="0.42 0.44 0.46 1" />
+                                    <geom name="left_bracket_step_1" size="0.005 0.004 0.0105475" pos="0.0365 -0.025 0.017" quat="0.707107 0.603361 0.368721 0" type="box" group="2" density="0" rgba="0.42 0.44 0.46 1" />
+                                    <geom name="left_bracket_arm_1" size="0.005 0.004 0.016" pos="0.042 -0.034 0.001" quat="0 1 0 0" type="box" group="2" density="0" rgba="0.42 0.44 0.46 1" />
+                                    <body name="left_calibration_board" pos="-0.0080000000000000002 -0.037999999999999999 -0.065000000000000002" quat="0.70710678118654757 -0.70710678118654746 0 0">
+                                      <geom name="left_frame" pos="0 0 -0.002" quat="1 0 0 0" type="mesh" group="2" density="0" rgba="0.42 0.44 0.46 1" mesh="holder_frame" />
+                                      <geom name="left_carrier" size="0.05 0.05 0.0015" pos="0 0 0.0035" type="box" group="2" density="0" rgba="0.42 0.44 0.46 1" />
+                                      <geom name="left_board_backing" size="0.05 0.05 0.001" pos="0 0 0.001" type="box" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_closure_0_-1" size="0.008 0.003" pos="-0.052 -0.0033 0.001" quat="0.707107 -0.707107 0 0" type="cylinder" group="2" density="0" rgba="0.42 0.44 0.46 1" />
+                                      <geom name="left_closure_0_1" size="0.008 0.003" pos="-0.052 0.0033 0.001" quat="0.707107 -0.707107 0 0" type="cylinder" group="2" density="0" rgba="0.42 0.44 0.46 1" />
+                                      <geom name="left_fastener_0" size="0.004 0.0015" pos="-0.052 -0.052 -0.003" type="cylinder" group="2" density="0" rgba="0.07 0.075 0.08 1" />
+                                      <geom name="left_closure_1_-1" size="0.008 0.003" pos="0.052 -0.0033 0.001" quat="0.707107 -0.707107 0 0" type="cylinder" group="2" density="0" rgba="0.42 0.44 0.46 1" />
+                                      <geom name="left_closure_1_1" size="0.008 0.003" pos="0.052 0.0033 0.001" quat="0.707107 -0.707107 0 0" type="cylinder" group="2" density="0" rgba="0.42 0.44 0.46 1" />
+                                      <geom name="left_fastener_1" size="0.004 0.0015" pos="0.052 -0.052 -0.003" type="cylinder" group="2" density="0" rgba="0.07 0.075 0.08 1" />
+                                      <geom name="left_square_0_0" size="0.003 0.003 2.5e-05" pos="-0.033 -0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_0_1" size="0.003 0.003 2.5e-05" pos="-0.027 -0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_0_2" size="0.003 0.003 2.5e-05" pos="-0.021 -0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_0_3" size="0.003 0.003 2.5e-05" pos="-0.015 -0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_0_4" size="0.003 0.003 2.5e-05" pos="-0.009 -0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_0_5" size="0.003 0.003 2.5e-05" pos="-0.003 -0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_0_6" size="0.003 0.003 2.5e-05" pos="0.003 -0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_0_7" size="0.003 0.003 2.5e-05" pos="0.009 -0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_0_8" size="0.003 0.003 2.5e-05" pos="0.015 -0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_0_9" size="0.003 0.003 2.5e-05" pos="0.021 -0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_0_10" size="0.003 0.003 2.5e-05" pos="0.027 -0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_0_11" size="0.003 0.003 2.5e-05" pos="0.033 -0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_1_0" size="0.003 0.003 2.5e-05" pos="-0.033 -0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_1_1" size="0.003 0.003 2.5e-05" pos="-0.027 -0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_1_2" size="0.003 0.003 2.5e-05" pos="-0.021 -0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_1_3" size="0.003 0.003 2.5e-05" pos="-0.015 -0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_1_4" size="0.003 0.003 2.5e-05" pos="-0.009 -0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_1_5" size="0.003 0.003 2.5e-05" pos="-0.003 -0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_1_6" size="0.003 0.003 2.5e-05" pos="0.003 -0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_1_7" size="0.003 0.003 2.5e-05" pos="0.009 -0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_1_8" size="0.003 0.003 2.5e-05" pos="0.015 -0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_1_9" size="0.003 0.003 2.5e-05" pos="0.021 -0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_1_10" size="0.003 0.003 2.5e-05" pos="0.027 -0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_1_11" size="0.003 0.003 2.5e-05" pos="0.033 -0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_2_0" size="0.003 0.003 2.5e-05" pos="-0.033 -0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_2_1" size="0.003 0.003 2.5e-05" pos="-0.027 -0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_2_2" size="0.003 0.003 2.5e-05" pos="-0.021 -0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_2_3" size="0.003 0.003 2.5e-05" pos="-0.015 -0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_2_4" size="0.003 0.003 2.5e-05" pos="-0.009 -0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_2_5" size="0.003 0.003 2.5e-05" pos="-0.003 -0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_2_6" size="0.003 0.003 2.5e-05" pos="0.003 -0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_2_7" size="0.003 0.003 2.5e-05" pos="0.009 -0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_2_8" size="0.003 0.003 2.5e-05" pos="0.015 -0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_2_9" size="0.003 0.003 2.5e-05" pos="0.021 -0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_2_10" size="0.003 0.003 2.5e-05" pos="0.027 -0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_2_11" size="0.003 0.003 2.5e-05" pos="0.033 -0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_3_0" size="0.003 0.003 2.5e-05" pos="-0.033 -0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_3_1" size="0.003 0.003 2.5e-05" pos="-0.027 -0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_3_2" size="0.003 0.003 2.5e-05" pos="-0.021 -0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_3_3" size="0.003 0.003 2.5e-05" pos="-0.015 -0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_3_4" size="0.003 0.003 2.5e-05" pos="-0.009 -0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_3_5" size="0.003 0.003 2.5e-05" pos="-0.003 -0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_3_6" size="0.003 0.003 2.5e-05" pos="0.003 -0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_3_7" size="0.003 0.003 2.5e-05" pos="0.009 -0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_3_8" size="0.003 0.003 2.5e-05" pos="0.015 -0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_3_9" size="0.003 0.003 2.5e-05" pos="0.021 -0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_3_10" size="0.003 0.003 2.5e-05" pos="0.027 -0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_3_11" size="0.003 0.003 2.5e-05" pos="0.033 -0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_4_0" size="0.003 0.003 2.5e-05" pos="-0.033 0 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_4_1" size="0.003 0.003 2.5e-05" pos="-0.027 0 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_4_2" size="0.003 0.003 2.5e-05" pos="-0.021 0 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_4_3" size="0.003 0.003 2.5e-05" pos="-0.015 0 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_4_4" size="0.003 0.003 2.5e-05" pos="-0.009 0 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_4_5" size="0.003 0.003 2.5e-05" pos="-0.003 0 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_4_6" size="0.003 0.003 2.5e-05" pos="0.003 0 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_4_7" size="0.003 0.003 2.5e-05" pos="0.009 0 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_4_8" size="0.003 0.003 2.5e-05" pos="0.015 0 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_4_9" size="0.003 0.003 2.5e-05" pos="0.021 0 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_4_10" size="0.003 0.003 2.5e-05" pos="0.027 0 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_4_11" size="0.003 0.003 2.5e-05" pos="0.033 0 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_5_0" size="0.003 0.003 2.5e-05" pos="-0.033 0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_5_1" size="0.003 0.003 2.5e-05" pos="-0.027 0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_5_2" size="0.003 0.003 2.5e-05" pos="-0.021 0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_5_3" size="0.003 0.003 2.5e-05" pos="-0.015 0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_5_4" size="0.003 0.003 2.5e-05" pos="-0.009 0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_5_5" size="0.003 0.003 2.5e-05" pos="-0.003 0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_5_6" size="0.003 0.003 2.5e-05" pos="0.003 0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_5_7" size="0.003 0.003 2.5e-05" pos="0.009 0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_5_8" size="0.003 0.003 2.5e-05" pos="0.015 0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_5_9" size="0.003 0.003 2.5e-05" pos="0.021 0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_5_10" size="0.003 0.003 2.5e-05" pos="0.027 0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_5_11" size="0.003 0.003 2.5e-05" pos="0.033 0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_6_0" size="0.003 0.003 2.5e-05" pos="-0.033 0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_6_1" size="0.003 0.003 2.5e-05" pos="-0.027 0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_6_2" size="0.003 0.003 2.5e-05" pos="-0.021 0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_6_3" size="0.003 0.003 2.5e-05" pos="-0.015 0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_6_4" size="0.003 0.003 2.5e-05" pos="-0.009 0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_6_5" size="0.003 0.003 2.5e-05" pos="-0.003 0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_6_6" size="0.003 0.003 2.5e-05" pos="0.003 0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_6_7" size="0.003 0.003 2.5e-05" pos="0.009 0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_6_8" size="0.003 0.003 2.5e-05" pos="0.015 0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_6_9" size="0.003 0.003 2.5e-05" pos="0.021 0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_6_10" size="0.003 0.003 2.5e-05" pos="0.027 0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_6_11" size="0.003 0.003 2.5e-05" pos="0.033 0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_7_0" size="0.003 0.003 2.5e-05" pos="-0.033 0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_7_1" size="0.003 0.003 2.5e-05" pos="-0.027 0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_7_2" size="0.003 0.003 2.5e-05" pos="-0.021 0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_7_3" size="0.003 0.003 2.5e-05" pos="-0.015 0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_7_4" size="0.003 0.003 2.5e-05" pos="-0.009 0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_7_5" size="0.003 0.003 2.5e-05" pos="-0.003 0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_7_6" size="0.003 0.003 2.5e-05" pos="0.003 0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_7_7" size="0.003 0.003 2.5e-05" pos="0.009 0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_7_8" size="0.003 0.003 2.5e-05" pos="0.015 0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_7_9" size="0.003 0.003 2.5e-05" pos="0.021 0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_7_10" size="0.003 0.003 2.5e-05" pos="0.027 0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_7_11" size="0.003 0.003 2.5e-05" pos="0.033 0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_8_0" size="0.003 0.003 2.5e-05" pos="-0.033 0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_8_1" size="0.003 0.003 2.5e-05" pos="-0.027 0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_8_2" size="0.003 0.003 2.5e-05" pos="-0.021 0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_8_3" size="0.003 0.003 2.5e-05" pos="-0.015 0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_8_4" size="0.003 0.003 2.5e-05" pos="-0.009 0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_8_5" size="0.003 0.003 2.5e-05" pos="-0.003 0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_8_6" size="0.003 0.003 2.5e-05" pos="0.003 0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_8_7" size="0.003 0.003 2.5e-05" pos="0.009 0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_8_8" size="0.003 0.003 2.5e-05" pos="0.015 0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_8_9" size="0.003 0.003 2.5e-05" pos="0.021 0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="left_square_8_10" size="0.003 0.003 2.5e-05" pos="0.027 0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="left_square_8_11" size="0.003 0.003 2.5e-05" pos="0.033 0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                    </body>
+                                  </body>
+                                </body>
+                              </body>
+                            </body>
+                          </body>
+                        </body>
+                      </body>
+                    </body>
+                  </body>
+                </body>
+                <body name="arm_link1_r" pos="-0.022099999999999967 -0.13645999999999983 0.3519999999999997" quat="0.99999999999999967 0 0 0">
+                  <inertial pos="0.00486 -0.0751 -0.0052" quat="0.662453 0.747795 0.0371367 0.0240754" mass="1.36" diaginertia="0.00256709 0.00244233 0.00160058" />
+                  <joint name="arm_j1_r" pos="0 0 0" axis="0 1 0" range="-3.49 1.66" actuatorfrcrange="-48 48" />
+                  <geom type="mesh" group="1" density="0" rgba="0.976471 0.345098 0 1" mesh="arm_right_link1" />
+                  <body name="arm_link2_r" pos="-4.3368086899420177e-18 -0.087958999999999898 -0.0065379999999999666" quat="0.99999999999999967 0 0 0">
+                    <inertial pos="0.00024 -0.000536 -0.134" quat="0.688409 0.00400839 -0.00950945 0.72525" mass="1.73" diaginertia="0.0065419 0.00639982 0.00247828" />
+                    <joint name="arm_j2_r" pos="0 0 0" axis="1 0 0" range="-2.548 0.262" actuatorfrcrange="-48 48" />
+                    <geom type="mesh" group="1" density="0" rgba="0.792157 0.819608 0.933333 1" mesh="arm_right_link2" />
+                    <body name="arm_link3_r" pos="-3.4694469519536142e-18 0 -0.19399421839986986" quat="0.99999999999999967 0 0 0">
+                      <inertial pos="-3.42e-05 -0.00438 -0.0598" quat="0.994925 -0.100512 -0.00134182 -0.00443028" mass="0.98" diaginertia="0.00173001 0.00163869 0.0011713" />
+                      <joint name="arm_j3_r" pos="0 0 0" axis="0 0 1" range="-1.885 1.885" actuatorfrcrange="-48 48" />
+                      <geom type="mesh" group="1" density="0" rgba="0.792157 0.819608 0.933333 1" mesh="arm_right_link3" />
+                      <body name="arm_link4_r" pos="1.9081958235744878e-17 0 -0.079038999999999887" quat="0.70710618961896243 0 -0.707107372753637 0">
+                        <inertial pos="-0.0666 0.000254 -0.0682" quat="0.65151 0.246802 0.250415 0.672246" mass="0.84" diaginertia="0.00309064 0.00287258 0.000926781" />
+                        <joint name="arm_j4_r" pos="0 0 0" axis="0 1 0" range="-1.222 2.443" actuatorfrcrange="-18 18" />
+                        <geom type="mesh" group="1" density="0" rgba="0.976471 0.345098 0 1" mesh="arm_right_link4" />
+                        <body name="arm_link5_r" pos="-0.084049511968768656 0 -0.12361163818337791" quat="0.99999999999999967 0 0 0">
+                          <inertial pos="0.000227 -0.00394 -0.0656" quat="0.997961 -0.00920376 -0.00260296 0.0630984" mass="1.15" diaginertia="0.00253168 0.00242875 0.00125057" />
+                          <joint name="arm_j5_r" pos="0 0 0" axis="0 0 -1" range="-2.007 2.007" actuatorfrcrange="-13 13" />
+                          <geom type="mesh" group="1" density="0" rgba="0.792157 0.819608 0.933333 1" mesh="arm_right_link5" />
+                          <body name="arm_link6_r" pos="1.0209000000028362e-05 0 -0.1492399999999999" quat="0.99999999999999967 0 0 0">
+                            <inertial pos="0.000359 0.000171 -0.00485" quat="0.716469 0.0272107 0.0320661 0.69635" mass="0.58" diaginertia="0.000440033 0.000403277 0.00035969" />
+                            <joint name="arm_j6_r" pos="0 0 0" axis="0 1 0" range="-0.785 0.6109" actuatorfrcrange="-13 13" />
+                            <geom type="mesh" group="1" density="0" rgba="0.976471 0.345098 0 1" mesh="arm_right_link6" />
+                            <body name="arm_link7_r" pos="-0.027604000000000031 0 -1.6913553890773869e-17" quat="0.99999999999999967 0 0 0">
+                              <inertial pos="0.00229 -3.32e-05 -0.0275" quat="0.950429 0.0031193 -0.310854 -0.00668657" mass="0.057" diaginertia="6.52466e-05 6.51001e-05 1.38533e-05" />
+                              <joint name="arm_j7_r" pos="0 0 0" axis="1 0 0" range="-1.309 1.309" actuatorfrcrange="-13 13" />
+                              <geom type="mesh" group="1" density="0" rgba="0.976471 0.345098 0 1" mesh="arm_right_link7_rev" />
+                              <body name="r_mount" pos="0.028812499999999939 0 -0.053976199999999988" quat="0.99619469809174521 0 0.08715574274765811 0">
+                                <inertial pos="-0.00422339 -0.00164738 -0.0236713" quat="0.69215 0.0875533 0.135298 0.703532" mass="0.046" diaginertia="3.90807e-05 3.38709e-05 1.09425e-05" />
+                                <geom type="mesh" group="1" density="0" rgba="0.866667 0.909804 1 1" mesh="r_mount" />
+                                <body name="r_wrist" pos="0.0029999999999999918 0.00025015999999999916 -0.028499999999999998" quat="0.99999999996638378 2.1340454334311893e-22 6.9781634093357488e-17 8.1994999999081173e-06">
+                                  <inertial pos="-0.0035429 -0.00346747 -0.035695" quat="0.692744 -0.107803 -0.0416979 0.711861" mass="0.2323" diaginertia="0.000155671 9.95645e-05 7.71546e-05" />
+                                  <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="r_wrist" />
+                                  <body name="r_thumb_proximal" pos="0.017210133456699993 0.0081379577721200063 -0.016456999999999965" quat="0.6294319839573691 -0.0606504886584169 -0.72010460818283062 0.28563306718732123">
+                                    <inertial pos="0.000853657 -0.00195618 -0.00731809" quat="0.926535 0.017864 -0.0783162 -0.367534" mass="0.011" diaginertia="8.38654e-07 7.81045e-07 6.3308e-07" />
+                                    <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="r_thumb_proximal" />
+                                    <body name="r_thumb_proximal_abd" pos="0.00024787999999998462 -0.00053657999999998053 -0.014753999999999996" quat="0.93471070879122875 0.091928914079822385 0.34251856709845685 -0.023366574843623349">
+                                      <inertial pos="1.27934e-05 6.47331e-06 -0.0130544" quat="0.514054 -0.00124335 -0.00239204 0.857754" mass="0.0336" diaginertia="4.2288e-06 4.08475e-06 1.2356e-06" />
+                                      <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="r_thumb_proximal_abd" />
+                                      <body name="r_thumb_middle" pos="-1.3877787807814457e-17 8.6736173798840355e-18 -0.032499999999999973" quat="0.9591363898666847 -0.012205863475263218 0.041876576888432764 0.27956171919351314">
+                                        <inertial pos="-4.92924e-05 4.31169e-08 -0.0143056" quat="0.70627 -3.2641e-05 -3.35882e-05 0.707942" mass="0.0358" diaginertia="4.92859e-06 4.8196e-06 1.32688e-06" />
+                                        <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="r_thumb_middle" />
+                                        <body name="r_thumb_distal" pos="-4.9999999999996228e-05 -1.0408340855860843e-17 -0.035000000000000017" quat="0.99999999999999967 0 0 0">
+                                          <inertial pos="-1.969e-05 0.000584113 -0.0149297" quat="0.686409 -0.0415291 0.0330029 0.725279" mass="0.0159" diaginertia="1.38099e-06 1.3339e-06 6.79986e-07" />
+                                          <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="r_thumb_distal" />
+                                          <body name="r_thumb_tip" pos="4.3368086899420177e-18 1.0408340855860843e-17 -0.029779999999999935" quat="0.99999999999999967 0 0 0" />
+                                        </body>
+                                      </body>
+                                    </body>
+                                  </body>
+                                  <body name="r_index_finger_proximal" pos="0.022660945474199924 -0.0033251316172899898 -0.069974999999999954" quat="0.99626734315794041 -0.016387727668781275 -0.069367572640980174 0.048692537464893375">
+                                    <inertial pos="1.83161e-09 -0.00178137 -0.00760139" quat="0.999275 -0.0380628 0 0" mass="0.0116" diaginertia="9.19684e-07 9.08608e-07 7.88412e-07" />
+                                    <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="r_index_finger_proximal" />
+                                    <body name="r_index_finger_proximal_abd" pos="-5.1824863844807112e-17 -0.0012010000000000013 -0.014500000000000023" quat="0.99999999999999967 0 0 0">
+                                      <inertial pos="8.04675e-08 7.30404e-07 -0.0187994" quat="0.983237 -1.60588e-05 3.84243e-06 0.18233" mass="0.0339" diaginertia="7.01589e-06 7.01555e-06 9.1448e-07" />
+                                      <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="r_index_finger_proximal_abd" />
+                                      <body name="r_index_finger_middle" pos="-1.8648277366750676e-17 1.2902005852577503e-17 -0.03759999999999996" quat="0.99999999999999967 0 0 0">
+                                        <inertial pos="-5.07335e-08 -0.000247887 -0.0190348" quat="0.707235 0.0108069 -0.0107958 0.706814" mass="0.0212" diaginertia="2.47797e-06 2.40525e-06 6.52478e-07" />
+                                        <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="r_index_finger_middle" />
+                                        <body name="r_index_finger_distal" pos="-1.8648277366750676e-17 -1.1709383462843448e-17 -0.029499999999999971" quat="0.99999999999999967 0 0 0">
+                                          <inertial pos="0.000273616 -3.02075e-05 -0.0121849" quat="0.729924 -0.00300152 0.0683924 0.680091" mass="0.0078" diaginertia="5.74442e-07 5.40524e-07 2.7383e-07" />
+                                          <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="r_index_finger_distal" />
+                                          <body name="r_index_finger_tip" pos="-4.9873299934333204e-17 -1.0299920638612292e-18 -0.024750000000000019" quat="0.99999999999999967 0 0 0" />
+                                        </body>
+                                      </body>
+                                    </body>
+                                  </body>
+                                  <body name="r_middle_finger_proximal" pos="0.00095206383963094372 -0.0083029756140099876 -0.073919999999999958" quat="0.99984101224602662 -0.016951954886789525 0.0055237424411520349 -0.00026405643366294527">
+                                    <inertial pos="1.83161e-09 -0.00178137 -0.00760139" quat="0.999275 -0.0380628 0 0" mass="0.0116" diaginertia="9.19684e-07 9.08608e-07 7.88412e-07" />
+                                    <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="r_middle_finger_proximal" />
+                                    <body name="r_middle_finger_proximal_abd" pos="1.702197410802242e-17 -0.0012010000000000111 -0.014500000000000009" quat="0.99999999999999956 0 0 0">
+                                      <inertial pos="8.04675e-08 7.30404e-07 -0.0187994" quat="0.983237 -1.60588e-05 3.84243e-06 0.18233" mass="0.0339" diaginertia="7.01589e-06 7.01555e-06 9.1448e-07" />
+                                      <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="r_middle_finger_proximal_abd" />
+                                      <body name="r_middle_finger_middle" pos="-1.9732479539236181e-17 1.1944858622180143e-17 -0.037600000000000022" quat="0.99999999999999956 0 0 0">
+                                        <inertial pos="-5.07335e-08 -0.000247887 -0.0190348" quat="0.707235 0.0108069 -0.0107958 0.706814" mass="0.0212" diaginertia="2.47797e-06 2.40525e-06 6.52478e-07" />
+                                        <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="r_middle_finger_middle" />
+                                        <body name="r_middle_finger_distal" pos="-3.6862873864507151e-18 1.2247037626113115e-17 -0.029499999999999926" quat="0.99999999999999956 0 0 0">
+                                          <inertial pos="0.000273616 -3.02075e-05 -0.0121849" quat="0.729924 -0.00300152 0.0683924 0.680091" mass="0.0078" diaginertia="5.74442e-07 5.40524e-07 2.7383e-07" />
+                                          <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="r_middle_finger_distal" />
+                                          <body name="r_middle_finger_tip" pos="-1.7780915628762273e-17 -1.2911534973234114e-17 -0.024749999999999946" quat="0.99999999999999956 0 0 0" />
+                                        </body>
+                                      </body>
+                                    </body>
+                                  </body>
+                                  <body name="r_ring_finger_proximal" pos="-0.019744091721200029 -0.0055929362173899964 -0.065399999999999944" quat="0.99689729895219459 -0.0058852425764441387 0.070995791695811022 -0.033477407652318034">
+                                    <inertial pos="1.83161e-09 -0.00178137 -0.00760139" quat="0.999275 -0.0380628 0 0" mass="0.0116" diaginertia="9.19684e-07 9.08608e-07 7.88412e-07" />
+                                    <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="r_ring_finger_proximal" />
+                                    <body name="r_ring_finger_proximal_abd" pos="4.5536491244391186e-17 -0.0012009999999999937 -0.014499999999999975" quat="0.99999999999999967 0 0 0">
+                                      <inertial pos="8.04675e-08 7.30404e-07 -0.0187994" quat="0.983237 -1.60588e-05 3.84243e-06 0.18233" mass="0.0339" diaginertia="7.01589e-06 7.01555e-06 9.1448e-07" />
+                                      <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="r_ring_finger_proximal_abd" />
+                                      <body name="r_ring_finger_middle" pos="-3.903127820947816e-17 1.3010426069826053e-18 -0.037600000000000022" quat="0.99999999999999967 0 0 0">
+                                        <inertial pos="-5.07335e-08 -0.000247887 -0.0190348" quat="0.707235 0.0108069 -0.0107958 0.706814" mass="0.0212" diaginertia="2.47797e-06 2.40525e-06 6.52478e-07" />
+                                        <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="r_ring_finger_middle" />
+                                        <body name="r_ring_finger_distal" pos="-3.1225022567582528e-17 7.4267848815257054e-18 -0.029499999999999939" quat="0.99999999999999967 0 0 0">
+                                          <inertial pos="0.000273616 -3.02075e-05 -0.0121849" quat="0.729924 -0.00300152 0.0683924 0.680091" mass="0.0078" diaginertia="5.74442e-07 5.40524e-07 2.7383e-07" />
+                                          <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="r_ring_finger_distal" />
+                                          <body name="r_ring_finger_tip" pos="-1.474514954580286e-17 5.0415401020575956e-18 -0.024750000000000005" quat="0.99999999999999967 0 0 0" />
+                                        </body>
+                                      </body>
+                                    </body>
+                                  </body>
+                                  <body name="r_pinky_proximal" pos="-0.037351012037899957 -0.00073375748085198792 -0.055295999999999908" quat="0.98999010935028808 -0.0063853881897534114 0.12481771712904341 -0.065569411290357663">
+                                    <inertial pos="-2.12648e-07 -0.00178136 -0.00760145" quat="0.999275 -0.0380615 2.43184e-05 0.000106967" mass="0.0116" diaginertia="9.19664e-07 9.08603e-07 7.88413e-07" />
+                                    <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="r_pinky_proximal" />
+                                    <body name="r_pinky_proximal_abd" pos="8.6736173798840355e-19 -0.0012010000000000094 -0.014499999999999942" quat="0.99999999983553323 -3.1858206110199247e-18 8.4067394447501091e-17 1.8136499999011589e-05">
+                                      <inertial pos="1.55647e-06 5.4532e-07 -0.016785" quat="0.762177 -7.77124e-06 3.02081e-05 0.647368" mass="0.0304" diaginertia="5.38014e-06 5.37944e-06 8.1771e-07" />
+                                      <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="r_pinky_proximal_abd" />
+                                      <body name="r_pinky_middle" pos="9.9999999999940414e-05 -1.4961989980299961e-17 -0.033599999999999942" quat="0.99999999983553323 -5.8811981325435308e-19 -2.2008854330525704e-17 -1.8136499999008522e-05">
+                                        <inertial pos="-3.23236e-07 -0.000264491 -0.0178807" quat="0.707241 0.0112918 -0.0112863 0.706792" mass="0.0188" diaginertia="2.05957e-06 1.98647e-06 5.84911e-07" />
+                                        <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="r_pinky_middle" />
+                                        <body name="r_pinky_distal" pos="-4.5102810375396984e-17 1.0842021724855044e-18 -0.027500000000000014" quat="0.99999999999999956 0 0 0">
+                                          <inertial pos="0.000273616 -3.02075e-05 -0.0121849" quat="0.729924 -0.00300152 0.0683924 0.680091" mass="0.0078" diaginertia="5.74442e-07 5.40524e-07 2.7383e-07" />
+                                          <geom type="mesh" group="1" density="0" rgba="0.045 0.048 0.055 1" mesh="r_pinky_distal" />
+                                          <body name="r_pinky_tip" pos="-4.2500725161431774e-17 -7.6978354246470815e-18 -0.024750000000000001" quat="0.99999999999999956 0 0 0" />
+                                        </body>
+                                      </body>
+                                    </body>
+                                  </body>
+                                  <body name="right_board_adapter" pos="0 0 0" quat="1 0 0 0">
+                                    <geom name="right_wrist_collar" pos="-0.008 0 0.008" quat="1 0 0 0" type="mesh" group="2" density="0" rgba="0.42 0.44 0.46 1" mesh="holder_collar" />
+                                    <geom name="right_bracket_step_0" size="0.005 0.004 0.0105475" pos="-0.0525 0.025 0.017" quat="0.707107 -0.603361 -0.368721 0" type="box" group="2" density="0" rgba="0.42 0.44 0.46 1" />
+                                    <geom name="right_bracket_arm_0" size="0.005 0.004 0.0237382" pos="-0.0522908 0.0382729 -0.00564171" quat="0.151969 -0.592229 0.791309 0" type="box" group="2" density="0" rgba="0.42 0.44 0.46 1" />
+                                    <geom name="right_bracket_step_1" size="0.005 0.004 0.0105475" pos="0.0365 0.025 0.017" quat="0.707107 -0.603361 0.368721 0" type="box" group="2" density="0" rgba="0.42 0.44 0.46 1" />
+                                    <geom name="right_bracket_arm_1" size="0.005 0.004 0.0113228" pos="0.0459882 0.038408 0.0073631" quat="0.272852 -0.713402 0.645453 0" type="box" group="2" density="0" rgba="0.42 0.44 0.46 1" />
+                                    <body name="right_calibration_board" pos="0.014689795788520806 0.04442682602758681 -0.063529511584186169" quat="0.095296039964495483 0.09016209998141167 0.71300604469140327 -0.68877560985240172">
+                                      <geom name="right_frame" pos="0 0 -0.002" quat="1 0 0 0" type="mesh" group="2" density="0" rgba="0.42 0.44 0.46 1" mesh="holder_frame" />
+                                      <geom name="right_carrier" size="0.05 0.05 0.0015" pos="0 0 0.0035" type="box" group="2" density="0" rgba="0.42 0.44 0.46 1" />
+                                      <geom name="right_board_backing" size="0.05 0.05 0.001" pos="0 0 0.001" type="box" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_closure_0_-1" size="0.008 0.003" pos="-0.052 -0.0033 0.001" quat="0.707107 -0.707107 0 0" type="cylinder" group="2" density="0" rgba="0.42 0.44 0.46 1" />
+                                      <geom name="right_closure_0_1" size="0.008 0.003" pos="-0.052 0.0033 0.001" quat="0.707107 -0.707107 0 0" type="cylinder" group="2" density="0" rgba="0.42 0.44 0.46 1" />
+                                      <geom name="right_fastener_0" size="0.004 0.0015" pos="-0.052 -0.052 -0.003" type="cylinder" group="2" density="0" rgba="0.07 0.075 0.08 1" />
+                                      <geom name="right_closure_1_-1" size="0.008 0.003" pos="0.052 -0.0033 0.001" quat="0.707107 -0.707107 0 0" type="cylinder" group="2" density="0" rgba="0.42 0.44 0.46 1" />
+                                      <geom name="right_closure_1_1" size="0.008 0.003" pos="0.052 0.0033 0.001" quat="0.707107 -0.707107 0 0" type="cylinder" group="2" density="0" rgba="0.42 0.44 0.46 1" />
+                                      <geom name="right_fastener_1" size="0.004 0.0015" pos="0.052 -0.052 -0.003" type="cylinder" group="2" density="0" rgba="0.07 0.075 0.08 1" />
+                                      <geom name="right_square_0_0" size="0.003 0.003 2.5e-05" pos="-0.033 -0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_0_1" size="0.003 0.003 2.5e-05" pos="-0.027 -0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_0_2" size="0.003 0.003 2.5e-05" pos="-0.021 -0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_0_3" size="0.003 0.003 2.5e-05" pos="-0.015 -0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_0_4" size="0.003 0.003 2.5e-05" pos="-0.009 -0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_0_5" size="0.003 0.003 2.5e-05" pos="-0.003 -0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_0_6" size="0.003 0.003 2.5e-05" pos="0.003 -0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_0_7" size="0.003 0.003 2.5e-05" pos="0.009 -0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_0_8" size="0.003 0.003 2.5e-05" pos="0.015 -0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_0_9" size="0.003 0.003 2.5e-05" pos="0.021 -0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_0_10" size="0.003 0.003 2.5e-05" pos="0.027 -0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_0_11" size="0.003 0.003 2.5e-05" pos="0.033 -0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_1_0" size="0.003 0.003 2.5e-05" pos="-0.033 -0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_1_1" size="0.003 0.003 2.5e-05" pos="-0.027 -0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_1_2" size="0.003 0.003 2.5e-05" pos="-0.021 -0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_1_3" size="0.003 0.003 2.5e-05" pos="-0.015 -0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_1_4" size="0.003 0.003 2.5e-05" pos="-0.009 -0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_1_5" size="0.003 0.003 2.5e-05" pos="-0.003 -0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_1_6" size="0.003 0.003 2.5e-05" pos="0.003 -0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_1_7" size="0.003 0.003 2.5e-05" pos="0.009 -0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_1_8" size="0.003 0.003 2.5e-05" pos="0.015 -0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_1_9" size="0.003 0.003 2.5e-05" pos="0.021 -0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_1_10" size="0.003 0.003 2.5e-05" pos="0.027 -0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_1_11" size="0.003 0.003 2.5e-05" pos="0.033 -0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_2_0" size="0.003 0.003 2.5e-05" pos="-0.033 -0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_2_1" size="0.003 0.003 2.5e-05" pos="-0.027 -0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_2_2" size="0.003 0.003 2.5e-05" pos="-0.021 -0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_2_3" size="0.003 0.003 2.5e-05" pos="-0.015 -0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_2_4" size="0.003 0.003 2.5e-05" pos="-0.009 -0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_2_5" size="0.003 0.003 2.5e-05" pos="-0.003 -0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_2_6" size="0.003 0.003 2.5e-05" pos="0.003 -0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_2_7" size="0.003 0.003 2.5e-05" pos="0.009 -0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_2_8" size="0.003 0.003 2.5e-05" pos="0.015 -0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_2_9" size="0.003 0.003 2.5e-05" pos="0.021 -0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_2_10" size="0.003 0.003 2.5e-05" pos="0.027 -0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_2_11" size="0.003 0.003 2.5e-05" pos="0.033 -0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_3_0" size="0.003 0.003 2.5e-05" pos="-0.033 -0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_3_1" size="0.003 0.003 2.5e-05" pos="-0.027 -0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_3_2" size="0.003 0.003 2.5e-05" pos="-0.021 -0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_3_3" size="0.003 0.003 2.5e-05" pos="-0.015 -0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_3_4" size="0.003 0.003 2.5e-05" pos="-0.009 -0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_3_5" size="0.003 0.003 2.5e-05" pos="-0.003 -0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_3_6" size="0.003 0.003 2.5e-05" pos="0.003 -0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_3_7" size="0.003 0.003 2.5e-05" pos="0.009 -0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_3_8" size="0.003 0.003 2.5e-05" pos="0.015 -0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_3_9" size="0.003 0.003 2.5e-05" pos="0.021 -0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_3_10" size="0.003 0.003 2.5e-05" pos="0.027 -0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_3_11" size="0.003 0.003 2.5e-05" pos="0.033 -0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_4_0" size="0.003 0.003 2.5e-05" pos="-0.033 0 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_4_1" size="0.003 0.003 2.5e-05" pos="-0.027 0 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_4_2" size="0.003 0.003 2.5e-05" pos="-0.021 0 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_4_3" size="0.003 0.003 2.5e-05" pos="-0.015 0 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_4_4" size="0.003 0.003 2.5e-05" pos="-0.009 0 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_4_5" size="0.003 0.003 2.5e-05" pos="-0.003 0 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_4_6" size="0.003 0.003 2.5e-05" pos="0.003 0 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_4_7" size="0.003 0.003 2.5e-05" pos="0.009 0 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_4_8" size="0.003 0.003 2.5e-05" pos="0.015 0 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_4_9" size="0.003 0.003 2.5e-05" pos="0.021 0 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_4_10" size="0.003 0.003 2.5e-05" pos="0.027 0 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_4_11" size="0.003 0.003 2.5e-05" pos="0.033 0 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_5_0" size="0.003 0.003 2.5e-05" pos="-0.033 0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_5_1" size="0.003 0.003 2.5e-05" pos="-0.027 0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_5_2" size="0.003 0.003 2.5e-05" pos="-0.021 0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_5_3" size="0.003 0.003 2.5e-05" pos="-0.015 0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_5_4" size="0.003 0.003 2.5e-05" pos="-0.009 0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_5_5" size="0.003 0.003 2.5e-05" pos="-0.003 0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_5_6" size="0.003 0.003 2.5e-05" pos="0.003 0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_5_7" size="0.003 0.003 2.5e-05" pos="0.009 0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_5_8" size="0.003 0.003 2.5e-05" pos="0.015 0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_5_9" size="0.003 0.003 2.5e-05" pos="0.021 0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_5_10" size="0.003 0.003 2.5e-05" pos="0.027 0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_5_11" size="0.003 0.003 2.5e-05" pos="0.033 0.006 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_6_0" size="0.003 0.003 2.5e-05" pos="-0.033 0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_6_1" size="0.003 0.003 2.5e-05" pos="-0.027 0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_6_2" size="0.003 0.003 2.5e-05" pos="-0.021 0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_6_3" size="0.003 0.003 2.5e-05" pos="-0.015 0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_6_4" size="0.003 0.003 2.5e-05" pos="-0.009 0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_6_5" size="0.003 0.003 2.5e-05" pos="-0.003 0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_6_6" size="0.003 0.003 2.5e-05" pos="0.003 0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_6_7" size="0.003 0.003 2.5e-05" pos="0.009 0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_6_8" size="0.003 0.003 2.5e-05" pos="0.015 0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_6_9" size="0.003 0.003 2.5e-05" pos="0.021 0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_6_10" size="0.003 0.003 2.5e-05" pos="0.027 0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_6_11" size="0.003 0.003 2.5e-05" pos="0.033 0.012 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_7_0" size="0.003 0.003 2.5e-05" pos="-0.033 0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_7_1" size="0.003 0.003 2.5e-05" pos="-0.027 0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_7_2" size="0.003 0.003 2.5e-05" pos="-0.021 0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_7_3" size="0.003 0.003 2.5e-05" pos="-0.015 0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_7_4" size="0.003 0.003 2.5e-05" pos="-0.009 0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_7_5" size="0.003 0.003 2.5e-05" pos="-0.003 0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_7_6" size="0.003 0.003 2.5e-05" pos="0.003 0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_7_7" size="0.003 0.003 2.5e-05" pos="0.009 0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_7_8" size="0.003 0.003 2.5e-05" pos="0.015 0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_7_9" size="0.003 0.003 2.5e-05" pos="0.021 0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_7_10" size="0.003 0.003 2.5e-05" pos="0.027 0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_7_11" size="0.003 0.003 2.5e-05" pos="0.033 0.018 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_8_0" size="0.003 0.003 2.5e-05" pos="-0.033 0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_8_1" size="0.003 0.003 2.5e-05" pos="-0.027 0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_8_2" size="0.003 0.003 2.5e-05" pos="-0.021 0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_8_3" size="0.003 0.003 2.5e-05" pos="-0.015 0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_8_4" size="0.003 0.003 2.5e-05" pos="-0.009 0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_8_5" size="0.003 0.003 2.5e-05" pos="-0.003 0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_8_6" size="0.003 0.003 2.5e-05" pos="0.003 0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_8_7" size="0.003 0.003 2.5e-05" pos="0.009 0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_8_8" size="0.003 0.003 2.5e-05" pos="0.015 0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_8_9" size="0.003 0.003 2.5e-05" pos="0.021 0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                      <geom name="right_square_8_10" size="0.003 0.003 2.5e-05" pos="0.027 0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.015 0.015 0.015 1" />
+                                      <geom name="right_square_8_11" size="0.003 0.003 2.5e-05" pos="0.033 0.024 -2.5e-05" type="box" contype="0" conaffinity="0" group="2" density="0" rgba="0.94 0.93 0.89 1" />
+                                    </body>
+                                  </body>
+                                </body>
+                              </body>
+                            </body>
+                          </body>
+                        </body>
+                      </body>
+                    </body>
+                  </body>
+                </body>
+                <body name="shoulder_base_link" pos="-0.022099999999999967 0 0.3519999999999997" quat="0.99999999999999967 0 0 0">
+                  <body name="left_front_camera_link" pos="0.065126099999999951 0.029999999999999964 0.10783499999999994" quat="0.99254615165833493 0 0.12186934326658493 0">
+                    <geom size="0.012" contype="0" conaffinity="0" group="4" density="0" rgba="1 0 0 1" />
+                    <geom size="0.004 0.035" pos="0.035 0 0" quat="0.707107 0 0.707107 0" type="cylinder" contype="0" conaffinity="0" group="4" density="0" rgba="1 0 0 1" />
+                    <camera name="head_left_front" pos="0.014445525586412223 0.0016590791318744416 0.0010561425603228362" quat="0.50182794891585192 0.49963573163562935 -0.49559071102084262 -0.50291419994835529" fovy="90" />
+                    <camera name="head_left_right" pos="0.014445525586412223 0.0016590791318744416 0.0010561425603228362" quat="-0.0044103932114330493 0.0023182271758336705 0.70528149812323404 0.70890985510114646" fovy="90" />
+                    <camera name="head_left_left" pos="0.014445525586412223 0.0016590791318744416 0.0010561425603228362" quat="0.70528149812323582 0.70890985510114479 0.004410393211433032 -0.0023182271758336905" fovy="90" />
+                    <camera name="head_left_down" pos="0.014445525586412223 0.0016590791318744416 0.0010561425603228362" quat="0.70814175962999093 -0.0015501317046779795 0.0051784886825887418 -0.70604959359438968" fovy="90" />
+                    <camera name="head_left_up" pos="0.014445525586412223 0.0016590791318744416 0.0010561425603228362" quat="-0.0051784886825887418 0.70604959359438968 0.70814175962999093 -0.0015501317046779795" fovy="90" />
+                    <camera name="head_left_back" pos="0.014445525586412223 0.0016590791318744416 0.0010561425603228362" quat="0.49559071102084262 0.50291419994835773 0.50182794891584948 0.49963573163562919" fovy="90" />
+                  </body>
+                  <body name="right_front_camera_link" pos="0.065126099999999951 -0.029999999999999964 0.10783499999999994" quat="0.99254615165833493 0 0.12186934326658493 0">
+                    <geom size="0.012" contype="0" conaffinity="0" group="4" density="0" rgba="0 0.2 1 1" />
+                    <geom size="0.004 0.035" pos="0.035 0 0" quat="0.707107 0 0.707107 0" type="cylinder" contype="0" conaffinity="0" group="4" density="0" rgba="0 0.2 1 1" />
+                    <camera name="head_right_front" pos="0.015086192820494806 0.0013424869137821432 0.0015033284347431711" quat="0.50025822911221463 0.50406643706116283 -0.49782174564781673 -0.49782752112969431" fovy="90" />
+                    <camera name="head_right_right" pos="0.015086192820494806 0.0013424869137821432 0.0015033284347431711" quat="-0.0017228539799228329 -0.0044115797623941648 0.70574911831931464 0.70844601186658818" fovy="90" />
+                    <camera name="head_right_left" pos="0.015086192820494806 0.0013424869137821432 0.0015033284347431711" quat="0.70574911831931642 0.7084460118665864 0.0017228539799228281 0.0044115797623941596" fovy="90" />
+                    <camera name="head_right_down" pos="0.015086192820494806 0.0013424869137821432 0.0015033284347431711" quat="0.71016478196411092 0.0026928096648715814 4.0838824002486818e-06 -0.70403034822179211" fovy="90" />
+                    <camera name="head_right_up" pos="0.015086192820494806 0.0013424869137821432 0.0015033284347431711" quat="-4.0838824002486818e-06 0.70403034822179211 0.71016478196411092 0.0026928096648715814" fovy="90" />
+                    <camera name="head_right_back" pos="0.015086192820494806 0.0013424869137821432 0.0015033284347431711" quat="0.49782174564781689 0.49782752112969442 0.50025822911221218 0.50406643706116527" fovy="90" />
+                  </body>
+                  <body name="left_rear_camera_link" pos="0.041573999999999958 0.029999999999999964 0.10783499999999994" quat="2.6595171489553226e-08 -0.12186934326658488 3.2654764497134988e-09 0.9925461516583346">
+                    <geom size="0.012" contype="0" conaffinity="0" group="4" density="0" rgba="1 0 0 1" />
+                    <geom size="0.004 0.035" pos="0.035 0 0" quat="0.707107 0 0.707107 0" type="cylinder" contype="0" conaffinity="0" group="4" density="0" rgba="1 0 0 1" />
+                  </body>
+                  <body name="right_rear_camera_link" pos="0.041573999999999958 -0.029999999999999964 0.10783499999999994" quat="2.6595171489553226e-08 -0.12186934326658488 3.2654764497134988e-09 0.9925461516583346">
+                    <geom size="0.012" contype="0" conaffinity="0" group="4" density="0" rgba="0 0.2 1 1" />
+                    <geom size="0.004 0.035" pos="0.035 0 0" quat="0.707107 0 0.707107 0" type="cylinder" contype="0" conaffinity="0" group="4" density="0" rgba="0 0.2 1 1" />
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+          <body name="chassis_left_front_camera_link" pos="-0.18899999999999997 0.029999999999999992 -0.091824699999999967" quat="0.70710678111403247 0 0.70710678125906246 0">
+            <geom size="0.012" contype="0" conaffinity="0" group="4" density="0" rgba="1 0 0 1" />
+            <geom size="0.004 0.035" pos="0.035 0 0" quat="0.707107 0 0.707107 0" type="cylinder" contype="0" conaffinity="0" group="4" density="0" rgba="1 0 0 1" />
+          </body>
+          <body name="chassis_right_front_camera_link" pos="-0.18899999999999997 -0.029999999999999992 -0.091824699999999967" quat="0.70710678111403247 0 0.70710678125906246 0">
+            <geom size="0.012" contype="0" conaffinity="0" group="4" density="0" rgba="0 0.2 1 1" />
+            <geom size="0.004 0.035" pos="0.035 0 0" quat="0.707107 0 0.707107 0" type="cylinder" contype="0" conaffinity="0" group="4" density="0" rgba="0 0.2 1 1" />
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+</mujoco>

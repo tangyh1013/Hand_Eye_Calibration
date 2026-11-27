@@ -177,13 +177,18 @@ def test_full_offline_replay_records_stable_windows_and_actual_wrist_fk(tmp_path
             np.linalg.solve(base_body, capture["T_base_wrist"]), atol=1e-8)
 
 
-def test_real_entry_rejects_original_trajectory_that_reaches_stall_region():
-    from real.Head_calibration.head_camera_plan import SIM_DIR, prepare_head_plan
+def test_real_entry_rejects_unrestricted_trajectory_that_reaches_stall_region(tmp_path):
+    from real.Head_calibration.head_camera_plan import SIM_PLAN, prepare_head_plan
     from real.common.replay import SDK_ROOT
 
+    source = json.loads(SIM_PLAN.read_text())
+    source.pop("site_constraints")
+    source["segments"][0]["target_qpos"][5] = float(np.deg2rad(30))
+    path = tmp_path / "unrestricted_trajectory.json"
+    path.write_text(json.dumps(source))
     with pytest.raises(ValueError, match="replanned head trajectory"):
         prepare_head_plan(
-            SIM_DIR.parents[1] / "output/sim/Head_calibration/artifacts/head_right_motion/trajectory.json",
+            path,
             Path(__file__).with_name("head_camera_robot_config.json"), SDK_ROOT,
         )
 

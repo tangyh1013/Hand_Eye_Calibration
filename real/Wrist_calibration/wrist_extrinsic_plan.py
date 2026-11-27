@@ -8,9 +8,10 @@ import numpy as np
 
 from real.Wrist_calibration.sim_to_real_plan import Plan, prepare_plan
 from real.common.motion import digest
+from real.common.paths import WRIST_EXTRINSIC_PLAN as DEFAULT_TRAJECTORY
 from sim.Wrist_calibration.camera_geometry import camera_assumptions
 from sim.Wrist_calibration.wrist_extrinsic_motion import (
-    ROOT, DEFAULT_TRAJECTORY, RULES, build_scene, WristExtrinsicChecks,
+    ROOT, RULES, build_scene, WristExtrinsicChecks,
 )
 
 
