@@ -6,7 +6,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2] / "output/sim/Wrist_calibration"
 SHAPE = (480, 640)
 TARGET = 0.85
 

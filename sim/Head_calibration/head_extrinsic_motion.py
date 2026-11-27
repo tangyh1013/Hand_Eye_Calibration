@@ -9,8 +9,8 @@ from sim.Head_calibration.aligned_head_scene import AlignedChecks
 from sim.Head_calibration.head_camera_scene import WIDTH, HEIGHT
 
 DEFAULT_EXTRINSIC_TRAJECTORY = (
-    Path(__file__).resolve().parent
-    / "artifacts/head_extrinsic_right_20261126/trajectory.json"
+    Path(__file__).resolve().parents[2]
+    / "output/sim/Head_calibration/artifacts/head_extrinsic_right_20261126/trajectory.json"
 )
 EXTRINSIC_RULES = {
     "minimum_corner_spacing_px": 10.0,

@@ -42,6 +42,7 @@ from sim.Wrist_calibration.wrist_camera_preview import WristRenderer, camera_pos
 from sim.Wrist_calibration.coverage_metrics import TARGET, read_board_mask
 
 ROOT = Path(__file__).resolve().parent
+OUTPUT_ROOT = ROOT.parents[1] / "output/sim/Wrist_calibration"
 MAX_STEP = 0.015
 FIT_COUNT, VALIDATION_COUNT = 48, 6
 V_MAX, A_MAX = 0.35, 0.6
@@ -337,9 +338,9 @@ def select(pool, model, data, checks, renderer, side, output, min_board_fraction
             "index": number,
             "use": "fit" if is_fit else "validation",
             "via_pose2": via_pose2,
-            "image_path": str(image_path.relative_to(ROOT)),
+            "image_path": str(image_path.relative_to(OUTPUT_ROOT)),
             "image_sha256": hashlib.sha256(image_path.read_bytes()).hexdigest(),
-            "board_mask_path": str(mask_path.relative_to(ROOT)),
+            "board_mask_path": str(mask_path.relative_to(OUTPUT_ROOT)),
             "board_mask_sha256": hashlib.sha256(mask_path.read_bytes()).hexdigest(),
             "board_pixel_fraction": board_fraction,
             "fit_board_union_fraction_after_capture": float(actual_seen.mean()),
@@ -490,7 +491,7 @@ def make_segments(selected, side, clock):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--output", type=Path, default=ROOT / "artifacts/calibration_motion"
+        "--output", type=Path, default=OUTPUT_ROOT / "artifacts/calibration_motion"
     )
     parser.add_argument("--sample-power", type=int, default=19)
     parser.add_argument(
@@ -509,7 +510,7 @@ def main():
     ):
         parser.error("--min-board-fraction must be between 0 and 1")
     output = args.output.resolve()
-    output.relative_to(ROOT)
+    output.relative_to(OUTPUT_ROOT)
     output.mkdir(parents=True, exist_ok=False)
     spec, model, data = build_scene(movable_arms=True, board_center=args.board_center)
     checks = SceneChecks(model, data)

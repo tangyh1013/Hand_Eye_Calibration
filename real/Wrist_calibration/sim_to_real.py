@@ -13,7 +13,7 @@ from real.Wrist_calibration.sim_to_real_plan import prepare_plan
 from real.Wrist_calibration.startup_homing import preflight_homing
 
 HERE = Path(__file__).resolve().parent
-SIM_PLAN = HERE.parents[1] / "sim/Wrist_calibration/artifacts/calibration_motion/trajectory.json"
+SIM_PLAN = HERE.parents[1] / "output/sim/Wrist_calibration/artifacts/calibration_motion/trajectory.json"
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
@@ -49,7 +49,7 @@ def main(argv=None):
     parser.add_argument(
         "--output",
         type=Path,
-        help="new run directory, created without overwriting previous records",
+        help="new run directory (default: output/real/Wrist_calibration/<run>); never overwritten",
     )
     args = parser.parse_args(argv)
     if args.execute and not args.network_interface:
@@ -58,7 +58,7 @@ def main(argv=None):
         args.plan, args.robot_config, args.sdk_root, side=args.arm, speed=args.speed
     )
     label = "real" if args.execute else "dry_run"
-    log_dir = args.output or HERE / "artifacts" / (
+    log_dir = args.output or HERE.parents[1] / "output/real/Wrist_calibration" / (
         label + "_" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
     )
     log_dir = log_dir.resolve()

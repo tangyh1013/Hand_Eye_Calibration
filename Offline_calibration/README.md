@@ -15,16 +15,16 @@
   /home/tang/Project/Hand_Eye_Calibration/Offline_calibration/calibrate.py
 ```
 
-默认读取 `sim/Wrist_calibration/artifacts/calibration_motion/trajectory.json` 和对应的原始 PNG，同时标定左右腕。输出自动写入本目录 `artifacts/sim_<UTC时间>/`。指定目录必须尚不存在，避免覆盖既有结果：
+默认读取 `output/sim/Wrist_calibration/artifacts/calibration_motion/trajectory.json` 和对应的原始 PNG，同时标定左右腕。输出自动写入工程根目录 `output/Offline_calibration/sim_<UTC时间>/`。指定目录必须尚不存在，避免覆盖既有结果：
 
 ```bash
 /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
   /home/tang/Project/Hand_Eye_Calibration/Offline_calibration/calibrate.py \
   --side both --model fisheye \
-  --output /home/tang/Project/Hand_Eye_Calibration/Offline_calibration/artifacts/new_run
+  --output /home/tang/Project/Hand_Eye_Calibration/output/Offline_calibration/new_run
 ```
 
-`--side` 支持 `left/right/both`。`--plan` 可更换同格式仿真轨迹，`--image-root` 指定清单中相对图片路径的根目录；默认取轨迹文件的三级父目录，即 `sim/Wrist_calibration/`。`--model pinhole` 使用针孔模型加五参数 Brown 畸变；当前鱼眼仿真应使用默认 `fisheye`。真实矫正输出需先准备实际图片及与曝光对应的机器人位姿，本次 CLI 只接收仿真清单，不把真机 dry-run 的虚拟反馈当作实测数据。
+`--side` 支持 `left/right/both`。`--plan` 可更换同格式仿真轨迹，`--image-root` 指定清单中相对图片路径的根目录；默认取轨迹文件的三级父目录，即 `output/sim/Wrist_calibration/`。`--model pinhole` 使用针孔模型加五参数 Brown 畸变；当前鱼眼仿真应使用默认 `fisheye`。真实矫正输出需先准备实际图片及与曝光对应的机器人位姿，本次 CLI 只接收仿真清单，不把真机 dry-run 的虚拟反馈当作实测数据。
 
 ## 算法和坐标
 
@@ -55,7 +55,7 @@
 
 ## 本次仿真结果
 
-完整结果在 `artifacts/sim_validation/`，108 张图均检测到全部 88 个角点，质量检查通过。
+完整结果在 `output/Offline_calibration/sim_validation/`，108 张图均检测到全部 88 个角点，质量检查通过。
 
 | 指标 | 左腕 | 右腕 |
 | --- | ---: | ---: |

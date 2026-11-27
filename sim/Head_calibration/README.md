@@ -1,8 +1,10 @@
 # SW1 V2 头部相机标定仿真
 
+运行产物统一保存在工程根目录的 `output/sim/Head_calibration/artifacts/`，不写入 `sim/Head_calibration/`。以下输出路径均相对工程根目录；终端会打印实际绝对路径。
+
 ## 当前：只采集头部外参数据，内参后续提供
 
-默认预览已切换到 `artifacts/head_extrinsic_right_20261126/trajectory.json`：**60 个拟合点 + 12 个独立验证点**，左右各 72 张原生仿真图。内参暂不参与求解；现有实拍拟合参数仅用于选点和可见性预测。拍完真机数据后再提供正式 K/D，并单独运行离线外参标定。
+默认预览已切换到 `output/sim/Head_calibration/artifacts/head_extrinsic_right_20261126/trajectory.json`：**60 个拟合点 + 12 个独立验证点**，左右各 72 张原生仿真图。内参暂不参与求解；现有实拍拟合参数仅用于选点和可见性预测。拍完真机数据后再提供正式 K/D，并单独运行离线外参标定。
 
 选点优先考虑腕部 SE(3) 姿态差异，包括板面内转动、不同轴倾斜和位置变化；累计图像覆盖只作诊断。两路均要求完整的 88 个角点，最小间距 10 px、斜视角 ≤45°、角点位于各边留出 15% 余量的区域内，并距实拍角点总体包络至少 64 px。规划板距为 0.20–0.40 m，本次实际停点距离约 0.20–0.35 m。
 
@@ -22,19 +24,19 @@ env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
 MUJOCO_GL=egl __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json \
 OPENBLAS_NUM_THREADS=1 /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
   /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/plan_head_extrinsic_motion.py \
-  --output /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/artifacts/head_extrinsic_rebuild
+  --output /home/tang/Project/Hand_Eye_Calibration/output/sim/Head_calibration/artifacts/head_extrinsic_rebuild
 ```
 
 对应采集入口是 `../../real/Head_calibration/head_extrinsic_capture.py`，启动双臂回 pose2 后仅右臂走轨迹，连续稳定 1 秒后各取一张原生图，每点保留 2 秒稳定停留。采集和离线外参计算分开，本次未运行真机或同步远端。
 
 ## 覆盖优先的对齐仿真：264 点
 
-`view_head_camera_motion.py` 可显式打开 `artifacts/head_right_real_aligned_20261126/trajectory.json`。实时窗口同时显示双目图像和各自累计角点覆盖，C 键可切换含白边板面覆盖。热图统计使用完整的 **1632×1264** 像素；移动过程和验证图片不计入拟合覆盖。
+`view_head_camera_motion.py` 可显式打开 `output/sim/Head_calibration/artifacts/head_right_real_aligned_20261126/trajectory.json`。实时窗口同时显示双目图像和各自累计角点覆盖，C 键可切换含白边板面覆盖。热图统计使用完整的 **1632×1264** 像素；移动过程和验证图片不计入拟合覆盖。
 
 ```bash
 env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
   /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/view_head_camera_motion.py \
-  --trajectory /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/artifacts/head_right_real_aligned_20261126/trajectory.json \
+  --trajectory /home/tang/Project/Hand_Eye_Calibration/output/sim/Head_calibration/artifacts/head_right_real_aligned_20261126/trajectory.json \
   --speed 4
 ```
 
@@ -60,7 +62,7 @@ MUJOCO_GL=egl OPENBLAS_NUM_THREADS=1 \
   /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
   /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/plan_aligned_head_motion.py \
   --fit-count 240 --max-fit-count 360 --validation-count 24 \
-  --output /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/artifacts/head_real_aligned_rebuild
+  --output /home/tang/Project/Hand_Eye_Calibration/output/sim/Head_calibration/artifacts/head_real_aligned_rebuild
 ```
 
 本机若 EGL 自动选到软件渲染，可额外设置 `__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json` 使用已验证的 NVIDIA 渲染器。生成器复核 54,603 个候选后逐点渲染两路原生图片、检查全部 88 个角点，再连接和复核完整路径。有限候选搜索不保证全局最优。
@@ -81,7 +83,7 @@ MUJOCO_GL=egl OPENBLAS_NUM_THREADS=1 \
 | 整条路径复核 | 3,800 个采样，包含手部与支架 |
 | 仿真时长 / real 默认半速标称时长 | 10 分 41 秒 / 17 分 28 秒，real 另加启动与稳定等待 |
 
-产物位于 `artifacts/head_right_motion_j6_22_replanned_20261126/`。其 `trajectory.json` 仍是真机入口的默认输入；`j6_angle_limit.png` 显示全程角度及 22° 上限，`live_coverage_preview.png` 为当时的实时覆盖面板截图，`replay_verification.json` 保存重新载入场景后的全量复核结果。
+产物位于 `output/sim/Head_calibration/artifacts/head_right_motion_j6_22_replanned_20261126/`。其 `trajectory.json` 仍是真机入口的默认输入；`j6_angle_limit.png` 显示全程角度及 22° 上限，`live_coverage_preview.png` 为当时的实时覆盖面板截图，`replay_verification.json` 保存重新载入场景后的全量复核结果。
 
 ```bash
 env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
@@ -94,24 +96,24 @@ env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
 ```bash
 MUJOCO_GL=egl /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
   /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/plan_head_camera_motion.py \
-  --candidates /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/artifacts/head_right_j6_22_search_20261126/candidates_refined.npz \
+  --candidates /home/tang/Project/Hand_Eye_Calibration/output/sim/Head_calibration/artifacts/head_right_j6_22_search_20261126/candidates_refined.npz \
   --fit-count 96 --max-fit-count 192 --validation-count 12 \
-  --output /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/artifacts/head_right_j6_22_rebuild
+  --output /home/tang/Project/Hand_Eye_Calibration/output/sim/Head_calibration/artifacts/head_right_j6_22_rebuild
 ```
 
-场景导出保留 body/camera 位姿的 17 位有效数字，导出后重新载入并复核路径，避免默认 XML 写出精度影响贴近 8 px 边界的点。此次修复的原始场景、轨迹清单及原因记录位于 `serialization_evidence/`；修复保留原关节目标和拍摄图像，继续采用 8 px 边界检查。对应 real 已完成 117 点离线回放，记录在 `../../real/Head_calibration/artifacts/j6_22_replanned_final_verified/`。本次仅在本地生成和验证。
+场景导出保留 body/camera 位姿的 17 位有效数字，导出后重新载入并复核路径，避免默认 XML 写出精度影响贴近 8 px 边界的点。此次修复的原始场景、轨迹清单及原因记录位于 `serialization_evidence/`；修复保留原关节目标和拍摄图像，继续采用 8 px 边界检查。对应 real 已完成 117 点离线回放，记录在 `../../output/real/Head_calibration/j6_22_replanned_final_verified/`。本次仅在本地生成和验证。
 
 ## 历史筛点版本：158 点，J6 正向留余量
 
 2026-11-26 真机记录在第 058 点出现 J6 目标 +30.12°、实测约 +25.37° 且估算力矩持续约 16 Nm 的受限现象。物理原因尚待现场确认，当时使用 **+22° 临时规划上限**，保留 158 个拍照点（149 拟合、9 验证），每点 2 秒。所有连接重新检查，4,127 个路径采样通过；316 张原生分辨率图像均复核到 88 个内角点。最大 J6 目标为 +21.57°。
 
-历史筛点文件位于 `artifacts/head_right_motion_j6_limited/`。左右累计板面覆盖率分别为 **86.81% / 86.39%**，角点凸包覆盖率为 **50.33% / 47.91%**。图像与模型假设相同的保留点复用原始图片及哈希；移动路径重新检查，未放宽碰撞或关节约束。原始 172 点版本保留供对照，真机入口会拒绝该宽范围版本。
+历史筛点文件位于 `output/sim/Head_calibration/artifacts/head_right_motion_j6_limited/`。左右累计板面覆盖率分别为 **86.81% / 86.39%**，角点凸包覆盖率为 **50.33% / 47.91%**。图像与模型假设相同的保留点复用原始图片及哈希；移动路径重新检查，未放宽碰撞或关节约束。原始 172 点版本保留供对照，真机入口会拒绝该宽范围版本。
 
 ```bash
 # 显式查看历史 158 点筛点版本
 env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
   /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/view_head_camera_motion.py \
-  --trajectory /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/artifacts/head_right_motion_j6_limited/trajectory.json \
+  --trajectory /home/tang/Project/Hand_Eye_Calibration/output/sim/Head_calibration/artifacts/head_right_motion_j6_limited/trajectory.json \
   --speed 4
 ```
 
@@ -124,7 +126,7 @@ env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
 ```bash
 env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
   /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/view_head_camera_motion.py \
-  --trajectory /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/artifacts/head_right_motion/trajectory.json \
+  --trajectory /home/tang/Project/Hand_Eye_Calibration/output/sim/Head_calibration/artifacts/head_right_motion/trajectory.json \
   --speed 4
 ```
 
@@ -146,7 +148,7 @@ env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
 - 搜索以两路相机各自的累计板面覆盖增量和位姿多样性选点，拟合图片不少于 96 张，另留 12 张验证图片。覆盖掩码包含板的白边，排除灰色包边框；另报角点凸包累计覆盖率。有限搜索不保证全局最优，也不把覆盖率当作标定精度。
 - 路径使用五次平滑插值，关节速度上限 0.30 rad/s、加速度上限 0.50 rad/s²，每个采集停点保持 1.5 s。连接失败时搜索绕行；最终以不大于 0.0175 rad 的关节步长复核路径。检查沿用模型原有的两处凸包装配重叠，允许原重叠增加不超过 0.5 mm；不能视为连续碰撞或真机动力学验证。
 
-产物位于 `artifacts/head_right_motion/`：`trajectory.json`、`scene.xml`、`captures/{left,right}/`、`masks/{left,right}/`、`coverage_dashboard.png`、`coverage_counts_{left,right}.npy`、`corner_coverage_counts_{left,right}.npy`、`validation_report.json` 和 `report.md`。`live_coverage_preview.png` / `live_corner_coverage_preview.png` 是完成拟合采集后的两种面板截图。实时面板校验掩码哈希，确保播放统计对应已验证的图片。
+产物位于 `output/sim/Head_calibration/artifacts/head_right_motion/`：`trajectory.json`、`scene.xml`、`captures/{left,right}/`、`masks/{left,right}/`、`coverage_dashboard.png`、`coverage_counts_{left,right}.npy`、`corner_coverage_counts_{left,right}.npy`、`validation_report.json` 和 `report.md`。`live_coverage_preview.png` / `live_corner_coverage_preview.png` 是完成拟合采集后的两种面板截图。实时面板校验掩码哈希，确保播放统计对应已验证的图片。
 
 本节的 172 点、1.5 秒停留轨迹仅供历史对照。当前真机入口 `../../real/Head_calibration/head_camera_sim_to_real.py` 默认采用上文的 117 点重新选点轨迹，每点连续稳定 2 秒；详见 `../../real/Head_calibration/README.md`。
 
@@ -155,8 +157,8 @@ env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
 ```bash
 MUJOCO_GL=egl /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
   /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/plan_head_camera_motion.py \
-  --candidates /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/artifacts/head_right_motion/candidates.npz \
-  --output /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/artifacts/head_right_rebuild
+  --candidates /home/tang/Project/Hand_Eye_Calibration/output/sim/Head_calibration/artifacts/head_right_motion/candidates.npz \
+  --output /home/tang/Project/Hand_Eye_Calibration/output/sim/Head_calibration/artifacts/head_right_rebuild
 ```
 
 不使用缓存时，可指定 `--sample-power 22` 搜索 4,194,304 组关节姿态。缓存载入也会按当前几何重新验证。当前候选池还在首批 89 个有效停点附近，以 0.025/0.06/0.12/0.24 rad 的高斯扰动搜索 131,072 次，补充全局采样遗漏的边缘姿态；实现为 `refine_head_camera_candidates.py`，总搜索次数为 4,325,376。
@@ -199,12 +201,12 @@ env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
 ```bash
 MUJOCO_GL=egl /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
   /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/view_end_board_setup.py \
-  --render-dir /home/tang/Project/Hand_Eye_Calibration/sim/Head_calibration/artifacts/end_board_photo_setup
+  --render-dir /home/tang/Project/Hand_Eye_Calibration/output/sim/Head_calibration/artifacts/end_board_photo_setup
 ```
 
-旧轴向安装示意保留在 `artifacts/end_board_setup/`，照片修订版位于 `artifacts/end_board_photo_setup/`。该入口只展示安装布局；右手持板的头部相机轨迹见本文开头。下面的轨迹与覆盖率结果对应此前“腕部相机看固定大板”的硬件。
+旧轴向安装示意保留在 `output/sim/Head_calibration/artifacts/end_board_setup/`，照片修订版位于 `output/sim/Head_calibration/artifacts/end_board_photo_setup/`。该入口只展示安装布局；右手持板的头部相机轨迹见本文开头。下面的轨迹与覆盖率结果对应此前“腕部相机看固定大板”的硬件。
 
 
 机器人 pose2 构造和鱼眼 cubemap 坐标共用 `../common/`，头部流程不依赖腕部标定模块。
 
-2026-11-26 本地目录迁移已核对两套场景 XML 完全一致。当前及原始头部轨迹仅更新源文件路径、依赖指纹和派生来源链接，关节目标、时序、图片、掩码及场景均保持原样；迁移前清单和核对记录保存在 `artifacts/layout_migration_20261126/`。历史真机运行快照不改写。
+2026-11-26 本地目录迁移已核对两套场景 XML 完全一致。当前及原始头部轨迹仅更新源文件路径、依赖指纹和派生来源链接，关节目标、时序、图片、掩码及场景均保持原样；迁移前清单和核对记录保存在 `output/sim/Head_calibration/artifacts/layout_migration_20261126/`。历史真机运行快照不改写。

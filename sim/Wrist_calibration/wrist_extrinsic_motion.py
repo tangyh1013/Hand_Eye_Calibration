@@ -13,7 +13,8 @@ from sim.Wrist_calibration.view_calibration_setup import (
 from sim.Wrist_calibration.wrist_camera_preview import camera_pose, project_points
 
 ROOT = Path(__file__).resolve().parent
-DEFAULT_TRAJECTORY = ROOT / "artifacts/wrist_extrinsic_20261126/trajectory.json"
+OUTPUT_ROOT = ROOT.parents[1] / "output/sim/Wrist_calibration"
+DEFAULT_TRAJECTORY = OUTPUT_ROOT / "artifacts/wrist_extrinsic_20261126/trajectory.json"
 WIDTH, HEIGHT = 1632, 1264
 RIGHT_J6_UPPER_RAD = float(np.deg2rad(22))
 RULES = {

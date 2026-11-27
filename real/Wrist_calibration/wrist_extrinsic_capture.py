@@ -37,7 +37,7 @@ def main(argv=None):
                         help="use realtime only when the sender clock mapping is independently known")
     parser.add_argument("--source-to-host-offset-ms", type=float, default=0,
                         help="host realtime minus sender timestamp; only with --source-clock realtime")
-    parser.add_argument("--output", type=Path, help="new output directory; never overwritten")
+    parser.add_argument("--output", type=Path, help="new run directory (default: output/real/Wrist_calibration/<run>); never overwritten")
     args = parser.parse_args(argv)
     if args.execute and not args.network_interface:
         parser.error("--execute requires a DDS network_interface")
@@ -48,7 +48,7 @@ def main(argv=None):
     plan = prepare_extrinsic_plan(args.plan, config_path=args.robot_config, sdk_root=args.sdk_root,
                                   side=args.arm, speed=args.speed)
     label = "real" if args.execute else "dry_run"
-    output = (args.output or HERE / "artifacts" / (
+    output = (args.output or HERE.parents[1] / "output/real/Wrist_calibration" / (
         f"wrist_extrinsic_{label}_" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
     )).resolve()
     output.mkdir(parents=True, exist_ok=False)

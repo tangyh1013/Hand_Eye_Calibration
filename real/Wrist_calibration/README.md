@@ -1,10 +1,12 @@
 # SW1 V2 腕部相机标定 sim-to-real
 
+运行产物统一保存在工程根目录的 `output/real/Wrist_calibration/`，不写入 `real/Wrist_calibration/`。以下输出路径均相对工程根目录；终端会打印实际绝对路径。
+
 头部相机的右臂持板任务见 [Head_calibration](../Head_calibration/README.md)。两套任务共用 [real/common](../common/README.md) 的执行流程与保护逻辑。
 
 ## 当前：外参数据采集入口
 
-使用 **`wrist_extrinsic_capture.py`**。默认读取 `sim/Wrist_calibration/artifacts/wrist_extrinsic_20261126/trajectory.json`，只保存图像和实测数据，之后另行用正式内参离线求外参。默认 dry-run 不连接相机或机器人。本次代码仅在本地修改、验证；未部署远端。
+使用 **`wrist_extrinsic_capture.py`**。默认读取 `output/sim/Wrist_calibration/artifacts/wrist_extrinsic_20261126/trajectory.json`，只保存图像和实测数据，之后另行用正式内参离线求外参。默认 dry-run 不连接相机或机器人。
 
 腕部相机需要装回固定腕部安装位，观察场景中的 **Q12-800-60、800×600 mm 固定大板**，板中心 `base_link=[1.25, 0, 0.95] m`。手持 Q12-100-6 小板属于头部标定任务。当前仿真沿用相机无遮挡假设，固定板及躯干在采集过程中必须保持不动。
 
@@ -31,8 +33,7 @@ cd /home/tang/Project/Hand_Eye_Calibration
 
 # 只读相机检查，既不注册控制器也不运动
 /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
-  -m real.Wrist_calibration.camera_capture --camera-fps 10 \
-  --output /tmp/wrist_native_probe
+  -m real.Wrist_calibration.camera_capture --camera-fps 10
 ```
 
 WebRTC 通过 SDK `CameraSet`/`MediaSessionRunner` 请求 `wrist_left`、`wrist_right`，使用 SDK 自身的媒体服务配置。此处相机读帧与转换在独立进程中，图像写盘和反馈配对在后台线程中，不在 200 Hz 控制回调中执行。
@@ -41,7 +42,7 @@ WebRTC 通过 SDK `CameraSet`/`MediaSessionRunner` 请求 `wrist_left`、`wrist_
 
 只有独立确认发送时间戳与主机 realtime 映射后，才设置 `--source-clock realtime --source-to-host-offset-ms VALUE`。VALUE 定义为主机 realtime 减发送时钟；这仍不自动证明时间戳代表物理曝光。已知映射下还会拒绝超前 5 ms 或陈旧超过 1 秒的帧。内参必须匹配此输出流、分辨率及其出厂矫正方式。
 
-每次新建 `artifacts/wrist_extrinsic_real_<UTC>/`（由 `[output]` 打印，可用 `--output` 指定）：
+每次新建 `output/real/Wrist_calibration/wrist_extrinsic_real_<UTC>/`（由 `[output]` 打印，可用 `--output` 指定）：
 
 | 文件 | 内容 |
 | --- | --- |
@@ -69,7 +70,7 @@ python -m real.Wrist_calibration.coverage_report /absolute/path/to/dataset --wor
 
 ## 腕部相机观察远处固定板
 
-真机入口为 `sim_to_real.py`，从 `../../sim/Wrist_calibration/artifacts/calibration_motion/trajectory.json` 读取已规划的轨迹。本目录负责关节运动和停点记录，仿真与渲染仍在 `sim/Wrist_calibration/`。
+真机入口为 `sim_to_real.py`，从 `output/sim/Wrist_calibration/artifacts/calibration_motion/trajectory.json` 读取已规划的轨迹。本目录负责关节运动和停点记录，仿真与渲染仍在 `sim/Wrist_calibration/`。
 
 控制流程参考 `stark_eno_test/durability/real_arm/sw1_arm_load_test.py` 和 `sw1_arm_pose_switch_enoa1.py`，复用 `durability/common` 中的双臂驱动启动检查、时序预算和遥测收尾。当前实现已通过离线和模拟硬件测试，尚未在真机上执行。
 
@@ -90,7 +91,7 @@ python -m real.Wrist_calibration.coverage_report /absolute/path/to/dataset --wor
 | `arms_only_busi.yaml` | 仅配置双臂槽位的 SDK bridge 配置，保留固件 Hold 保护 |
 | `../common/body_imu_observer.py` | 只订阅 LowState 的机身 IMU，不读取腰部电机，不创建 DDS writer |
 | `test_*.py` | 流程、只读反馈与原生 bridge 帧的离线测试 |
-| `artifacts/<run>/` | 本次转换的轨迹、配置快照、停点事件与运行报告 |
+| `output/real/Wrist_calibration/<run>/` | 本次转换的轨迹、配置快照、停点事件与运行报告 |
 
 ## 运行
 
@@ -126,7 +127,7 @@ python \
 
 ## 动作与检查
 
-当前固定板中心为 base_link 中 `[1.25, 0.00, 0.95] m`，板竖直，长边水平；拍摄时相机至板中心约 0.50–0.90 m。旧近板方案和 1.80 m 板位均与当前布置不相同。导出的 `required_fixed_board` 保存完整板位，启动输出也打印板中心。当前执行版本为 `arms_only_assumed_locked_waist_v5_measured_start_homing`，导出格式为 `sw1_wrist_sim_to_real_v2`，不使用腰部反馈。`artifacts/arms_only_cumulative_85/` 是旧版本的离线结果。旧 `cumulative_85/` 含腰部控制配置，已被此版本替代，不再作为执行输入；旧的 `near_board_1m/` 也已失效。
+当前固定板中心为 base_link 中 `[1.25, 0.00, 0.95] m`，板竖直，长边水平；拍摄时相机至板中心约 0.50–0.90 m。旧近板方案和 1.80 m 板位均与当前布置不相同。导出的 `required_fixed_board` 保存完整板位，启动输出也打印板中心。当前执行版本为 `arms_only_assumed_locked_waist_v5_measured_start_homing`，导出格式为 `sw1_wrist_sim_to_real_v2`，不使用腰部反馈。`output/real/Wrist_calibration/arms_only_cumulative_85/` 是旧版本的离线结果。旧 `cumulative_85/` 含腰部控制配置，已被此版本替代，不再作为执行输入；旧的 `near_board_1m/` 也已失效。
 
 
 启动时仅检查双臂：读取实测关节角，以该位置作为接管参考，先由 SDK 进入固件 Hold。当前姿态可以不在零位。程序生成从实测姿态到双臂零位的五次平滑回零轨迹，按最大关节行程自动确定时间；速度不超过 `0.35 * speed` rad/s，加速度不超过 `0.6 * speed²` rad/s²，最短 2 秒。回零路径在 Hold 期间通过 `stark_calibration` 的预检，检查关节范围、自碰撞、双臂碰撞、地面及标定板间隙，沿用原仿真场景的装配重叠容差，不把当前位置的碰撞当作允许基线。预检结果、实测起点、目标、时长和模型指纹保存在 `startup_homing.json`，场景保存在 `startup_homing_scene.xml`；预检失败则退出，不释放 Hold 开始回零。路径预检仅针对模型中的环境，现场布置仍须与模型一致。

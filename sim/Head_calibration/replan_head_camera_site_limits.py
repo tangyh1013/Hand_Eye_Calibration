@@ -99,7 +99,7 @@ def replan(source, output):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, default=ROOT / "artifacts/head_right_motion/trajectory.json")
+    parser.add_argument("--source", type=Path, default=ROOT.parents[1] / "output/sim/Head_calibration/artifacts/head_right_motion/trajectory.json")
     parser.add_argument("--output", type=Path, default=DEFAULT_TRAJECTORY.parent)
     args = parser.parse_args()
     replan(args.source, args.output)

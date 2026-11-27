@@ -163,7 +163,7 @@ def main():
     parser.add_argument(
         "--wrist-snapshots",
         type=Path,
-        default=Path(__file__).parent / "artifacts/calibration_setup/cameras",
+        default=Path(__file__).resolve().parents[2] / "output/sim/Wrist_calibration/artifacts/calibration_setup/cameras",
     )
     args = parser.parse_args()
     if not np.isfinite(args.speed) or args.speed <= 0:

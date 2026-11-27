@@ -1,10 +1,12 @@
 # SW1 V2 腕部相机标定仿真
 
+运行产物统一保存在工程根目录的 `output/sim/Wrist_calibration/artifacts/`，不写入 `sim/Wrist_calibration/`。以下输出路径均相对工程根目录；终端会打印实际绝对路径。
+
 头部相机观察末端小板的场景、轨迹和覆盖率预览已移至 [Head_calibration](../Head_calibration/README.md)。
 
 ## 当前：只采集腕部外参数据（1632×1264）
 
-入口 `view_wrist_extrinsic_motion.py`，轨迹 `artifacts/wrist_extrinsic_20261126/trajectory.json`。
+入口 `view_wrist_extrinsic_motion.py`，轨迹 `output/sim/Wrist_calibration/artifacts/wrist_extrinsic_20261126/trajectory.json`。
 腕部相机刚性装在手腕上观察固定 Q12-800-60 大板；这是 eye-in-hand 布置。末端持 Q12-100-6 小板的头部任务仍在 `sim/Head_calibration`。
 
 - 左右各 **40 张拟合 + 8 张验证**，共 **96 个停点**；先左臂、后右臂，非活动臂保持 pose2，最后双臂回 pose2。
@@ -35,7 +37,7 @@ MUJOCO_GL=egl __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nv
 MUJOCO_GL=egl __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json \
   /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
   -m sim.Wrist_calibration.plan_wrist_extrinsic_motion \
-  --output /home/tang/Project/Hand_Eye_Calibration/sim/Wrist_calibration/artifacts/wrist_extrinsic_rebuild
+  --output /home/tang/Project/Hand_Eye_Calibration/output/sim/Wrist_calibration/artifacts/wrist_extrinsic_rebuild
 ```
 
 实时预览缩小显示，覆盖计数始终使用 **1632×1264** 原生像素网格。上排是两个腕部当前视图，下排是已完成拟合停点的角点凸包累计；灰 0、红 1、橙 2、黄 3、绿 ≥4 次。移动帧和验证帧不计入；重播会清空重计。`preview_final/preview.png` 为本次快照。
@@ -48,7 +50,7 @@ MUJOCO_GL=egl __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nv
 
 ## 双腕相机与固定大标定板
 
-此前规划文件为 `artifacts/calibration_motion/trajectory.json`，版本 `board_facing_v3_cumulative`。目标是**左右相机各自整组拟合图片的板面累计覆盖率 ≥85%**，每侧超过 30 张。累计覆盖用实际渲染的板面分割掩码逐像素求并集，各自除以完整的 640×480 画面；包含白边，排除支架和背景。左右图不相加，重复覆盖不重复计数，6 张独立验证图不参与达标判断。
+此前规划文件为 `output/sim/Wrist_calibration/artifacts/calibration_motion/trajectory.json`，版本 `board_facing_v3_cumulative`。目标是**左右相机各自整组拟合图片的板面累计覆盖率 ≥85%**，每侧超过 30 张。累计覆盖用实际渲染的板面分割掩码逐像素求并集，各自除以完整的 640×480 画面；包含白边，排除支架和背景。左右图不相加，重复覆盖不重复计数，6 张独立验证图不参与达标判断。
 
 ## 固定板位和机器人
 
@@ -94,7 +96,7 @@ cd /home/tang/Project/Hand_Eye_Calibration/sim/Wrist_calibration
 # 整机和双腕实时预览；Space 暂停，R 重播，S 保存，Q 关闭
 # --speed 2 仅改变仿真播放速度；默认真实时间播放
 env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
-  view_calibration_setup.py --trajectory artifacts/calibration_motion/trajectory.json
+  view_calibration_setup.py --trajectory ../../output/sim/Wrist_calibration/artifacts/calibration_motion/trajectory.json
 
 # 复核路径、图像、掩码和累计覆盖，不连接硬件
 /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python verify_calibration_motion.py
@@ -103,12 +105,12 @@ env -u MUJOCO_GL /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
 # 可复现生成；必须指定一个尚不存在的新输出目录
 MUJOCO_GL=egl /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
   plan_calibration_motion.py --board-center 1.25 0 0.95 --sample-power 19 \
-  --output artifacts/cumulative_rebuild
+  --output ../../output/sim/Wrist_calibration/artifacts/cumulative_rebuild
 ```
 
 实时窗口每侧分别显示 `SINGLE`（当前单帧板面积）、`FIT UNION xx%/85% (n)`（当前播放时刻已完成的 n 个拟合停点的累计覆盖）和完整外框状态。累计值只读取保存的停点掩码，不把移动过程帧或另一只相机计入。暂停、跳转和重播均按时间重新取累计值。
 
-当前产物均在 `artifacts/calibration_motion/`：
+当前产物均在 `output/sim/Wrist_calibration/artifacts/calibration_motion/`：
 
 - `trajectory.json`、`sw1_v2_motion_scene.xml`：轨迹和固定场景。
 - `captures/{left,right}`、`masks/{left,right}`：各侧原始图片与对应掩码；JSON 保存 SHA256。
@@ -116,6 +118,6 @@ MUJOCO_GL=egl /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
 - `board_setup_overview.png`、`setup_cameras/`：固定 pose2 下的板位和双腕视图。
 - `validation_report.json`：最终路径和图像复核结果。
 
-`search_board_layout.py` 比较 9 组较远板位，以左右各自累计投影覆盖估计评分，结果保存在 `artifacts/cumulative_board_layout_search.json`。粗搜索只用于筛选；当前 [1.25, 0, 0.95] 板位随后以每臂 524,288 个样本、实际图片和分割掩码验证。旧近板方案保存在 `artifacts/calibration_motion_near_20261123/`，早期 1.80 m 方案在 `calibration_motion_far_20261123/`；均不是当前回放和真机适配器的输入。
+`search_board_layout.py` 比较 9 组较远板位，以左右各自累计投影覆盖估计评分，结果保存在 `output/sim/Wrist_calibration/artifacts/cumulative_board_layout_search.json`。粗搜索只用于筛选；当前 [1.25, 0, 0.95] 板位随后以每臂 524,288 个样本、实际图片和分割掩码验证。旧近板方案保存在 `output/sim/Wrist_calibration/artifacts/calibration_motion_near_20261123/`，早期 1.80 m 方案在 `calibration_motion_far_20261123/`；均不是当前回放和真机适配器的输入。
 
-真机代码位于同级 `real/Wrist_calibration/`，默认只做离线转换和虚拟反馈验证。真机适配器仅注册、下发双臂 14 个关节，腰部须已处于 pose2 并机械自锁；不读取腰部电机；仅只读机身 IMU 用于双臂重力补偿。旧入口的基座变换使用固定腰部 pose2 假设。其专用 bridge 不配置腰部槽位，SDK 固定整机帧中的腰部字段为零，但整机固件 Hold 启停保护仍保留。最新离线导出位于 `real/Wrist_calibration/artifacts/arms_only_cumulative_85/`。
+真机代码位于同级 `real/Wrist_calibration/`，默认只做离线转换和虚拟反馈验证。真机适配器仅注册、下发双臂 14 个关节，腰部须已处于 pose2 并机械自锁；不读取腰部电机；仅只读机身 IMU 用于双臂重力补偿。旧入口的基座变换使用固定腰部 pose2 假设。其专用 bridge 不配置腰部槽位，SDK 固定整机帧中的腰部字段为零，但整机固件 Hold 启停保护仍保留。最新离线导出位于 `output/real/Wrist_calibration/arms_only_cumulative_85/`。

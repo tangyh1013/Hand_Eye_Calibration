@@ -58,7 +58,7 @@ def main(argv=None, *, default_plan=SIM_PLAN):
         default=0.5,
         help="movement speed in (0,1]; every capture dwell remains 2 s",
     )
-    parser.add_argument("--output", type=Path, help="new run directory")
+    parser.add_argument("--output", type=Path, help="new run directory (default: output/real/Head_calibration/<run>)")
     args = parser.parse_args(argv)
     if args.execute and not args.network_interface:
         parser.error("--execute requires a DDS network_interface")
@@ -68,8 +68,8 @@ def main(argv=None, *, default_plan=SIM_PLAN):
     mode_name = "real" if args.execute else "dry_run"
     output = (
         args.output
-        or HERE
-        / "artifacts"
+        or HERE.parents[1]
+        / "output/real/Head_calibration"
         / (
             ("head_extrinsic_right_" if plan.calibration_task == "head_extrinsic_only" else "head_right_")
             + mode_name

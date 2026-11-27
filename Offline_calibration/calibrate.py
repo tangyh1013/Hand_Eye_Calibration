@@ -16,7 +16,7 @@ from intrinsics import calibrate_intrinsics, radial_validation
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_PLAN = (
-    HERE.parent / "sim/Wrist_calibration/artifacts/calibration_motion/trajectory.json"
+    HERE.parent / "output/sim/Wrist_calibration/artifacts/calibration_motion/trajectory.json"
 )
 # Gates are fixed before evaluation, in pixels/mm/degrees; no validation tuning.
 QUALITY_LIMITS = {
@@ -173,8 +173,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     output = (
         args.output
-        or HERE
-        / "artifacts"
+        or HERE.parent
+        / "output/Offline_calibration"
         / datetime.now(timezone.utc).strftime("sim_%Y%m%dT%H%M%S_%fZ")
     ).resolve()
     output.mkdir(parents=True, exist_ok=False)

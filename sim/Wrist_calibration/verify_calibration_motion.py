@@ -19,7 +19,7 @@ from sim.Wrist_calibration.view_calibration_setup import build_scene, URDF, POSE
 from sim.Wrist_calibration.wrist_camera_preview import camera_pose
 from sim.Wrist_calibration.coverage_metrics import coverage_report, TARGET
 
-root = Path(__file__).resolve().parent
+root = Path(__file__).resolve().parents[2] / "output/sim/Wrist_calibration"
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument(
     "--plan", type=Path, default=root / "artifacts/calibration_motion/trajectory.json"

@@ -37,7 +37,7 @@ from sim.common.cubemap import FACE_DIRECTIONS, face_rotation
 HERE = Path(__file__).resolve().parent
 DEFAULT_PROFILE = HERE / "profiles/head_real_20261126.json"
 DEFAULT_ALIGNED_TRAJECTORY = (
-    HERE / "artifacts/head_right_real_aligned_20261126/trajectory.json"
+    HERE.parents[1] / "output/sim/Head_calibration/artifacts/head_right_real_aligned_20261126/trajectory.json"
 )
 
 

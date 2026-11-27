@@ -198,11 +198,16 @@ class CameraCapture(CameraProcess):
 def main():
     """Read-only camera probe: native PNG pair and camera/timestamp diagnostics."""
     import argparse
+    from datetime import datetime, timezone
 
     parser = argparse.ArgumentParser(description=main.__doc__)
-    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--output", type=Path, help="default: output/real/Head_calibration/camera_probe_<UTC>")
     args = parser.parse_args()
+    args.output = (args.output or Path(__file__).resolve().parents[2]
+                   / "output/real/Head_calibration"
+                   / datetime.now(timezone.utc).strftime("camera_probe_%Y%m%dT%H%M%S_%fZ")).resolve()
     args.output.mkdir(parents=True, exist_ok=False)
+    print(f"[output] {args.output}", flush=True)
     camera = CameraCapture(args.output)
     try:
         target = time.monotonic_ns() + 500_000_000

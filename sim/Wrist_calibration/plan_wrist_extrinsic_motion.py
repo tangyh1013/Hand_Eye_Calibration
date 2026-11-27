@@ -17,7 +17,7 @@ from sim.Head_calibration.head_extrinsic_motion import motion_excitation, pose_f
 from sim.Head_calibration.head_camera_coverage import heatmap
 from sim.Head_calibration.plan_head_camera_motion import scene_xml
 from sim.Wrist_calibration.wrist_extrinsic_motion import (
-    ROOT, WIDTH, HEIGHT, DEFAULT_TRAJECTORY, RULES, WristExtrinsicChecks, build_scene, transform,
+    ROOT, OUTPUT_ROOT, WIDTH, HEIGHT, DEFAULT_TRAJECTORY, RULES, WristExtrinsicChecks, build_scene, transform,
 )
 from sim.Wrist_calibration.plan_calibration_motion import move_duration
 from sim.Wrist_calibration.wrist_camera_preview import WristRenderer
@@ -80,8 +80,8 @@ def select(pool, side, checks, renderer, output, fit_count, validation_count):
         record = {
             "id": f"{side}_{number:03}", "index": number,
             "use": "fit" if number <= fit_count else "validation",
-            "image_size": [WIDTH, HEIGHT], "image_path": str(image.relative_to(ROOT)),
-            "image_sha256": digest(image), "board_mask_path": str(mask_path.relative_to(ROOT)),
+            "image_size": [WIDTH, HEIGHT], "image_path": str(image.relative_to(OUTPUT_ROOT)),
+            "image_sha256": digest(image), "board_mask_path": str(mask_path.relative_to(OUTPUT_ROOT)),
             "board_mask_sha256": digest(mask_path), "board_pixel_fraction": float(mask.mean()),
             "gripper_frame": gripper_frame,
             "T_base_gripper_planned": wrist.tolist(),
@@ -161,7 +161,7 @@ def verify(plan, checks, images=True):
             actual = np.linalg.solve(transform(checks.data, "body_face"), transform(checks.data, capture["gripper_frame"]))
             np.testing.assert_allclose(actual, capture["T_body_face_gripper"], atol=1e-10)
             if images:
-                path = ROOT / capture["image_path"]
+                path = OUTPUT_ROOT / capture["image_path"]
                 if digest(path) != capture["image_sha256"]:
                     raise ValueError("Simulated image changed")
                 frame = cv2.cvtColor(cv2.imread(str(path)), cv2.COLOR_BGR2RGB)
@@ -224,14 +224,14 @@ def reports(output, plan):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, default=ROOT / "artifacts/calibration_motion/trajectory.json")
+    parser.add_argument("--source", type=Path, default=OUTPUT_ROOT / "artifacts/calibration_motion/trajectory.json")
     parser.add_argument("--output", type=Path, default=DEFAULT_TRAJECTORY.parent)
     args = parser.parse_args()
     source = json.loads(args.source.read_text())
     if source["source_urdf_sha256"] != digest(URDF) or source["pose_config_sha256"] != digest(POSE_CONFIG):
         raise ValueError("Proposal model changed")
     output = args.output.resolve()
-    output.relative_to(ROOT)
+    output.relative_to(OUTPUT_ROOT)
     output.mkdir(parents=True, exist_ok=False)
     spec, model, data = build_scene(source["board"]["center_base_m"])
     checks = WristExtrinsicChecks(model, data)

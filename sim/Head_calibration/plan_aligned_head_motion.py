@@ -133,13 +133,13 @@ def main():
     parser.add_argument(
         "--seed-cache",
         type=Path,
-        default=ROOT
-        / "artifacts/head_right_j6_22_search_20261126/candidates_refined.npz",
+        default=ROOT.parents[1]
+        / "output/sim/Head_calibration/artifacts/head_right_j6_22_search_20261126/candidates_refined.npz",
     )
     parser.add_argument(
         "--evidence",
         type=Path,
-        default=ROOT / "artifacts/real_alignment_20261126/observations_recovered.json",
+        default=ROOT.parents[1] / "output/sim/Head_calibration/artifacts/real_alignment_20261126/observations_recovered.json",
     )
     parser.add_argument("--sample-power", type=int, default=18)
     parser.add_argument("--workers", type=int, default=4)

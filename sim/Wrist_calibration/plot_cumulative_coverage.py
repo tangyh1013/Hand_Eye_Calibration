@@ -85,8 +85,8 @@ if __name__ == "__main__":
     parser.add_argument(
         "--plan",
         type=Path,
-        default=Path(__file__).resolve().parent
-        / "artifacts/calibration_motion/trajectory.json",
+        default=Path(__file__).resolve().parents[2]
+        / "output/sim/Wrist_calibration/artifacts/calibration_motion/trajectory.json",
     )
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()

@@ -51,7 +51,7 @@ def main():
     parser.add_argument(
         "--observations",
         type=Path,
-        default=ROOT / "artifacts/real_alignment_20261126/observations_recovered.json",
+        default=ROOT.parents[1] / "output/sim/Head_calibration/artifacts/real_alignment_20261126/observations_recovered.json",
     )
     args = parser.parse_args()
     root = args.trajectory.parent

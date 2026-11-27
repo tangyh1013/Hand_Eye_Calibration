@@ -1,8 +1,10 @@
 # SW1 V2 头部相机标定 sim-to-real
 
+运行产物统一保存在工程根目录的 `output/real/Head_calibration/`，不写入 `real/Head_calibration/`。以下输出路径均相对工程根目录；终端会打印实际绝对路径。
+
 ## 外参专用采集：60 拟合 + 12 验证
 
-新增 **`head_extrinsic_capture.py`**，默认读取 `../../sim/Head_calibration/artifacts/head_extrinsic_right_20261126/trajectory.json`。只做数据采集，**不要求提供内参，不在运动中或采集结束后求解外参**。正式 K/D 稍后接入离线求解；现有实拍拟合模型只用于轨迹可见性与装配几何预测。
+新增 **`head_extrinsic_capture.py`**，默认读取 `output/sim/Head_calibration/artifacts/head_extrinsic_right_20261126/trajectory.json`。只做数据采集，**不要求提供内参，不在运动中或采集结束后求解外参**。正式 K/D 稍后接入离线求解；现有实拍拟合模型只用于轨迹可见性与装配几何预测。
 
 启动时双臂先回 pose2，随后左臂保持零位、右臂执行 72 个拍照点，正常结束回 pose2。腰部电机不注册、不控制、不读取或记录。J6 正向上限 +22°。每点连续稳定满 1 秒后，两路各选一张图，保持原有 2 秒稳定窗口；原生 **1632×1264、60 Hz**，不缩放、不裁切、不做应用层去畸变。
 
@@ -13,13 +15,13 @@
   --dry-run --speed 1
 ```
 
-原速轨迹约 7 分 9 秒，默认 `--speed 0.5` 时约 11 分 54 秒，另加启动回零及稳定等待。运动速度缩放不改变每点 2 秒停留。`--execute` 才会连接相机并控制双臂；输出目录默认 `artifacts/head_extrinsic_right_real_<UTC时间>/`，终端 `[output]` 打印绝对路径。保存在执行机器上，不自动拉回开发机。**本次只完成本地实现与验证，尚未同步这版到 Thor。**
+原速轨迹约 7 分 9 秒，默认 `--speed 0.5` 时约 11 分 54 秒，另加启动回零及稳定等待。运动速度缩放不改变每点 2 秒停留。`--execute` 才会连接相机并控制双臂；输出目录默认 `output/real/Head_calibration/head_extrinsic_right_real_<UTC时间>/`，终端 `[output]` 打印绝对路径。保存在执行机器上，不自动拉回开发机。
 
-将这版 sim、real、公共代码及 72 点轨迹产物同步到 Thor 后，执行命令为：
+122 当前使用 Docker，在宿主机终端执行：
 
 ```bash
-/home/eno/application_ws/stark_sdk_py/.venv/bin/python \
-  /home/eno/application_ws/Hand_Eye_Calibration/real/Head_calibration/head_extrinsic_capture.py \
+docker exec -it stark-sdk-py-dev-1 \
+  python /root/application_ws/Hand_Eye_Calibration/real/Head_calibration/head_extrinsic_capture.py \
   eth0 --execute --speed 1.0
 ```
 
@@ -37,7 +39,7 @@
 
 ## 原 117 点方案：双臂启动回 pose2，随后右手持板标定
 
-入口为 **`head_camera_sim_to_real.py`**，读取 `../../sim/Head_calibration/artifacts/head_right_motion_j6_22_replanned_20261126/trajectory.json`，对应 Q12-100-6 掌侧支架及 1632×1264 头部双目仿真。全部 **117 个拍照点（105 拟合 + 12 验证）连续稳定停留至少 2 秒**，移动中不产生采集事件。在 J6 上限内重新搜索、选点、排序并检查连接路径，使用五次插值，正常结束时右臂回到 pose2 零位。
+入口为 **`head_camera_sim_to_real.py`**，读取 `output/sim/Head_calibration/artifacts/head_right_motion_j6_22_replanned_20261126/trajectory.json`，对应 Q12-100-6 掌侧支架及 1632×1264 头部双目仿真。全部 **117 个拍照点（105 拟合 + 12 验证）连续稳定停留至少 2 秒**，移动中不产生采集事件。在 J6 上限内重新搜索、选点、排序并检查连接路径，使用五次插值，正常结束时右臂回到 pose2 零位。
 
 **当前 `--execute` 同时采集两路头部图像**：原生 **1632×1264、60 Hz** 连续读帧，在每点连续稳定满 **1 秒后的第一帧**各保存一张无损 PNG，随后完成原有 2 秒稳定停留。完整运行得到左、右各 117 张，共 234 张。数据全部保存在运行机器；在 Thor 上执行就保存在 Thor，完成后直接在 Thor 生成覆盖率图，不自动传回开发机。`--dry-run` 只作离线回放，不打开相机、不连接机器人。
 
@@ -83,7 +85,7 @@ SDK 的 DDS 帧仍为固定整机结构；未配置的腰部、底盘、手部�
 
 覆盖率仅累计 105 个拟合点，12 个验证点单独记录。这里统计的是**内角点凸包覆盖率**，不等同于包括白边的整块板面覆盖率，也不使用仿真预测代替实拍检测。采集完成不代表每张图都能检测成功，检测失败会明确计入报告。
 
-日志默认在 `artifacts/head_right_<mode>_<time>/`，包括真实执行配置快照、`source_simulation_trajectory.json`、转换后的 `trajectory.json`、`capture_events.jsonl` 和 `run_report.json`；真机另保存启动归零预检、重建场景、上述图像及标定数据。转换结果保留 `hardware_validated: false`，安装位置、光心和成像参数仍是仿真假设。
+日志默认在 `output/real/Head_calibration/head_right_<mode>_<time>/`，包括真实执行配置快照、`source_simulation_trajectory.json`、转换后的 `trajectory.json`、`capture_events.jsonl` 和 `run_report.json`；真机另保存启动归零预检、重建场景、上述图像及标定数据。转换结果保留 `hardware_validated: false`，安装位置、光心和成像参数仍是仿真假设。
 
 全程离线回放输出 117 条稳定窗口，腕部 FK 与仿真一致。测试覆盖双臂非零起点回零、左臂未到位阻止标定、回零后左臂漂移停止、途中碰撞和 J6 超限拒绝、归零预检失败时不释放 Hold、2 秒连续稳定计时，以及 SDK 原生帧中腰部等其他电机字段全零。用户已完成这版 117 点真机运动；此前运行仅记录运动窗口，没有对应图片，需要使用当前采集入口重新执行才能获得成套标定图像。
 
@@ -93,26 +95,24 @@ SDK 的 DDS 帧仍为固定整机结构；未配置的腰部、底盘、手部�
 在机器人电脑 `eno@10.46.106.122` 上运行：
 
 ```bash
-/home/eno/application_ws/stark_sdk_py/.venv/bin/python \
-  /home/eno/application_ws/Hand_Eye_Calibration/real/Head_calibration/head_camera_sim_to_real.py \
+docker exec -it stark-sdk-py-dev-1 \
+  python /root/application_ws/Hand_Eye_Calibration/real/Head_calibration/head_camera_sim_to_real.py \
   eth0 --execute --speed 1.0
 ```
 
 相机检查（只打开相机，不控制机器人；输出目录必须尚不存在）：
 
 ```bash
-cd /home/eno/application_ws/Hand_Eye_Calibration
-/home/eno/application_ws/stark_sdk_py/.venv/bin/python \
-  -m real.Head_calibration.camera_capture --output /tmp/head_camera_probe
+docker exec -it -w /root/application_ws/Hand_Eye_Calibration stark-sdk-py-dev-1 \
+  python -m real.Head_calibration.camera_capture
 ```
 
 需要重新生成已采集数据的覆盖率时，替换下方路径为该次采集目录：
 
 ```bash
-cd /home/eno/application_ws/Hand_Eye_Calibration
-/home/eno/application_ws/stark_sdk_py/.venv/bin/python \
-  -m real.Head_calibration.coverage_report \
-  /home/eno/application_ws/Hand_Eye_Calibration/real/Head_calibration/artifacts/该次采集目录
+docker exec -it -w /root/application_ws/Hand_Eye_Calibration stark-sdk-py-dev-1 \
+  python -m real.Head_calibration.coverage_report \
+  /root/application_ws/Hand_Eye_Calibration/output/real/Head_calibration/该次采集目录
 ```
 
 公共控制实现位于 [real/common](../common/README.md)。本目录仅维护头部标定入口、双臂配置、轨迹与启动路径校验。

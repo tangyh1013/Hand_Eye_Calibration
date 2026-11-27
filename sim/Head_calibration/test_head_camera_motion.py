@@ -126,7 +126,7 @@ def test_capped_replay_rejects_old_targets_above_22_degrees(scene, tmp_path):
     from sim.Head_calibration.head_camera_motion import HeadMotion
     from sim.Head_calibration.head_camera_site_limits import SITE_CONSTRAINTS
 
-    source = Path(__file__).parent / "artifacts/head_right_motion/trajectory.json"
+    source = Path(__file__).resolve().parents[2] / "output/sim/Head_calibration/artifacts/head_right_motion/trajectory.json"
     raw = json.loads(source.read_text())
     raw["scene"] = str(source.parent / raw["scene"])
     raw["site_constraints"] = SITE_CONSTRAINTS

@@ -183,7 +183,7 @@ def test_real_entry_rejects_original_trajectory_that_reaches_stall_region():
 
     with pytest.raises(ValueError, match="replanned head trajectory"):
         prepare_head_plan(
-            SIM_DIR / "artifacts/head_right_motion/trajectory.json",
+            SIM_DIR.parents[1] / "output/sim/Head_calibration/artifacts/head_right_motion/trajectory.json",
             Path(__file__).with_name("head_camera_robot_config.json"), SDK_ROOT,
         )
 

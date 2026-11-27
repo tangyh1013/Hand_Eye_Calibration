@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1] / "Wrist_calibration"
 SDK = SDK_ROOT
 PLAN = (
     ROOT.parents[1]
-    / "sim/Wrist_calibration/artifacts/calibration_motion/trajectory.json"
+    / "output/sim/Wrist_calibration/artifacts/calibration_motion/trajectory.json"
 )
 
 

@@ -21,7 +21,7 @@ URDF = sdk_urdf_path(
     json.loads(
         (
             ROOT.parents[1]
-            / "sim/Wrist_calibration/artifacts/calibration_motion/trajectory.json"
+            / "output/sim/Wrist_calibration/artifacts/calibration_motion/trajectory.json"
         ).read_text()
     )["source_urdf"],
     SDK_ROOT,

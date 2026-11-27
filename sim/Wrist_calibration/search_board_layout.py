@@ -22,7 +22,7 @@ def main():
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path(__file__).resolve().parent / "artifacts/board_layout_search.json",
+        default=Path(__file__).resolve().parents[2] / "output/sim/Wrist_calibration/artifacts/board_layout_search.json",
     )
     parser.add_argument("--sample-power", type=int, default=14)
     args = parser.parse_args()
