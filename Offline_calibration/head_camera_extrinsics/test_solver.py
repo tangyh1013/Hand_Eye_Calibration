@@ -8,6 +8,7 @@ from Offline_calibration.verify_intrinsics.mei import MeiCamera
 from Offline_calibration.head_camera_extrinsics.solver import (
     EYES, center_initialization, corner_variants, fit_extrinsics, grid_symmetries,
 )
+from Offline_calibration.head_camera_extrinsics.evaluate import evaluate, stereo_image_check
 
 
 def example():
@@ -27,6 +28,7 @@ def example():
             pixels=cameras[eye].project(points,pose_vector(C))
             variant=i%4
             rows.append(dict(id=str(i),camera_id=eye,use='fit' if i<24 else 'validation',
+                             image='synthetic.png',exposure_monotonic_ns_estimate=i*1_000_000_000,
                              G=G,C=C@grid_symmetries(points)[variant],
                              pixels=corner_variants(pixels)[variant]))
     return rows,cameras,points,X,Y
@@ -54,6 +56,30 @@ class SolverTests(unittest.TestCase):
         rows,_,points,_,_=example()
         with self.assertRaisesRegex(ValueError,'fitting observations'):
             center_initialization(rows,points)
+
+    def test_validation_exposes_joint_pose_error_without_refitting(self):
+        rows,cameras,points,X,Y=example()
+        for row in rows:
+            if row['use']=='validation':
+                row['G']=row['G'].copy()
+                row['G'][0,3]+=.01
+        _,summary=evaluate(rows,cameras,points,X,Y,{'excluded_observations':[]})
+        for eye in summary:
+            self.assertLess(summary[eye]['fit']['pixel_error']['rms_px'],1e-9)
+            self.assertGreater(summary[eye]['validation']['pixel_error']['rms_px'],2.)
+            self.assertAlmostEqual(summary[eye]['validation']['board_center_consistency']['rms'],10.,places=8)
+
+    def test_cross_eye_check_detects_incorrect_relative_rotation(self):
+        rows,cameras,points,X,Y=example()
+        records,_=evaluate(rows,cameras,points,X,Y,{'excluded_observations':[]})
+        relative=inverse(X[EYES[0]])@X[EYES[1]]
+        corrupted=relative@from_vector(np.array([.02,0,0,0,0,0]))
+        check=stereo_image_check(records,cameras,points,
+            {'T_left_right':relative,'T_left_right_factory':corrupted})
+        for eye in EYES:
+            result=check['statistics'][eye]['validation']
+            self.assertLess(result['calibrated']['rms_px'],1e-9)
+            self.assertGreater(result['factory']['rms_px'],1.)
 
 
 if __name__=='__main__':
