@@ -1,6 +1,7 @@
 """Coverage from detected corners in real native images, generated after motion."""
 
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 import json
 from pathlib import Path
 
@@ -10,7 +11,7 @@ import numpy as np
 from real.common.motion import digest
 
 
-def detect_image(task):
+def detect_image(task, *, search_largest=False):
     output, sample_id, use, camera, record, image_size = task
     width, height = image_size
     path = output / record["image"]
@@ -26,6 +27,34 @@ def detect_image(task):
         found, corners = cv2.findChessboardCornersSB(
             gray, (11, 8), flags=flags | cv2.CALIB_CB_EXHAUSTIVE
         )
+    candidates = []
+    if found and search_largest:
+        # The joint waist scene also has two 6 mm palm boards. Mask each found
+        # board and search for the others, then select the largest corner hull.
+        remaining = gray.copy()
+        for _ in range(3):
+            if not found:
+                break
+            points = corners.reshape(8, 11, 2)
+            if not np.isfinite(points).all():
+                raise ValueError(f"Invalid detected corners: {path}")
+            candidates.append(corners.copy())
+            mask = np.zeros_like(gray)
+            cv2.fillConvexPoly(mask, np.rint(cv2.convexHull(corners)).astype(np.int32), 255)
+            pitch = max(
+                np.median(np.linalg.norm(np.diff(points, axis=0), axis=2)),
+                np.median(np.linalg.norm(np.diff(points, axis=1), axis=2)),
+            )
+            radius = max(1, int(np.ceil(2 * pitch)))
+            mask = cv2.dilate(mask, np.ones((2 * radius + 1, 2 * radius + 1), dtype=np.uint8))
+            remaining[mask > 0] = 255
+            if len(candidates) < 3:
+                found, corners = cv2.findChessboardCornersSB(
+                    remaining, (11, 8), flags=flags | cv2.CALIB_CB_EXHAUSTIVE
+                )
+        found = bool(candidates)
+        if found:
+            corners = max(candidates, key=lambda c: cv2.contourArea(cv2.convexHull(c)))
     result = {
         "id": sample_id,
         "use": use,
@@ -33,6 +62,11 @@ def detect_image(task):
         "image": record["image"],
         "detected": bool(found),
     }
+    if search_largest:
+        result.update(
+            board_selection="largest detected 11x8 corner hull; up to three boards searched",
+            detected_board_candidates=len(candidates),
+        )
     if found:
         points = corners.reshape(8, 11, 2)
         if (
@@ -86,7 +120,10 @@ def write_png(path, image):
         raise OSError(f"Cannot write coverage image: {path}")
 
 
-def generate_coverage(output, workers=4, *, camera_ids, image_size=(1632, 1264), paired=True):
+def generate_coverage(
+    output, workers=4, *, camera_ids, image_size=(1632, 1264),
+    paired=True, search_largest=False,
+):
     width, height = image_size
     if workers < 1 or not camera_ids:
         raise ValueError("Positive worker count and at least one camera are required")
@@ -111,7 +148,10 @@ def generate_coverage(output, workers=4, *, camera_ids, image_size=(1632, 1264),
     cv2.setNumThreads(2)
     detections = []
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        for result in pool.map(detect_image, tasks):
+        detector = (
+            partial(detect_image, search_largest=True) if search_largest else detect_image
+        )
+        for result in pool.map(detector, tasks):
             detections.append(result)
             if len(detections) % 20 == 0 or len(detections) == len(tasks):
                 print(
