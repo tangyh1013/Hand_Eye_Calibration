@@ -130,8 +130,12 @@ class Segment:
     joint_names: tuple[str, ...] = ARM_NAMES
 
     def __post_init__(self):
-        if tuple(self.joint_names) not in (ARM_NAMES, ARM_GROUP_NAMES["right_arm"]):
-            raise ValueError("Segment must name both arms or exactly the right arm")
+        if tuple(self.joint_names) not in (
+            ARM_NAMES, ARM_GROUP_NAMES["right_arm"], WAIST_NAMES
+        ):
+            raise ValueError(
+                "Segment must name both arms, exactly the right arm, or the four waist joints"
+            )
         object.__setattr__(
             self, "origin", vector(self.origin, len(self.joint_names), "segment origin")
         )

@@ -1,4 +1,4 @@
-"""Arm-only feedback snapshots shared by head and wrist image collection."""
+"""Named-chain feedback snapshots for exposure pairing, without command writers."""
 
 from collections import deque
 import threading
@@ -21,7 +21,13 @@ def relative_gripper_transform(kinematics, q, gripper_frame):
 class RobotHistory:
     """Bounded snapshots; the 200 Hz observer never waits for the consumer lock."""
 
-    def __init__(self):
+    def __init__(self, groups=None):
+        self.groups = dict(ARM_GROUP_NAMES if groups is None else groups)
+        if not self.groups or any(not names for names in self.groups.values()):
+            raise ValueError("Feedback history needs named joint groups")
+        self.names = tuple(name for names in self.groups.values() for name in names)
+        if len(set(self.names)) != len(self.names):
+            raise ValueError("Feedback joint names must be unique")
         self.samples = deque(maxlen=1200)
         self.lock = threading.Lock()
         self.skipped = 0
@@ -46,7 +52,7 @@ class RobotHistory:
                             "tick": int(states[group].tick),
                             "sample_tick": int(states[group].sample_tick),
                         }
-                        for group in ARM_GROUP_NAMES
+                        for group in self.groups
                     },
                 }
             )
@@ -57,7 +63,7 @@ class RobotHistory:
         with self.lock:
             samples = list(self.samples)
         positions, velocities, torques, evidence = [], [], [], {}
-        for group in ARM_GROUP_NAMES:
+        for group, names in self.groups.items():
             # Published host timestamps label feedback availability, not encoder exposure.
             unique = {
                 s["groups"][group]["published_monotonic_ns"]: s["groups"][group]
@@ -82,7 +88,7 @@ class RobotHistory:
                 values = (1 - alpha) * np.asarray(a[field]) + alpha * np.asarray(
                     b[field]
                 )
-                if values.shape != (7,) or not np.isfinite(values).all():
+                if values.shape != (len(names),) or not np.isfinite(values).all():
                     raise ValueError(f"{group}: invalid feedback {field}")
                 result.extend(values.tolist())
             evidence[group] = {
@@ -92,7 +98,7 @@ class RobotHistory:
                 "bracket_gap_ns": t1 - t0,
             }
         return {
-            "joint_names": ARM_NAMES,
+            "joint_names": self.names,
             "observed_q_rad": positions,
             "observed_velocity_rad_s": velocities,
             "observed_torque_nm": torques,

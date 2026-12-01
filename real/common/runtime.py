@@ -29,6 +29,7 @@ class FeedbackGuard:
         self.plan = plan
         self.groups = plan.groups
         self.names = plan.joint_names
+        self.label = "Waist" if tuple(self.groups) == ("waist",) else "Arm"
         self.last_ticks = {}
         self.last_progress = {}
 
@@ -85,12 +86,12 @@ class FeedbackGuard:
             offset += len(names)
         observed_q = arm_feedback(states, self.groups)
         if np.any(observed_q < self.plan.lower) or np.any(observed_q > self.plan.upper):
-            raise RuntimeError("Observed arm position exceeds model limits")
+            raise RuntimeError(f"Observed {self.label.lower()} position exceeds model limits")
         error = observed_q - desired_q
         if np.max(np.abs(error)) > TRACKING_TOLERANCE:
             index = int(np.argmax(np.abs(error)))
             raise RuntimeError(
-                f"Arm tracking error exceeds 0.10 rad: {self.names[index]}, "
+                f"{self.label} tracking error exceeds 0.10 rad: {self.names[index]}, "
                 f"desired_q_rad={desired_q[index]:.6f}, "
                 f"observed_q_rad={observed_q[index]:.6f}, error_rad={error[index]:.6f}"
             )
