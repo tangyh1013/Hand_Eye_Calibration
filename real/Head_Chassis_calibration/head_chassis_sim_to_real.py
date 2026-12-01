@@ -72,7 +72,7 @@ def dry_run(plan):
     }
 
 
-def main():
+def legacy_main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("network_interface", nargs="?", default="eth0")
     mode = parser.add_mutually_exclusive_group()
@@ -176,6 +176,14 @@ def main():
         raise
     finally:
         write_json(output / "run_report.json", report)
+
+
+def main():
+    # Keep legacy helpers importable for recorded datasets, but do not silently
+    # launch the obsolete fixed-base plan or its rear-channel camera mapping.
+    from real.Head_Chassis_calibration.front_sim_to_real import main as front_main
+
+    front_main()
 
 
 if __name__ == "__main__":

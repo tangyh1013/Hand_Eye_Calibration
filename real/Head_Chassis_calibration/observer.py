@@ -29,7 +29,7 @@ class FixedBodyGuard:
 
 
 class FixedBodyObserver:
-    def __init__(self, network_interface):
+    def __init__(self, network_interface, *, guard=None):
         from cyclonedds.core import Policy, Qos
         from cyclonedds.sub import DataReader, Subscriber
         from cyclonedds.topic import Topic
@@ -40,7 +40,7 @@ class FixedBodyObserver:
         self.ready = threading.Event()
         self.error = None
         self.latest = None
-        self.guard = FixedBodyGuard()
+        self.guard = guard if guard is not None else FixedBodyGuard()
         self.thread = None
         self.connection = DdsConnection(DdsConfig(network_interface))
         try:

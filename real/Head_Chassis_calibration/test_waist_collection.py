@@ -92,7 +92,7 @@ def test_cli_defaults_to_dry_run_without_opening_hardware(tmp_path, monkeypatch)
     monkeypatch.setattr(
         sys, "argv", ["head_chassis_sim_to_real.py", "eth0", "--output", str(output)]
     )
-    entry.main()
+    entry.legacy_main()
     report = json.loads((output / "run_report.json").read_text())
     assert report["mode"] == "dry_run" and report["completed"]
     assert report["hardware_opened"] is False and report["images_saved"] == 0

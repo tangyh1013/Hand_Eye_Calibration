@@ -1,22 +1,34 @@
-# 头部与底部相机联合外参采集
+# 前向四相机联合外参采集
 
-对应 `sim/Head_Chassis_calibration`：固定底盘、大板和第一腰轴，只运动 `waist_joint2`、`waist_joint3`、`body_face_joint`。双臂保持 pose2，应用仅注册 `waist` 控制器。采集后离线联合求外参，运行中不求解内外参。
+采用 `eno-navigation-cpp` 的 front 方案（commit `7e20df4110b5200cdb32963c2590cd4d05d758ac`）：12 个底盘站位 × 8 个腰姿 = 96 个停点，72 拟合、24 留出验证。原始输入及 SHA256 在 `plans/Head_Chassis_calibration/front_joint_extrinsics/`。
 
-实现参考本机 SDK 的 `example/real/sw1_base_waist_control_demo.py` 与 `example/cfg/sw1v2_base_waist_control_config.json`，通过 `AdvancedWaistController.set_positions` 和 `Robot.add_control_loop`，200 Hz 回放五次平滑轨迹，保留 SDK 的力矩、重力补偿、IMU、驱动状态及固件 Hold 保护。
+这是独立的相机标定流程，不需要导航工程、MINCO 库或 `calibration-models-v1.tar.gz`。仿真使用本机 SDK URDF。默认真机入口 `head_chassis_sim_to_real.py` 已切换到新方案；旧 48 点辅助函数仅保留给历史数据测试。
 
-## 启动条件
+## 运动与摆放
 
-- 整机已在 pose2：腰部约 `[0.6, -0.7, 0, 0] rad`，双臂 14 个关节约为零。此入口不从任意姿态归零；不符合条件就退出。
-- 第一腰轴须在 `0.6 ± 0.005 rad` 内；目标锁定为**启动实测值**，不强制拉到 0.6。其余三轴启动偏差不超过 0.03 rad。
-- Q12-800-60：800×600 mm，60 mm 方格，11×8 内角点。板下边缘着地，位于 `base_link` 前方约 1.25 m，向后倾斜 10°，整个采集过程不能改变板位。仿真位置只是摆放参考。
-- 底盘固定；运行中监测底盘 8 个编码器及双臂偏离 pose2。编码器监控无法发现轮子不转但整机滑动的情况。
-- 四路须支持 1632×1264、60 Hz。SDK 使用 `EnoS1` 相机目录，解析 `/dev/video_head_forward_left`、`/dev/video_head_forward_right`、`/dev/video_chassis_left`、`/dev/video_chassis_right`，不硬编码 sensor ID。
+- 应用注册 SDK 的 `mobile_base` 和 `waist` 控制器，共用 200 Hz 回调；全部四个腰轴运动。双臂已在 pose2，运行中只读检查其位置。
+- 腰部起点为 `[0.6,-0.7,0,0] rad`，允许启动偏差 0.03 rad。不执行任意初始姿态归零。每个目标采用五次插值，上限 0.15 rad/s、0.30 rad/s²，保留 SDK 重力、力矩和固件 Hold 保护。
+- 标定板 Q12-800-60，800×600 mm、60 mm 格宽、11×8 内角点。按参考方案**竖直放置**，下边缘着地，整段采集板不移动。
+- 仿真板中心世界坐标 `[2.2,0.1,0.3] m`，印刷面朝向 -X；第一站底盘 `base_link` 为 `[0.4,-0.2,-12°]`。以板法向距离/横向偏移/偏航表示，第一站为 `(1.8 m,-0.3 m,-12°)`。需先按仿真摆好起点。
+- 后续站位完整沿用参考数值：距离 1.8/2.1 m，横向 -0.3/+0.3 m，偏航 -12/0/+12°。底盘结束后留在最后一站，腰部回 pose2。
+- **本地执行适配**：当前 SDK 没有参考工程的导航里程计接口，因此使用实测轮速积分和 `set_twist` 低速相对站位控制，线速度/角速度分别不超过 `0.08 m/s / 0.08 rad/s × speed`，保留 SDK 转向限位和转向先行保护。没有采用参考工程的 MINCO 行驶器和视觉起点自动对齐。轨迹站位与腰姿一致，行驶时间不与参考项目逐毫秒一致。
+- 到站后四轮逐渐转到 X 形驻车角，轮速为零，才开始腰部采集。每站监测轮式漂移和底部图像估计的板位漂移（2 mm / 0.002 rad），越界退出。轮式估计只用于换站，离线求解每站的板位是独立未知量。
 
-SDK 仍通过整机 `rt/lowcmd` 和固件 Hold 管理启停；未注册的底盘/双臂槽位沿用 SDK 保持逻辑。“只控制腰部”指应用仅更新腰部控制器，不表示底层整机报文没有其他电机字段。
+SDK 仍使用整机 rt/lowcmd 与 Hold 启停。应用没有注册双臂控制器，但底层报文仍可能含 SDK 保持其他槽位的字段。
 
-## 本机启动
+## 相机绑定必须先补齐
 
-默认离线检查，不打开相机、DDS 或电机：
+四路逻辑角色：`chassis_front_left/right`、`head_front_left/right`；前者固定在参考模型的 `chassis_base`，后者在 `body_face`。
+
+**参考工程把 SDK `chassis_left/right` 定义为后向相机，不能复用为前向。** 原始 `hardware.json` 中两个前向底盘通道仍为 null。当前 `--execute` 会在打开设备前明确拒绝这个配置。需在实际前向设备可用的 SDK 分支中确认物理通道，再提供配置文件：
+
+1. 复制 `plans/Head_Chassis_calibration/front_joint_extrinsics/hardware.json` 到本地配置文件。
+2. 只在确认实物前向镜头后填写 `camera_ids.chassis_front_left/right`，头部默认映射 `head_forward_left/right`。
+3. 加入 `"front_channels_verified": true`。保留原生 1632×1264、30 Hz 和 10000 µs 最大曝光差。
+
+代码不硬编码 sensor ID，不会自动把后向画面当作前向画面。本次仅本地离线验证，未连接或运动真机。
+
+## 启动
 
 ```bash
 cd /home/tang/Project/Hand_Eye_Calibration
@@ -24,46 +36,41 @@ cd /home/tang/Project/Hand_Eye_Calibration
   real/Head_Chassis_calibration/head_chassis_sim_to_real.py eth0 --dry-run --speed 0.5
 ```
 
-实物按上述条件放置后的真机命令：
+完成相机绑定、起点摆放，整机已处于 pose2 后：
+
+```bash
+/home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
+  /home/tang/Project/Hand_Eye_Calibration/real/Head_Chassis_calibration/head_chassis_sim_to_real.py \
+  eth0 --execute --speed 0.5 --camera-config /绝对路径/front_hardware.json
+```
+
+`--speed` 为 `(0,1]`，不缩放停留时间。每个点连续稳定至少 2 秒，在满 2 秒后从相机缓存保存稳定后 `[1.0,1.1] s` 内最早的四路曝光簇，时间差最多 10 ms。每路每点一张，共 384 张。它不是硬件同步触发；各路曝光与 SDK 主机反馈时间分别保存，静止门限补充检查。保存、角点检测和站内板位检查通过后才进入下个点，处理耗时会延长停留。
+
+## 输出与离线标定
+
+所有产物在 `output/real/Head_Chassis_calibration/front_real_<UTC时间>/`，终端打印绝对路径。
+
+| 文件 | 用途 |
+| --- | --- |
+| `images/<逻辑相机名>/000.png` 等 | 原生 1632×1264 无损图片，无应用层裁剪、缩放或矫正 |
+| `samples.jsonl`, `observations.json` | 图片哈希、独立曝光时间、配对实测关节位置/速度/力矩、角点、站位与训练/验证划分 |
+| `feedback_windows.jsonl`, `capture_events.jsonl` | 停留窗口的反馈插值证据、原始事件、底盘电机反馈 |
+| `nominal.json`, `robot_model.urdf` | 固定内参、实际本机 URDF 的运动链、标称安装位姿 |
+| `trajectory.json`, `hardware.json`, 控制配置 | 本次执行配置与参考输入来源 |
+| `manifest.json`, `run_report.json` | 完整性、时间戳语义、错误、SDK 运行状态 |
+| `coverage.png`, `coverage.json` | 四路全部检测图内角点凸包的累计覆盖率 |
+
+标定时必须读取实测 `q_rad`，而不是计划角度。头部到底盘的相对外参随腰角变化；求解固定的四个相机安装外参及参考方案的 q2/q3 零偏，q1/q4 零偏固定为零以消除相应自由度。
+
+参考输入的 Mei 内参状态为共享同型号参数假设，不等于本次四路独立读取的正式内参。采集时保留原图；若正式内参改变，需要重新从原图矫正和提取角点，不能只替换 K 后复用旧矫正像素。
+
+采集完成后离线标定并输出验证图：
 
 ```bash
 cd /home/tang/Project/Hand_Eye_Calibration
 /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
-  real/Head_Chassis_calibration/head_chassis_sim_to_real.py eth0 --execute --speed 0.5
+  -m Offline_calibration.head_chassis_extrinsics.report \
+  --dataset /home/tang/Project/Hand_Eye_Calibration/output/real/Head_Chassis_calibration/<本次目录>
 ```
 
-48 个停点（40 拟合、8 留出验证），每点连续稳定 2 秒，选停稳满 1 秒后的四路曝光：最多延后 100 ms，四路时间差不超过 20 ms。位置到位门限 0.01 rad，位置差分速度门限 0.03 rad/s。写盘完成才继续，最终返回 pose2，第一轴保持启动值。`--speed` 范围 `(0,1]`，不缩放停留时间；0.5 时名义时长约 269 秒，另加启动、停稳及写盘等待。
-
-满 2 秒后从缓存取满 1 秒时的图，每路保存一张。这不是硬件同步触发，各路曝光时间独立保存。SDK 实时调度环境检查照常执行，不自动提权或绕过。Ctrl+C、反馈异常、相机断流或写盘失败会执行 SDK 关闭流程；未完成的数据集保留已写入的停点。
-
-## 输出与离线使用
-
-所有产物在 `output/real/Head_Chassis_calibration/head_chassis_real_<UTC时间>/`；终端 `[output]` 显示绝对路径。`--output` 只接受工程 `output/` 下的新目录。
-
-| 文件 | 内容 |
-| --- | --- |
-| `images/<camera_id>/<点号>_<fit或validation>.png` | 每路 48 张、共 192 张原生无损图，无应用层缩放、裁剪、去畸变 |
-| `samples.jsonl`、`points/*.json` | 曝光时间、图像哈希、曝光配对实测腰角/速度/力矩、时间插值证据及 FK |
-| `feedback/*.json` | 停点附近腰部反馈历史，供离线时间对齐检查 |
-| `capture_events.jsonl` | 停稳事件、期望/实测腰角、驱动/温度及底盘/双臂只读检查 |
-| `dataset_manifest.json` | 板角点三维坐标、坐标系、相机模式和采集完整性 |
-| `robot_model.urdf`、`capture_code/`、配置及轨迹 JSON | 本次模型、代码、控制配置、轨迹快照及哈希 |
-| `coverage/coverage_four.png` | 四路 2×2 覆盖率图 |
-| `coverage/*_detection_check.png` | 各路角点检测检查图 |
-| `coverage/coverage_report.json`、`detections.jsonl` | 覆盖率、检测数、四路同时检测成功的拟合点数 |
-| `run_report.json` | 执行结果；离线回放标记 dry_run，不生成伪实拍图 |
-
-每张图保存由**曝光配对实测腰角**计算的 `T_base_body_face`、`T_base_waist_link1`。腰部运动时头相机到底相机的相对外参并非常量，后续标定须包含这条运动链。正式 K/D、相机安装外参及真机板位留给离线步骤，没有将仿真值当作实测值。
-
-覆盖率仅累积拟合图的内角点凸包，验证图独立留出。手上小板具有相同角点数，后处理最多搜索三块板并选择画面面积最大的一块，拟合前应检查检测图。底部相机与大板固定，其覆盖率不会随腰部动作扩张。
-
-采集完自动生成覆盖率，亦可单独重算（不连接机器人）：
-
-```bash
-python -m real.Head_Chassis_calibration.coverage \
-  output/real/Head_Chassis_calibration/<本次采集目录> --workers 4
-```
-
-固定轨迹位于 `plans/Head_Chassis_calibration/waist_joint_extrinsics/trajectory.json` 及其 SHA256，不依赖 `sim`、MuJoCo 或 `output/sim`。改变模型/轨迹后需重新仿真验证，再执行 `python -m real.Head_Chassis_calibration.plan <仿真trajectory.json>` 导出，不能只改哈希规避检查。
-
-离线测试：`python -m pytest -q real/Head_Chassis_calibration`。此次开发仅本地离线验证，未发送真机控制指令。
+结果位于数据目录的 `fit_<时间>/`，详见 `Offline_calibration/head_chassis_extrinsics/README.md`。真机运行不导入 MuJoCo，不依赖 `output/sim`。几何与图像检查的便携摘要为 `plans/.../validation.json`，模型或参考计划变化后须重新仿真验证。
