@@ -10,5 +10,5 @@ artifacts/real_candidate.json
 artifacts/real_motion/
 sim/Head_calibration/artifacts/
 real/Head_calibration/artifacts/
-data/Head_calibration/
+/data/
 /output/
