@@ -11,6 +11,8 @@ import time
 from urllib.parse import parse_qs, urlsplit
 
 from eno_web.network import default_ipv4
+from ...workflow import TERMINAL
+
 STATIC = Path(__file__).resolve().parent/'static'
 
 
@@ -62,6 +64,13 @@ def handler(session, token, closing):
                 if camera not in session.names and not (session.spec.simulation_only and camera=='scene'):
                     self.reply(404, {'error': '不属于当前相机组'})
                     return
+                if session.state in TERMINAL:
+                    frame = session.image(camera)
+                    if frame is None:
+                        self.reply(404, {'error': '本次会话没有该相机的画面'})
+                    else:
+                        self.reply(200, frame[1], 'image/jpeg')
+                    return
                 self.send_response(200)
                 self.send_header('Content-Type', 'multipart/x-mixed-replace; boundary=frame')
                 self.send_header('Cache-Control', 'no-store')
@@ -72,6 +81,9 @@ def handler(session, token, closing):
                     try:
                         frame = session.wait_image(camera,last,.5)
                         if frame is None:
+                            if session.state in TERMINAL:
+                                self.wfile.write(b'--frame--\r\n')
+                                break
                             continue
                         stamp, jpeg = frame
                         if stamp != last:

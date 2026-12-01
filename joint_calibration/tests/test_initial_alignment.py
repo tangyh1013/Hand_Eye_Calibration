@@ -83,6 +83,52 @@ def test_missing_board_times_out_without_motion():
         alignment.run(AlignmentPorts(observe,lambda *_:pytest.fail('Unexpected move'),lambda _:None))
 
 
+def test_rejected_stereo_reports_both_cameras_and_never_moves(monkeypatch):
+    from eno_calibration import initial_alignment as module
+
+    nom,K,station,cfg,_,pose,record=scene('front')
+    cfg=dict(cfg,timeout_s=1.)
+    now=[0.]
+    alignment=InitialAlignment(nom,K,'front',station,cfg,clock=lambda:now[0])
+    def reject(*_,**__):
+        raise module.PlanarBoardPoseRejected('Chassis board pose rejected')
+    monkeypatch.setattr(module,'estimate_pose',reject)
+    def observe(_):
+        now[0]+=.2
+        return record(pose),pose
+    with pytest.raises(TimeoutError,match='chassis_front_left.*chassis_front_right'):
+        alignment.run(AlignmentPorts(observe,lambda *_:pytest.fail('Unexpected move'),lambda _:None))
+    assert alignment.diagnostics['rejected_observations']==4
+    assert alignment.diagnostics['moves']==[]
+    assert 'chassis_front_left' in alignment.diagnostics['last_rejection']
+    assert 'chassis_front_right' in alignment.diagnostics['last_rejection']
+
+
+def test_front_smoke_threshold_only_relaxes_reprojection(monkeypatch):
+    from eno_localization.sources import planar_board
+
+    nom,K,station,cfg,goal,pose,record=scene('front')
+    configured=InitialAlignment(nom,K,'front',station,cfg)
+    assert configured.max_reprojection_error_px==10.0
+    views=record(pose)
+    candidates=planar_board.pose_candidates
+    def with_error(sample,matrix):
+        return [(2.3,candidates(sample,matrix)[0][1])]
+    monkeypatch.setattr(planar_board,'pose_candidates',with_error)
+    target,quality=configured.estimate(views,pose)
+    assert quality['max_reprojection_error_px']==10.0
+    assert all(error<.001 for error in pose_difference(target,goal))
+    cfg.pop('max_reprojection_error_px')
+    strict=InitialAlignment(nom,K,'front',station,cfg)
+    with pytest.raises(planar_board.PlanarBoardPoseRejected,match='rejected'):
+        strict.estimate(views,pose)
+
+    other=record(pose+[.2,0,0])
+    views['cameras']['chassis_front_right']=other['cameras']['chassis_front_right']
+    with pytest.raises(planar_board.PlanarBoardPoseRejected,match='不一致'):
+        configured.estimate(views,pose)
+
+
 def test_disagreeing_stereo_does_not_authorize_motion():
     from eno_localization.sources.planar_board import PlanarBoardPoseRejected
     nom,K,station,cfg,_,pose,record=scene()

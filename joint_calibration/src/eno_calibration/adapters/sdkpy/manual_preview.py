@@ -4,13 +4,19 @@ from pathlib import Path
 import sys
 import time
 from ...jobs import ProcessJob
+from ...storage import write_json
+from .backend import HardwareJob
 from .motion import source_config
 
 
-class ManualPreview(ProcessJob):
+class ManualPreview(HardwareJob):
     def __init__(self,command,log,directory):
-        super().__init__(command,log)
-        self.directory=Path(directory);self.manual=None;self.panel=None;self.retiring=False
+        self.directory=Path(directory)
+        self.dataset=self.directory/'dataset'
+        self.start_file=self.directory/'start_capture.json'
+        self.capture_requested=False
+        self.manual=None;self.panel=None;self.retiring=False
+        super().__init__(command,log,self.dataset/'shutdown.json')
 
     def enable_manual(self):
         if self.retiring:raise ValueError('遥控正在退出')
@@ -47,9 +53,27 @@ class ManualPreview(ProcessJob):
             message={**message,'forward':.15,'lateral':.15,'yaw':.3}
         return self.panel.command(message)
 
-    def stop(self):
+    def retire_manual(self):
         self.retiring=True
         if self.manual is not None:
             if self.panel is not None:self.panel.close()
             self.manual.stop()  # HardwareJob requires confirmed SDK shutdown.
-        super().stop()
+            self.manual=None;self.panel=None
+
+    def start_capture(self):
+        if not self.retiring or self.manual is not None or self.capture_requested:
+            raise RuntimeError('准备正式采集前须确认遥控已关闭')
+        if self.poll() is not None:
+            raise RuntimeError('相机进程在切换到采集前退出')
+        self.capture_requested=True
+        write_json(self.start_file, dict(after_monotonic_ns=time.monotonic_ns()))
+        return self.dataset
+
+    def stop(self):
+        try:
+            self.retire_manual()
+        finally:
+            if self.capture_requested:
+                super().stop()
+            else:
+                ProcessJob.stop(self)  # Before the start signal this worker owns only cameras.

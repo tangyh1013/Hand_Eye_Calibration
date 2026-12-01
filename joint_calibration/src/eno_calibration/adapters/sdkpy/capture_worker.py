@@ -2,8 +2,10 @@
 from ...frame_contract import annotate
 from ...initial_alignment import InitialAlignment, AlignmentPorts
 import argparse
+from contextlib import contextmanager
 import gc
 import json
+import logging
 from pathlib import Path
 import signal
 import time
@@ -13,7 +15,7 @@ from eno_sdkpy.cameras import SdkCameraGroup
 from .motion import MotionService,station_targets,wrap
 from .process_signals import camera_cancellation
 from .video_preview import VideoPreview
-from .intrinsics import resolve as resolve_intrinsics
+from .intrinsics import cache_file, resolve as resolve_intrinsics
 from eno_sdkpy.clock import CameraClockBridge
 from ...checkerboard import detect,object_points
 from ...rectification import BoardPose
@@ -21,6 +23,16 @@ from ...preview import Publisher
 from ...storage import write_json,save_images
 from ...retention import observation
 from ...live_preview import push
+
+
+logger = logging.getLogger(__name__)
+PREVIEW_STARTUP_TIMEOUT_S = 12
+PREVIEW_OPEN_ATTEMPTS = 3
+PREVIEW_STARTUP_BUNDLES = 3
+
+
+class PreviewStartupTimeout(TimeoutError):
+    pass
 
 
 class Capture:
@@ -32,7 +44,9 @@ class Capture:
         write_json(dataset/'hardware.json',self.config);write_json(dataset/'plan.json',self.plan)
         display=json.loads((root/'configs/web.json').read_text());display['guide_bounds_by_mount']={};display['guide_bounds_by_camera']={}
         display['separate_live_video']=True
+        display['alignment_before_capture']=bool(self.config.get('initial_alignment',{}).get('enabled',False))
         self.video=None
+        self.last_bundle_stamps=None
         self.raw_images={}
         self.publisher=Publisher(publish,display,False);self.publish=publish
         self.rectify={n:BoardPose(c) for n,c in self.config['intrinsics'].items()}
@@ -46,7 +60,7 @@ class Capture:
         self.persist()
 
     def prepare_intrinsics(self):
-        self.config,evidence=resolve_intrinsics(self.config)
+        self.config,evidence=resolve_intrinsics(self.config,cache_path=cache_file(self.group))
         self.rectify={n:BoardPose(c) for n,c in self.config['intrinsics'].items()}
         matrices=[self.rectify[n].K for n in self.config['camera_ids']]
         if any(not np.allclose(k,matrices[0],rtol=0.,atol=1e-9) for k in matrices[1:]):
@@ -66,12 +80,16 @@ class Capture:
     def read_images(self,cameras):
         bundle=(self.video or cameras).read_bundle()
         if bundle is None:return None
+        sensor_stamps=bundle.metadata['sensor_timestamp_us']
+        identity=tuple(sensor_stamps[name] for name in self.config['camera_ids'])
+        if identity==self.last_bundle_stamps:return None
+        self.last_bundle_stamps=identity
         # Pair after bundle acquisition/conversion, not before potentially slow I/O.
         # Reject this entire bundle on clock invalidity; the caller's existing
         # readiness/observation deadline still bounds recovery.
         try:
             self.bridge.sample()
-            stamps={n:self.bridge.convert(bundle.metadata['sensor_timestamp_us'][n]) for n in self.config['camera_ids']}
+            stamps={n:self.bridge.convert(sensor_stamps[n]) for n in self.config['camera_ids']}
         except ValueError as exc:
             now=time.monotonic_ns()
             write_json(self.dataset/'camera_clock_rejection.json',dict(
@@ -79,12 +97,12 @@ class Capture:
                 pair_age_ns=None if self.bridge.paired_at is None else now-self.bridge.paired_at,
                 exposure_age_ns={n:None if self.bridge.offset is None else
                     now-int(t)*1000-self.bridge.offset
-                    for n,t in bundle.metadata['sensor_timestamp_us'].items()}))
+                    for n,t in sensor_stamps.items()}))
             return None
         record=dict(id='live',cameras={});images={}
         self.raw_images=bundle.images
         for name in self.config['camera_ids']:
-            raw=bundle.images[name];sensor_stamp=bundle.metadata['sensor_timestamp_us'][name]
+            raw=bundle.images[name];sensor_stamp=sensor_stamps[name]
             if raw.shape[1::-1]!=self.rectify[name].size:raise ValueError('Image dimensions differ from intrinsics')
             rect=cv2.remap(raw,*self.rectify[name].maps,cv2.INTER_LINEAR)
             points,details=detect(cv2.cvtColor(rect,cv2.COLOR_BGR2GRAY));images[name]=rect
@@ -104,22 +122,92 @@ class Capture:
             time.sleep(.02)
         raise TimeoutError(phase+' timeout')
 
-    def run(self):
+    def wait_for_start(self, cameras, start_file):
+        self.publisher.preview=True
+        last_frame=time.monotonic()
+        bundles=0
+        while not self.stop:
+            try:
+                request_text=start_file.read_text()
+            except FileNotFoundError:
+                request_text=None
+            if request_text is None:
+                if self.read_images(cameras) is not None:
+                    bundles+=1
+                    last_frame=time.monotonic()
+                idle=time.monotonic()-last_frame
+                if bundles<PREVIEW_STARTUP_BUNDLES:
+                    if idle>PREVIEW_STARTUP_TIMEOUT_S:
+                        limit=self.config['max_camera_skew_us']/1000
+                        raise PreviewStartupTimeout(f'四路同步预览未就绪，本次启动仅收到 {bundles} 组有效画面'
+                                                    f'（曝光时间差上限 {limit:g} ms）')
+                elif idle>30:
+                    raise TimeoutError('预览连续 30 秒未收到新的四路有效同步画面')
+                time.sleep(.02)
+                continue
+            after=json.loads(request_text)['after_monotonic_ns']
+            if type(after) is not int or not 0<after<=time.monotonic_ns():
+                raise ValueError('正式采集的开始时间无效')
+            self.publisher.preview=False
+            return after
+        raise InterruptedError('Calibration cancelled before motion')
+
+    def confirm_board(self, cameras, after):
+        push(self.publish,'motion',dict(phase='确认开始后的四路同步新画面',timestamp=time.monotonic()))
+        deadline=time.monotonic()+30
+        stable=0
+        last_stamps=None
+        while stable<3:
+            if self.stop:
+                raise InterruptedError('Calibration cancelled before motion')
+            if time.monotonic()>deadline:
+                reason='未收到开始后的四路同步新画面' if last_stamps is None else '未连续确认四路完整棋盘'
+                raise TimeoutError(f'{reason}，未启动标定运动')
+            data=self.read_images(cameras)
+            if data is not None:
+                views=data[0]['cameras']
+                stamps=tuple(views[name]['exposure_monotonic_ns'] for name in self.config['camera_ids'])
+                fresh=min(stamps)>after and (last_stamps is None or all(
+                    current>previous for current,previous in zip(stamps,last_stamps)))
+                if fresh:
+                    last_stamps=stamps
+                    stable=stable+1 if all(camera['accepted'] for camera in views.values()) else 0
+            time.sleep(.02)
+
+    @contextmanager
+    def open_preview(self, start_file, cancel):
+        for attempt in range(1,PREVIEW_OPEN_ATTEMPTS+1):
+            if self.stop:
+                raise InterruptedError('Calibration cancelled before motion')
+            self.last_bundle_stamps=None
+            self.publisher.streak=0
+            with SdkCameraGroup(self.config) as cameras, camera_cancellation(cancel), VideoPreview(
+                    cameras,self.rectify,self.publish) as video:
+                self.video=video
+                try:
+                    after=self.wait_for_start(cameras,start_file)
+                except PreviewStartupTimeout as exc:
+                    if self.stop or start_file.exists():
+                        raise
+                    if attempt==PREVIEW_OPEN_ATTEMPTS:
+                        raise TimeoutError(f'相机已尝试开流 {attempt} 次，{exc}') from None
+                    logger.warning('%s，正在重新打开相机（%d/%d）',exc,attempt+1,PREVIEW_OPEN_ATTEMPTS)
+                else:
+                    yield cameras,after
+                    return
+                finally:
+                    self.video=None
+
+    def run(self, start_file):
         motion=None;gc_was_enabled=gc.isenabled()
         def cancel(*_):self.stop=True
         try:
             self.prepare_intrinsics()
-            with SdkCameraGroup(self.config) as cameras, camera_cancellation(cancel), VideoPreview(cameras,self.rectify,self.publish) as video:
-                self.video=video
-                # Revalidate live images after preview cameras were closed/reopened.
-                deadline=time.monotonic()+30;stable_frames=0
-                while stable_frames<3:
-                    if self.stop:raise InterruptedError('Calibration cancelled before motion')
-                    if time.monotonic()>deadline:raise TimeoutError('四路相机重开后未确认完整标定板，没有启动运动')
-                    data=self.read_images(cameras)
-                    stable_frames=stable_frames+1 if data is not None and all(c['accepted'] for c in data[0]['cameras'].values()) else 0
-                    time.sleep(.02)
-                # Open control only after all four physical camera channels have opened.
+            with self.open_preview(start_file,cancel) as (cameras,after):
+                self.confirm_board(cameras,after)
+                if self.stop:
+                    raise InterruptedError('Calibration cancelled before motion')
+                # Keep the same camera owner and open control only after fresh confirmation.
                 import stark_telemetry as telemetry
                 telemetry.configure_default(Path(telemetry.__file__).with_name('telemetry.toml'),
                                             output_parent=self.dataset/'telemetry')
@@ -254,13 +342,20 @@ class Capture:
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--group',required=True,choices=['front','rear']);p.add_argument('--publish',type=Path,required=True);p.add_argument('--dataset',type=Path,required=True)
+    p.add_argument('--start-file',type=Path,required=True)
     a=p.parse_args();capture=Capture(a.root,a.group,a.publish,a.dataset)
     def cancel(*_):capture.stop=True
     for sig in (signal.SIGTERM,signal.SIGINT):signal.signal(sig,cancel)
     try:
-        capture.run()
+        capture.run(a.start_file)
     except Exception as exc:
-        write_json(a.dataset/'error.json',dict(error=f'{type(exc).__name__}: {exc}'))
+        cause = exc
+        while cause.__cause__ or (not cause.__suppress_context__ and cause.__context__):
+            cause = cause.__cause__ or cause.__context__
+        error = f'{type(exc).__name__}: {exc}'
+        if cause is not exc:
+            error = f'{type(cause).__name__}: {cause}。{error}'
+        write_json(a.dataset/'error.json',dict(error=error))
         raise
 
 if __name__=='__main__':main()

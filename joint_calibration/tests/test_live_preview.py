@@ -56,7 +56,8 @@ def test_mjpeg_stream_reads_cache_directly(tmp_path):
     cache=LivePreview(tmp_path,('left',));pixels=np.full((12,16,3),127,np.uint8)
     ok,jpeg=cv2.imencode('.jpg',pixels);assert ok
     cache.update('frame',{}, {'left':jpeg.tobytes()})
-    session=SimpleNamespace(names=['left','right','head_left','head_right'],spec=SimpleNamespace(simulation_only=False),wait_image=cache.wait_image)
+    session=SimpleNamespace(names=['left','right','head_left','head_right'],spec=SimpleNamespace(simulation_only=False),
+                            state='preview',wait_image=cache.wait_image)
     closing=threading.Event();server=ThreadingHTTPServer(('127.0.0.1',0),handler(session,'token',closing));server.daemon_threads=True
     thread=threading.Thread(target=server.serve_forever);thread.start()
     try:
@@ -65,6 +66,9 @@ def test_mjpeg_stream_reads_cache_directly(tmp_path):
             assert response.readline()==b'Content-Type: image/jpeg\r\n'
             size=int(response.readline().split(b':')[1]);assert response.readline()==b'\r\n'
             assert response.read(size)==jpeg.tobytes()
+            session.state='error'
+            assert response.readline()==b'\r\n'
+            assert response.readline()==b'--frame--\r\n'
         assert not list(tmp_path.iterdir())
     finally:
         closing.set();cache.close();server.shutdown();thread.join(2);server.server_close()

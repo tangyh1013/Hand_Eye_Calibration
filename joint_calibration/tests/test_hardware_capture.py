@@ -55,13 +55,32 @@ def test_stations_are_relative_and_rear_frame_rotates():
         assert front[key][2]==rear[key][2]
 
 
-def test_hardware_construction_is_read_only_and_front_unavailable(tmp_path):
-    session=create_session(ROOT,'rear',mode='hardware',sessions=tmp_path/'sessions')
+def test_hardware_construction_is_read_only_and_rejects_unbound_cameras(tmp_path,bound_group):
+    import shutil
+
+    session=create_session(ROOT,bound_group,mode='hardware',sessions=tmp_path/'sessions')
     assert not session.spec.simulation_only
     assert session.state=='starting' and session.process is None
+    session.clock=lambda:100.
+    assert session.snapshot()['placement_guide'] is None
+    session._set('preview')
+    session.preview_store.update('frame',dict(timestamp=100.,placement_ready=True,
+        cameras={name:dict(detected=True,in_guide=False) for name in session.names}))
+    status=session.snapshot()
+    assert status['placement_guide']==dict(bounds=session.config['guide_bounds'],
+                                          station=session.backend.plan[0]['station'])
+    assert status['ready']
+    session._set('capturing')
+    assert session.snapshot()['placement_guide'] is None
     session.close()
+    unbound_root=tmp_path/'unbound'
+    shutil.copytree(ROOT/'configs',unbound_root/'configs')
+    path=unbound_root/'configs'/bound_group/'hardware.json'
+    config=json.loads(path.read_text())
+    config['camera_ids'][next(iter(config['camera_ids']))]=None
+    path.write_text(json.dumps(config))
     with pytest.raises(ValueError,match='物理通道'):
-        create_session(ROOT,'front',mode='hardware',sessions=tmp_path/'front')
+        create_session(unbound_root,bound_group,mode='hardware',sessions=tmp_path/'rejected')
 
 
 def test_stationary_gate_uses_measured_history(tmp_path):
@@ -148,7 +167,9 @@ def test_complete_96_capture_orchestration_and_cancel(tmp_path,monkeypatch):
         stamp=time.monotonic_ns()-100_000_000
         return dict(id='test',cameras={n:dict(accepted=True,pixels=[],object_points=[],exposure_monotonic_ns=stamp,sensor_timestamp_us=0) for n in capture.config['camera_ids']}),{}
     monkeypatch.setattr(capture,'read_images',images)
-    capture.run()
+    start=tmp_path/'start_capture.json'
+    start.write_text(json.dumps(dict(after_monotonic_ns=time.monotonic_ns()-200_000_000)))
+    capture.run(start)
     assert recordings==[capture.dataset/'telemetry']
     saved=json.loads((capture.dataset/'observations.json').read_text())
     assert alignment==['before_capture']
@@ -161,9 +182,117 @@ def test_complete_96_capture_orchestration_and_cancel(tmp_path,monkeypatch):
     assert json.loads((capture.dataset/'shutdown.json').read_text())['closed']
     cancelled=Capture(ROOT,'rear',tmp_path/'preview2',tmp_path/'cancelled');cancelled.stop=True
     monkeypatch.setattr(cancelled,'wait',lambda m,c,predicate,phase,timeout=90:cancelled.check(m,phase))
-    with pytest.raises(InterruptedError):cancelled.run()
+    with pytest.raises(InterruptedError):cancelled.run(tmp_path/'not_requested.json')
     assert not json.loads((cancelled.dataset/'observations.json').read_text())['complete']
     assert json.loads((cancelled.dataset/'shutdown.json').read_text())['closed']
+
+
+def test_preview_handoff_keeps_one_camera_owner_and_waits_for_new_exposures(tmp_path,monkeypatch):
+    import stark_telemetry
+    from eno_calibration.adapters.sdkpy import capture_worker as module
+
+    capture=Capture(ROOT,'front',tmp_path/'preview',tmp_path/'dataset')
+    start=tmp_path/'start_capture.json'
+    order=[]
+    monkeypatch.setattr(capture,'prepare_intrinsics',lambda:None)
+    monkeypatch.setattr(stark_telemetry,'configure_default',lambda *a,**kw:None)
+    class Cameras:
+        def __enter__(self):order.append('camera opened');return self
+        def __exit__(self,*a):order.append('camera closed')
+    cameras=Cameras()
+    monkeypatch.setattr(module,'SdkCameraGroup',lambda *args:cameras)
+    monkeypatch.setattr(module,'VideoPreview',lambda device,*args:nullcontext(device))
+    after=time.monotonic_ns()-1_000_000
+    exposures=iter([after-1,after-1,after+1,after+1,after+2,after+3])
+
+    def frames(device):
+        assert device is cameras and order==['camera opened']
+        stamp=next(exposures)
+        if capture.publisher.preview:
+            assert not start.exists()
+            start.write_text(json.dumps(dict(after_monotonic_ns=after)))
+        return dict(cameras={name:dict(accepted=True,exposure_monotonic_ns=stamp)
+                            for name in capture.config['camera_ids']}),{}
+    def before_motion(*args,**kwargs):
+        assert next(exposures,None) is None
+        assert not capture.publisher.preview
+        order.append('motion boundary')
+        raise RuntimeError('stop before control')
+    monkeypatch.setattr(capture,'read_images',frames)
+    monkeypatch.setattr(module,'MotionService',before_motion)
+    with pytest.raises(RuntimeError,match='stop before control'):
+        capture.run(start)
+    assert order==['camera opened','motion boundary','camera closed']
+    assert json.loads((capture.dataset/'shutdown.json').read_text())['closed']
+    assert not capture.observations['frames']
+
+
+@pytest.mark.parametrize("recover", [True, False])
+def test_preview_startup_retries_unsynchronized_stream(tmp_path, monkeypatch, recover):
+    from eno_calibration.adapters.sdkpy import capture_worker as module
+
+    capture = Capture(ROOT, 'front', tmp_path/'preview', tmp_path/'dataset')
+    start = tmp_path/'start_capture.json'
+    events = []
+    attempts = 0
+    now = 0
+    after = 0
+
+    def advance(_):
+        nonlocal now
+        now += 1
+
+    monkeypatch.setattr(module, 'time', SimpleNamespace(
+        monotonic=lambda: now, monotonic_ns=lambda: now*1_000_000_000, sleep=advance))
+    monkeypatch.setattr(module, 'VideoPreview', lambda device, *args: nullcontext(device))
+
+    class Cameras:
+        def __init__(self, _):
+            self.frames = 0
+
+        def __enter__(self):
+            nonlocal attempts
+            attempts += 1
+            events.append(('opened', attempts))
+            assert capture.last_bundle_stamps is None
+            assert capture.publisher.streak == 0
+            return self
+
+        def __exit__(self, *_):
+            events.append(('closed', attempts))
+
+    def frames(device):
+        nonlocal after
+        device.frames += 1
+        capture.last_bundle_stamps = (1,)
+        if attempts == 2 and recover:
+            if device.frames == 3:
+                after = now*1_000_000_000
+                start.write_text(json.dumps(dict(after_monotonic_ns=after)))
+            return {}, {}
+        if device.frames == 1:
+            capture.publisher.streak = 1
+            return {}, {}
+        return None
+
+    monkeypatch.setattr(module, 'SdkCameraGroup', Cameras)
+    monkeypatch.setattr(capture, 'read_images', frames)
+    if recover:
+        with capture.open_preview(start, lambda *_: None) as (device, requested_after):
+            assert events == [('opened', 1), ('closed', 1), ('opened', 2)]
+            assert capture.video is device
+            assert requested_after == after > 0
+            assert not capture.publisher.preview
+        assert events[-1] == ('closed', 2)
+    else:
+        with pytest.raises(TimeoutError, match=r'相机已尝试开流 3 次.*仅收到 1 组.*12[.]5 ms') as failure:
+            with capture.open_preview(start, lambda *_: None):
+                pytest.fail('An unsynchronized preview cannot enter capture')
+        assert events == [(event, attempt) for attempt in (1, 2, 3) for event in ('opened', 'closed')]
+        assert failure.value.__suppress_context__
+        assert failure.value.__context__.__context__ is None
+        assert not start.exists()
+    assert capture.video is None
 
 
 def test_station_drift_is_record_only(tmp_path,monkeypatch):
@@ -289,29 +418,31 @@ def test_motion_close_stops_before_closing_session_once(tmp_path,monkeypatch):
     motion.close();assert robots[0].order==['stop','close']
 
 
-def test_preflight_uses_same_sdk_sensor_discovery_as_capture(monkeypatch):
+def test_preflight_uses_same_sdk_sensor_discovery_as_capture(monkeypatch,bound_group):
     from stark_sdk_py.media.cameras import CameraSet
     from stark_sdk_py.media.argus_camera import ArgusCameraGroup
     from eno_calibration.adapters.sdkpy import preflight
     from eno_calibration.adapters.sdkpy import intrinsics
-    monkeypatch.setattr(intrinsics,'resolve',lambda config:(config,{}))
+    monkeypatch.setattr(intrinsics,'resolve',lambda config,*,cache_path:(
+        config,dict(loaded_from='cache',cache_file=str(cache_path))))
     seen=[]
     def probe(cameras):
         seen.append(cameras)
         return [SimpleNamespace(stream_id=s.id,sensor_id=i+10) for i,s in enumerate(cameras.argus)]
     monkeypatch.setattr(CameraSet,'argus_configs',probe)
     monkeypatch.setattr(ArgusCameraGroup,'start',lambda _:pytest.fail('Preflight must not start capture'))
-    report=preflight.inspect(ROOT,'rear')
+    report=preflight.inspect(ROOT,bound_group)
     assert len(seen)==1
     assert report['sensor_ids']=={s.id:i+10 for i,s in enumerate(seen[0].argus)}
+    assert report['intrinsics']==dict(loaded_from='cache',cache_file=str(intrinsics.cache_file(bound_group)))
 
 
-def test_preflight_reports_missing_native_query_symbol(monkeypatch):
+def test_preflight_reports_missing_native_query_symbol(monkeypatch,bound_group):
     from stark_sdk_py.media.cameras import CameraSet
     from eno_calibration.adapters.sdkpy import preflight
     def probe(_):raise OSError('libstk_cam does not export stk_cam_list_sensor_name')
     monkeypatch.setattr(CameraSet,'argus_configs',probe)
-    report=preflight.inspect(ROOT,'rear')
+    report=preflight.inspect(ROOT,bound_group)
     assert not report['preview_ready'] and not report['sensor_ids']
     assert any('stk_cam_list_sensor_name' in issue for issue in report['preview_issues'])
 
@@ -320,6 +451,8 @@ def test_incompatible_telemetry_fails_before_any_controller_opens(tmp_path,monke
     import stark_telemetry
     from eno_calibration.adapters.sdkpy import preflight
     from eno_sdkpy.session import SdkSession
+    from stark_sdk_py.media.cameras import CameraSet
+    monkeypatch.setattr(CameraSet,'argus_configs',lambda _:[])
     monkeypatch.setattr(stark_telemetry,'record_odometry',None,raising=False)
     monkeypatch.setattr(SdkSession,'open',lambda *a,**kw:pytest.fail('opened control'))
     with pytest.raises(RuntimeError,match='record_odometry'):
@@ -348,7 +481,8 @@ def test_capture_failure_publishes_original_error(tmp_path,monkeypatch):
     monkeypatch.setattr(worker,'Capture',lambda *args:capture)
     monkeypatch.setattr(worker.signal,'signal',lambda *args:None)
     monkeypatch.setattr(sys,'argv',['capture','--root',str(ROOT),'--group','rear',
-        '--publish',str(tmp_path/'preview'),'--dataset',str(tmp_path)])
+        '--publish',str(tmp_path/'preview'),'--dataset',str(tmp_path),
+        '--start-file',str(tmp_path/'start_capture.json')])
     with pytest.raises(RuntimeError,match='DDS requires'):
         worker.main()
     assert json.loads((tmp_path/'error.json').read_text())['error']== 'RuntimeError: DDS requires explicit network interface'
@@ -381,12 +515,16 @@ def test_capture_gc_scope_restored_after_control_start_failure(tmp_path,monkeypa
         monkeypatch.setattr(worker,'VideoPreview',lambda cameras,*args:nullcontext(cameras))
         c=Capture(ROOT,'rear',tmp_path/'preview',tmp_path/'dataset')
         monkeypatch.setattr(c,'prepare_intrinsics',lambda:None)
-        monkeypatch.setattr(c,'read_images',lambda *a:({'cameras':{'test':{'accepted':True}}},{}))
-        def start(*a,**kw):
+        monkeypatch.setattr(c,'read_images',lambda *a:(
+            {'cameras':{name:dict(accepted=True,exposure_monotonic_ns=time.monotonic_ns())
+                        for name in c.config['camera_ids']}},{}))
+        start=tmp_path/'start_capture.json'
+        start.write_text(json.dumps(dict(after_monotonic_ns=time.monotonic_ns())))
+        def fail_control_start(*a,**kw):
             assert not gc.isenabled()
             raise RuntimeError('injected startup failure')
-        monkeypatch.setattr(worker,'MotionService',start)
-        with pytest.raises(RuntimeError,match='injected startup failure'):c.run()
+        monkeypatch.setattr(worker,'MotionService',fail_control_start)
+        with pytest.raises(RuntimeError,match='injected startup failure'):c.run(start)
         assert gc.isenabled()==initially_enabled
     finally:
         (gc.enable if original else gc.disable)()

@@ -14,6 +14,8 @@ from eno_web.panel import Panel
 def preview(tmp_path):
     obj=object.__new__(ManualPreview)
     obj.directory=tmp_path;obj.retiring=False;obj.manual=Mock();obj.manual.poll.return_value=None
+    obj.dataset=tmp_path/'dataset';obj.start_file=tmp_path/'start_capture.json'
+    obj.capture_requested=False
     obj.panel=Panel.__new__(Panel)
     p=obj.panel;p.output=tmp_path;p.allowed={'manual','stop'};p.lock=threading.Lock()
     p.limits={'max_speed_m_s':.15,'max_yaw_rate_rad_s':.3}
@@ -47,11 +49,27 @@ def test_handoff_waits_for_owner_and_refuses_unconfirmed_stop(tmp_path,monkeypat
     job.panel.close=lambda:order.append('zero')
     job.manual.stop=lambda:order.append('sdk_closed')
     monkeypatch.setattr(ProcessJob,'stop',lambda s:order.append('camera_closed'))
-    job.stop();assert order==['zero','sdk_closed','camera_closed']
-    job.manual.stop=Mock(side_effect=RuntimeError('no receipt'))
-    order.clear()
-    with pytest.raises(RuntimeError,match='receipt'):job.stop()
+    monkeypatch.setattr(job,'poll',lambda:None)
+    job.retire_manual()
+    assert order==['zero','sdk_closed']
+    assert job.start_capture()==job.dataset
+    assert json.loads(job.start_file.read_text())['after_monotonic_ns']<=time.monotonic_ns()
     assert 'camera_closed' not in order
+
+
+def test_missing_manual_receipt_never_starts_capture_and_camera_can_close(tmp_path,monkeypatch):
+    job=preview(tmp_path)
+    job.manual.stop=Mock(side_effect=RuntimeError('no receipt'))
+    closed=[]
+    monkeypatch.setattr(ProcessJob,'stop',lambda s:closed.append(s))
+    with pytest.raises(RuntimeError,match='receipt'):
+        job.retire_manual()
+    with pytest.raises(RuntimeError,match='遥控'):
+        job.start_capture()
+    assert not job.start_file.exists()
+    with pytest.raises(RuntimeError,match='receipt'):
+        job.stop()
+    assert closed==[job]
 
 
 def test_session_rejects_manual_after_start_or_cancel():

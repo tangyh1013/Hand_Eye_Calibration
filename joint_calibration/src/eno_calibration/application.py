@@ -22,8 +22,10 @@ def create_session(root, group, *, mode='simulation', output=None, sessions=None
         backend = HardwareBackend(root, group, config, plan)
     else:
         raise ValueError('Unknown capture backend')
+    start_station = plan[0]['station'] if mode == 'hardware' and backend.spec.alignment_before_capture else None
     return Session(backend, SolverProcess(), config,
-                   root=sessions or output_root()/'sessions', output=output or output_root()/'config')
+                   root=sessions or output_root()/'sessions', output=output or output_root()/'config',
+                   start_station=start_station)
 
 
 def run_batch(session):

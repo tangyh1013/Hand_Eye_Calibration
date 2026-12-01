@@ -8,7 +8,7 @@ import cv2
 from eno_sdkpy.cameras import SdkCameraGroup
 from .process_signals import camera_cancellation
 from .video_preview import VideoPreview
-from .intrinsics import resolve as resolve_intrinsics
+from .intrinsics import cache_file, resolve as resolve_intrinsics
 from ...storage import write_json
 from ...rectification import BoardPose
 from ...checkerboard import detect, object_points
@@ -22,7 +22,7 @@ def main():
     parser.add_argument('--publish',type=Path,required=True)
     args=parser.parse_args()
     config=json.loads((args.root/'configs'/args.group/'hardware.json').read_text())
-    config,evidence=resolve_intrinsics(config)
+    config,evidence=resolve_intrinsics(config,cache_path=cache_file(args.group))
     write_json(args.publish.parent/'factory_intrinsics.json',evidence)
     display=json.loads((args.root/'configs/web.json').read_text())
     # Simulation placement guides are not a hardware mount/FOV measurement.

@@ -3,3 +3,7 @@
 .visuals{display:flex;flex-direction:column;gap:16px;min-width:0}#scene-video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#e8ece7}#scene-phase{font-size:12px;color:#637e69}
 
 .keyboard{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.keyboard button{touch-action:none;background:#edf1e9;color:#315345;line-height:1.7;padding:8px}.keyboard button.active{background:#1e624c;color:white}#manual-status{font-size:12px;line-height:1.7;min-height:42px}#instruction{min-height:74px}#ready-banner{min-height:68px}
+
+#placement-guide{position:absolute;pointer-events:none;border:2px solid #e8ae3d;border-radius:3px;box-shadow:0 0 0 1px #162923a6}
+#placement-help{margin:0 0 14px;padding:12px;border:1px solid #e2e9df;border-radius:7px;background:#f7f9f5;font-size:12px;line-height:1.6}
+#placement-help p{margin:5px 0 0;color:#586f63}

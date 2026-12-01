@@ -17,7 +17,7 @@ def require_telemetry():
 
 def inspect(root, group):
     config=json.loads((Path(root)/'configs'/group/'hardware.json').read_text())
-    issues=[]; devices={}
+    issues=[]; devices={}; intrinsics=None
     try:
         from eno_runtime.data_service import library as data_service_library
         data_service_library()
@@ -45,10 +45,11 @@ def inspect(root, group):
             issues.append('SDK libstk_cam 动态库缺失')
         if len(devices)==4 and hasattr(CameraSet,'load_argus_calibrations'):
             try:
-                from .intrinsics import resolve
-                resolve(config)
+                from .intrinsics import cache_file, resolve
+                _, evidence = resolve(config, cache_path=cache_file(group))
+                intrinsics = dict(loaded_from=evidence['loaded_from'], cache_file=evidence['cache_file'])
             except (ValueError,RuntimeError,OSError) as exc:
-                issues.append('EEPROM内参不可用: '+str(exc))
+                issues.append('相机内参不可用: '+str(exc))
     except (ImportError, OSError, RuntimeError) as exc:
         issues.append('SDK相机依赖不可用: '+str(exc))
     calibration_issues=[]
@@ -66,7 +67,7 @@ def inspect(root, group):
             calibration_issues.append('MoveToPose原生运行库缺失；请先构建autodocking_api')
     except (ImportError,OSError,ValueError,RuntimeError) as exc:
         calibration_issues.append('SDK运动依赖不可用: '+str(exc))
-    return dict(group=group,camera_ids=config['camera_ids'],sensor_ids=devices,
+    return dict(group=group,camera_ids=config['camera_ids'],sensor_ids=devices,intrinsics=intrinsics,
                 role_source=config['role_source'],preview_ready=not issues,
                 calibration_ready=not issues and not calibration_issues,preview_issues=issues,
                 calibration_issues=calibration_issues,hardware_validated=False)

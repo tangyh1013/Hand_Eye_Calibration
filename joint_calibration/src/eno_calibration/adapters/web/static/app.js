@@ -1,5 +1,6 @@
 const $ = id => document.getElementById(id);
 let token = '', busy = false, first = true;
+let cameraPreview = 'waiting';
 let currentState=null, serverTime=0, clockReceipt=0;
 const reasons = {ready:'已在框内',board_not_detected:'未检测到完整板',move_into_guide:'请移入框内',board_too_small:'标定板偏小',board_projection_failed:'等待完整画面'};
 const stages = {
@@ -12,9 +13,77 @@ const stages = {
  cancelled:[0,'本次标定已停止','没有发布本次配置。重新运行 run.sh，可在终端选择下一次标定。'],
  error:[0,'本次流程未完成','已保留本次记录。请查看错误提示后重新启动。']
 };
-function changeCamera(){ $('video').src='/video.mjpg?camera='+encodeURIComponent($('camera').value); }
+function showPlacementGuide(s){
+ const guide=$('placement-guide');
+ const placement=s?.placement_guide;
+ const visible=!!placement&&cameraPreview==='ready'&&s.fresh;
+ guide.hidden=!visible;
+ if(visible){
+  const [x0,y0,x1,y1]=placement.bounds;
+  guide.style.inset=[y0,1-x1,1-y1,x0].map(value=>value*100+'%').join(' ');
+ }
+ const legend=$('guide-legend');
+ legend.hidden=!s?.simulation_only&&!visible;
+ legend.querySelector('span').textContent=s?.simulation_only?'引导框':'摆板参考框';
+ $('board-legend').hidden=!s?.simulation_only;
+ const station=placement?.station;
+ $('placement-help').hidden=!station;
+ if(station){
+  const {distance_axis_m:distance,lateral_m:lateral,yaw_offset_deg:yaw}=station;
+  const side=value=>value<0?'右':'左';
+  const facing=s.group==='front'?'车头':'车尾方向';
+  const offset=lateral===0?'底盘中心对准棋盘中线':
+   '从机器人看向棋盘，底盘中心在棋盘中线'+side(lateral)+'侧约 '+Math.abs(lateral).toFixed(2)+' m';
+  const angle=yaw===0?facing+'正对棋盘':
+   '以垂直面向板面为 0°，'+facing+'向'+side(yaw)+'偏约 '+Math.abs(yaw).toFixed(0)+'°';
+  $('placement-dimensions').textContent='底盘中心到板面的垂直距离约 '+distance.toFixed(2)+' m。'+offset+'。'+angle+'。';
+ }
+}
+function showCameraStatus(s){
+ showPlacementGuide(s);
+ if(['error','cancelled'].includes(s.state)){
+  $('fresh').textContent=cameraPreview==='ready'?'最后一帧（已停止更新）':'画面已停止';
+  if(cameraPreview!=='ready'){
+   const placeholder=$('placeholder');
+   placeholder.querySelector('p').textContent='本次会话已结束';
+   placeholder.querySelector('.spinner').hidden=true;
+  }
+ }else if(cameraPreview==='waiting'){$('fresh').textContent='等待所选相机画面';}
+ else if(cameraPreview==='error'){$('fresh').textContent='所选相机画面连接失败';}
+ else $('fresh').textContent=s.fresh?'画面已更新':s.state==='fitting'||s.state==='complete'?'最后采集画面':'等待新画面';
+}
+function changeCamera(){
+ const option=$('camera').selectedOptions[0];
+ if(!option)return;
+ const previous=$('video');
+ previous.removeAttribute('src');
+ const video=previous.cloneNode(false);
+ const placeholder=$('placeholder');
+ const message=placeholder.querySelector('p'),spinner=placeholder.querySelector('.spinner');
+ cameraPreview='waiting';
+ showPlacementGuide(currentState);
+ $('fresh').textContent='正在切换画面';
+ message.textContent='等待'+option.textContent+'画面';
+ spinner.hidden=false;
+ placeholder.hidden=false;
+ video.addEventListener('load',()=>{
+  if(!video.isConnected)return;
+  cameraPreview='ready';
+  showCameraStatus(currentState);
+  placeholder.hidden=true;
+ },{once:true});
+ video.addEventListener('error',()=>{
+  if(!video.isConnected)return;
+  cameraPreview='error';
+  message.textContent=option.textContent+'画面连接失败';
+  spinner.hidden=true;
+  placeholder.hidden=false;
+  showCameraStatus(currentState);
+ },{once:true});
+ previous.replaceWith(video);
+ video.src='/video.mjpg?camera='+encodeURIComponent(option.value);
+}
 $('camera').addEventListener('change',changeCamera);
-$('video').addEventListener('load',()=>{$('placeholder').hidden=true;});
 function draw(s){
  token=s.token||token;
  currentState=s;serverTime=s.server_time;clockReceipt=performance.now();
@@ -42,11 +111,12 @@ function draw(s){
   $('camera').value=s.cameras.find(c=>c.id.startsWith('head'))?.id||s.cameras[0].id;changeCamera();first=false;
  }
  const stage=stages[s.state]||stages.starting;
- $('title').textContent=stage[1];$('instruction').textContent=s.calibration_blocker||s.motion_phase||stage[2];
+ const preparingCapture=s.state==='capturing'&&!s.simulation_only&&!s.motion_phase&&s.captured===0;
+ $('title').textContent=preparingCapture?'正在初始化采集':stage[1];
+ $('instruction').textContent=s.calibration_blocker||s.motion_phase||(preparingCapture?'正在交接遥控并确认开始后的四路相机画面。':stage[2]);
  document.querySelectorAll('[data-step]').forEach(el=>{const n=Number(el.dataset.step);el.classList.toggle('active',n===stage[0]);el.classList.toggle('done',n<stage[0]);});
- $('fresh').textContent=s.fresh?'画面已更新':s.state==='fitting'||s.state==='complete'?'最后采集画面':'等待新画面';
+ showCameraStatus(s);
  document.querySelector('.video-wrap').classList.toggle('stale',!s.fresh&&s.state==='preview');
- if(s.sequence>0)$('placeholder').hidden=true;
  $('start').disabled=!s.ready||busy;$('start').hidden=!['starting','preview'].includes(s.state);
  $('stop').hidden=!['capturing','fitting','cancelling'].includes(s.state);$('stop').disabled=s.state==='cancelling'||busy;
  $('download').hidden=s.state!=='complete';
@@ -96,7 +166,11 @@ async function manualSend(kind='manual',values=held()){
 function releaseKeys(){const active=held().size;clearKeys();if(active)manualSend('manual',new Set());}
 function stopKeys(){clearKeys();if(currentState?.state==='preview')manualSend('stop');else if(['capturing','fitting'].includes(currentState?.state))command('/api/stop');}
 document.addEventListener('keydown',e=>{
- if(e.code==='Space'){e.preventDefault();if(!e.repeat)stopKeys();return;}
+ if(e.code==='Space'){
+  const motionActive=['capturing','fitting'].includes(currentState?.state)||currentState?.manual?.enabled;
+  if(e.target===$('camera')&&!motionActive)return;
+  e.preventDefault();if(!e.repeat)stopKeys();return;
+ }
  const key=mapping[e.code];if(!key||['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName)||e.target?.isContentEditable)return;
  e.preventDefault();if(e.repeat||!currentState?.manual?.ready||performance.now()-clockReceipt>900)return;
  keys.add(key);renderKeys();manualSend();

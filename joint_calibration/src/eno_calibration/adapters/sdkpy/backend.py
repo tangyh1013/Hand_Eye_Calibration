@@ -36,11 +36,7 @@ class HardwareBackend:
 
     def preview(self,directory,publish):
         from .manual_preview import ManualPreview
-        return ManualPreview([sys.executable,'-m','eno_calibration.adapters.sdkpy.preview_worker',
-            '--root',str(self.root),'--group',self.group,'--publish',str(publish)],directory/'preview.log',directory)
-
-    def capture(self,directory,publish):
-        dataset=directory/'dataset'
-        return HardwareJob([sys.executable,'-m','eno_calibration.adapters.sdkpy.capture_worker',
-            '--root',str(self.root),'--group',self.group,'--publish',str(publish),'--dataset',str(dataset)],
-            directory/'capture.log',dataset/'shutdown.json'),dataset
+        dataset = directory/'dataset'
+        return ManualPreview([sys.executable,'-m','eno_calibration.adapters.sdkpy.capture_worker',
+            '--root',str(self.root),'--group',self.group,'--publish',str(publish),'--dataset',str(dataset),
+            '--start-file',str(directory/'start_capture.json')],directory/'capture.log',directory)

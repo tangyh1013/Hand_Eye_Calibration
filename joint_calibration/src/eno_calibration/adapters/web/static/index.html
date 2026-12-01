@@ -10,12 +10,13 @@
 <div class="visuals">
 <section id="scene-card" class="video-card" hidden><div class="video-header"><strong>机器人采集过程</strong><span id="scene-phase">准备场景</span></div><img id="scene-video" alt="固定标定板与移动采样的机器人"><div class="video-footer">板固定 · 底盘换站位 · 腰部与头部调整 · 到位采样</div></section>
 <section class="video-card"><div class="video-header"><div><span class="live-dot"></span><strong>相机预览</strong><span id="fresh" class="muted">等待画面</span></div><select id="camera" aria-label="选择预览相机"></select></div>
-<div class="video-wrap"><img id="video" alt="所选相机的标定板实时预览"><div id="placeholder"><span class="spinner"></span><p>正在准备四路相机画面</p></div><div class="video-tag">SIMULATION</div></div>
-<div class="video-footer"><span class="legend"><i></i>引导框</span><span class="legend board"><i></i>检测到的板边界</span><span>可切换查看四路相机</span></div>
+<div class="video-wrap"><img id="video" alt="所选相机的标定板实时预览"><div id="placement-guide" aria-hidden="true" hidden></div><div id="placeholder"><span class="spinner"></span><p>正在准备四路相机画面</p></div><div class="video-tag">SIMULATION</div></div>
+<div class="video-footer"><span id="guide-legend" class="legend" hidden><i></i><span>引导框</span></span><span id="board-legend" class="legend board" hidden><i></i>检测到的板边界</span><span>可切换查看四路相机</span></div>
 </section>
 </div>
 <aside>
-<section class="action-card"><div class="card-kicker">当前步骤</div><h2 id="title">准备预览</h2><p id="instruction">正在连接仿真相机，请稍候。</p><div id="ready-banner" class="notice">只有四路画面均满足条件，才可以开始。</div>
+<section class="action-card"><div class="card-kicker">当前步骤</div><h2 id="title">准备预览</h2><p id="instruction">正在连接仿真相机，请稍候。</p><div id="placement-help" hidden><strong>计划首站摆板位置</strong><p id="placement-dimensions"></p><p>板面竖直固定，底边着地。切换四路预览，确认每路都看得见完整棋盘。</p></div>
+<div id="ready-banner" class="notice">只有四路画面均满足条件，才可以开始。</div>
 <div id="progress-area" hidden><div class="progress-label"><span id="progress-label">采集进度</span><strong id="progress-text">0 / —</strong></div><progress id="progress" max="1" value="0"></progress></div>
 <button id="start" class="primary" disabled>开始标定 <span>→</span></button><button id="stop" class="secondary" hidden>停止本次标定</button><a id="download" class="primary download" href="/config.json" hidden>下载标定配置 ↓</a><p id="feedback" role="status" aria-live="polite"></p></section>
 <section id="manual-card" class="camera-card" hidden><h3>键盘遥控 <span>0.15 m/s · 0.3 rad/s</span></h3>

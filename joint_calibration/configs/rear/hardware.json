@@ -6,8 +6,8 @@
   "width": 1632,
   "height": 1264,
   "camera_ids": {
-    "chassis_left": "chassis_left",
-    "chassis_right": "chassis_right",
+    "chassis_left": null,
+    "chassis_right": null,
     "head_rear_left": "head_backward_left",
     "head_rear_right": "head_backward_right"
   },
@@ -150,7 +150,7 @@
     }
   },
   "intrinsics_status": "examples_replaced_by_eeprom_at_startup",
-  "role_source": "当前ENO实机：SDK chassis_left/right为底盘后双目；头后向为head_backward_left/right。按模块名发现传感器，不使用固定sensor_id。",
+  "role_source": "当前186的SDK chassis_left/right经实拍确认朝前，已用于front；未发现独立后向底盘双目，后向保持未绑定。头后向为head_backward_left/right。",
   "max_camera_skew_us": 10000,
   "max_frame_age_s": 0.5,
   "joint_clock_mapping": {

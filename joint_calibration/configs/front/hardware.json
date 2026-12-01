@@ -6,8 +6,8 @@
   "width": 1632,
   "height": 1264,
   "camera_ids": {
-    "chassis_front_left": null,
-    "chassis_front_right": null,
+    "chassis_front_left": "chassis_left",
+    "chassis_front_right": "chassis_right",
     "head_front_left": "head_forward_left",
     "head_front_right": "head_forward_right"
   },
@@ -150,8 +150,8 @@
     }
   },
   "intrinsics_status": "examples_replaced_by_eeprom_at_startup",
-  "role_source": "当前底盘SDK双目为后向；前向ODIN1应在其专用设备分支绑定，不能复用后向通道。",
-  "max_camera_skew_us": 10000,
+  "role_source": "186设备绑定，2026-12-01按SDK example/real/camera_demo.py核对：head_forward_left/right为sensor 0/1，chassis_left/right为sensor 4/5；四路实拍确认同向朝前。其他机器需重新核对实际安装朝向。",
+  "max_camera_skew_us": 12500,
   "max_frame_age_s": 0.5,
   "joint_clock_mapping": {
     "method": "one_way_estimate",
@@ -162,6 +162,7 @@
   "motion_binding": "sdk_robot_automatic_stations_stationary_capture",
   "initial_alignment": {
     "enabled": true,
+    "max_reprojection_error_px": 10.0,
     "nominal_base_from_chassis_xyyaw": [
       0.0,
       0.0,

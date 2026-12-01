@@ -22,7 +22,7 @@ TERMINAL = {'complete', 'cancelled', 'error'}
 
 
 class Session:
-    def __init__(self, backend, solver, config, *, root, output, clock=time.monotonic):
+    def __init__(self, backend, solver, config, *, root, output, clock=time.monotonic, start_station=None):
         group = backend.spec.group
         self.backend = backend
         self.solver = solver
@@ -33,6 +33,7 @@ class Session:
         self.group = group
         self.clock = clock
         self.config = dict(config)
+        self.start_station = dict(start_station) if start_station is not None else None
         self.directory = Path(root)/(datetime.now().strftime('%Y%m%d-%H%M%S')+'-'+group+'-'+uuid.uuid4().hex[:6])
         self.directory.mkdir(parents=True)
         self.published = self.directory/'preview'
@@ -94,7 +95,10 @@ class Session:
             ready = bool(self.state == 'preview' and fresh and four_ready and frame.get('placement_ready'))
             motion=self.preview_store.metadata('motion')
             scene=self.preview_store.metadata('scene') if self.spec.simulation_only else {}
-            return dict(video=self.preview_store.metadata('video'),scene_view=scene,motion_phase=motion.get('phase') if self.state=='capturing' else None,group=self.group, group_label='前向四目' if self.group=='front' else '后向四目',
+            placement_guide = None
+            if self.state == 'preview' and not self.spec.simulation_only and 'guide_bounds' in self.config:
+                placement_guide = dict(bounds=self.config['guide_bounds'], station=self.start_station)
+            return dict(placement_guide=placement_guide,video=self.preview_store.metadata('video'),scene_view=scene,motion_phase=motion.get('phase') if self.state=='capturing' else None,group=self.group, group_label='前向四目' if self.group=='front' else '后向四目',
                         simulation_only=self.spec.simulation_only, alignment_before_capture=self.spec.alignment_before_capture, state=self.state, error=self.error, ready=ready,
                         cameras=[dict(id=n, label=LABELS[n], **frame.get('cameras', {}).get(n, {})) for n in self.names],
                         frame_age_seconds=age, fresh=fresh, sequence=frame.get('sequence', 0),
@@ -151,14 +155,24 @@ class Session:
             self._set('preview')
             while not self.start_event.wait(.1):
                 if self.process.poll() is not None:
+                    if hasattr(self.process, 'start_capture'):
+                        self._wait()  # Preserve setup errors saved by the combined worker.
                     raise RuntimeError('预览进程已停止')
-            self._stop_process()
             if self.cancel_event.is_set():
                 return
-            # Preview images never become calibration observations.
-            self.preview_store.clear()
-            self._last_frame={}
-            self.process, dataset = self.backend.capture(self.directory, self.published)
+            if hasattr(self.process, 'start_capture'):
+                self.process.retire_manual()
+                with self.lock:
+                    if self.cancel_event.is_set():
+                        return
+                    dataset = self.process.start_capture()
+            else:
+                self._stop_process()
+                if self.cancel_event.is_set():
+                    return
+                self.preview_store.clear()
+                self._last_frame={}
+                self.process, dataset = self.backend.capture(self.directory, self.published)
             if not self._wait():
                 return
             self._stop_process()  # Verify SDK shutdown receipt before releasing runtime files.
@@ -195,7 +209,10 @@ class Session:
             try:
                 self._stop_process()
             except Exception as exc:
-                self._set('error',str(exc))
+                cleanup_error = str(exc)
+                if self.error and self.error != cleanup_error:
+                    cleanup_error = f'{self.error}。{cleanup_error}'
+                self._set('error',cleanup_error)
             with self.lock:
                 if self.cancel_event.is_set() and self.state not in ('complete', 'error'):
                     self._set('cancelled')

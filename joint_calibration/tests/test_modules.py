@@ -40,8 +40,11 @@ def test_plan_is_single_source_and_groups_are_separate(tmp_path):
         assert not s.snapshot()['ready']
     front=json.loads((ROOT/'configs/front/hardware.json').read_text())
     rear=json.loads((ROOT/'configs/rear/hardware.json').read_text())
-    assert front['camera_ids']['chassis_front_left'] is None
-    assert rear['camera_ids']['chassis_left']=='chassis_left'
+    front_chassis={physical for name,physical in front['camera_ids'].items()
+                   if name.startswith('chassis') and physical}
+    rear_chassis={physical for name,physical in rear['camera_ids'].items()
+                  if name.startswith('chassis') and physical}
+    assert front_chassis.isdisjoint(rear_chassis)
 
 
 def test_four_fresh_views_required(tmp_path):
@@ -132,6 +135,46 @@ def test_cancel_reclaims_capture_and_preserves_old_config(tmp_path):
     assert not (s.directory/'config').exists()
 
 
+@pytest.mark.parametrize('cancel_during_handoff',[False,True])
+def test_session_preserves_preview_job_through_capture_handoff(tmp_path,cancel_during_handoff):
+    from threading import Event
+
+    retiring=Event();release=Event()
+    started=[]
+    class RetainedJob(FakeJob):
+        def retire_manual(self):
+            retiring.set()
+            assert release.wait(3)
+        def start_capture(self):
+            started.append(self)
+            self.code=1
+            return tmp_path/'dataset'
+
+    backend=FakeBackend()
+    job=backend.preview_job=RetainedJob()
+    backend.capture=lambda *_:pytest.fail('Preview camera job must be retained')
+    session=Session(backend,ForbiddenSolver(),dict(freshness_seconds=5),
+                    root=tmp_path/'sessions',output=tmp_path/'out')
+    session.start_preview();await_state(session,'preview')
+    session.preview_store.update('frame',dict(timestamp=time.monotonic(),placement_ready=True,
+        cameras={n:dict(detected=True,in_guide=True) for n in session.names}))
+    try:
+        session.request_start()
+        assert retiring.wait(3)
+        assert session.process is job and not job.stopped
+        if cancel_during_handoff:
+            session.cancel()
+    finally:
+        release.set()
+        session.thread.join(3)
+        session.close()
+    assert not session.thread.is_alive()
+    assert started==([] if cancel_during_handoff else [job])
+    assert job.stopped
+    assert session.state==('cancelled' if cancel_during_handoff else 'error')
+    assert session.frame()['placement_ready']
+
+
 def test_backend_failure_and_preview_cancel(tmp_path):
     s=Session(FakeBackend(True),ForbiddenSolver(),dict(freshness_seconds=5),root=tmp_path/'a',output=tmp_path/'out')
     s.start_preview();await_state(s,'error');s.close()
@@ -140,6 +183,35 @@ def test_backend_failure_and_preview_cancel(tmp_path):
     s=Session(backend,ForbiddenSolver(),dict(freshness_seconds=5),root=tmp_path/'b',output=tmp_path/'out')
     s.start_preview();await_state(s,'preview');s.close()
     assert s.state=='cancelled' and backend.preview_job.stopped
+
+
+def test_capture_error_preserves_cause_and_shutdown_status(tmp_path):
+    from unittest.mock import Mock
+
+    backend=FakeBackend()
+    session=Session(backend,ForbiddenSolver(),dict(freshness_seconds=5),
+                    root=tmp_path/'sessions',output=tmp_path/'out')
+    session.start_preview()
+    await_state(session,'preview')
+    session.preview_store.update('frame',dict(timestamp=time.monotonic(),placement_ready=True,
+        cameras={n:dict(detected=True,in_guide=True) for n in session.names}))
+    session.request_start()
+    dataset=session.directory/'dataset'
+    end=time.monotonic()+3
+    while session.process is not backend.capture_job and time.monotonic()<end:
+        time.sleep(.01)
+    assert session.process is backend.capture_job
+    write_json(dataset/'error.json',dict(error='Chassis odometry stale >50ms'))
+    backend.capture_job.stop=Mock(side_effect=[RuntimeError('未收到 SDK 停止/关闭回执'),None])
+    backend.capture_job.code=1
+    session.thread.join(timeout=3)
+    assert not session.thread.is_alive()
+    status=session.snapshot()
+    assert status['state']=='error'
+    assert 'Chassis odometry stale >50ms' in status['error']
+    assert '未收到 SDK 停止/关闭回执' in status['error']
+    session._stop_process()
+    session.close()
 
 
 def test_pattern_orientation():
@@ -202,6 +274,39 @@ def test_web_bind_failure_closes_session(tmp_path,monkeypatch):
     with pytest.raises(OSError):server.serve(s,dict(port=8091),host='127.0.0.1')
     assert s.state=='error' and s.thread is None
     assert not s.output.exists()
+
+
+@pytest.mark.parametrize('state',['error','cancelled','complete'])
+def test_terminal_video_returns_selected_cached_jpeg(tmp_path,state):
+    from http.server import ThreadingHTTPServer
+    from threading import Event,Thread
+    from urllib.error import HTTPError
+    from urllib.request import urlopen
+    from eno_calibration.adapters.web.server import handler
+
+    session=Session(FakeBackend(),ForbiddenSolver(),dict(freshness_seconds=5),
+                    root=tmp_path/'sessions',output=tmp_path/'out')
+    frames={session.names[0]:b'left JPEG',session.names[1]:b'right JPEG'}
+    session.preview_store.update('video',{},frames)
+    session._set(state)
+    closing=Event()
+    with ThreadingHTTPServer(('127.0.0.1',0),handler(session,'fixture',closing)) as server:
+        thread=Thread(target=server.serve_forever,kwargs={'poll_interval':.05})
+        thread.start()
+        try:
+            endpoint=f'http://127.0.0.1:{server.server_port}/video.mjpg?camera='
+            for name,frame in frames.items():
+                with urlopen(endpoint+name,timeout=2.) as response:
+                    assert response.headers.get_content_type()=='image/jpeg'
+                    assert response.read()==frame
+            with pytest.raises(HTTPError) as error:
+                urlopen(endpoint+session.names[2],timeout=2.)
+            assert error.value.code==404
+        finally:
+            closing.set()
+            server.shutdown()
+            thread.join()
+            session.close()
 
 
 def test_web_reuses_existing_network_module():

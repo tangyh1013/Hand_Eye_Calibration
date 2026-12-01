@@ -8,7 +8,9 @@ from typing import Callable
 import time
 import numpy as np
 from scipy.spatial.transform import Rotation
-from eno_localization.sources.planar_board import estimate_pose, PlanarBoardPoseRejected
+from eno_localization.sources.planar_board import (
+    DEFAULT_MAX_REPROJECTION_ERROR_PX, PlanarBoardPoseRejected, estimate_pose,
+)
 from .geometry import camera_order
 
 
@@ -38,7 +40,10 @@ class InitialAlignment:
         self.names=camera_order(nominal)[:2]
         self.mounts={n:np.asarray(nominal['cameras'][n],float) for n in self.names}
         self.K=np.asarray(K,float);self.group=group;self.station=dict(station);self.config=dict(config);self.clock=clock
-        self.diagnostics={}
+        self.max_reprojection_error_px=config.get('max_reprojection_error_px',DEFAULT_MAX_REPROJECTION_ERROR_PX)
+        if not np.isfinite(self.max_reprojection_error_px) or self.max_reprojection_error_px<=0:
+            raise ValueError('Invalid initial alignment max_reprojection_error_px')
+        self.diagnostics={'max_reprojection_error_px':self.max_reprojection_error_px}
         self.base_from_chassis=planar_transform(config['nominal_base_from_chassis_xyyaw'])
         for key in ('position_tolerance_m','yaw_tolerance_rad','pair_translation_tolerance_m',
                     'pair_rotation_tolerance_rad','max_board_tilt_rad','timeout_s'):
@@ -54,10 +59,19 @@ class InitialAlignment:
     def estimate(self,record,pose):
         """Reuse the solver's fixed-camera PnP and nominal-mount initialization."""
         estimates=[]
+        rejected=[]
         for name in self.names:
             sample=record['cameras'].get(name,{})
-            if not sample.get('accepted'):raise PlanarBoardPoseRejected('未检测到底盘双目完整棋盘')
-            estimates.append(self.mounts[name]@estimate_pose(sample,self.K))
+            if not sample.get('accepted'):
+                rejected.append(f'{name} 未检测到完整棋盘')
+                continue
+            try:
+                camera_from_board=estimate_pose(sample,self.K,max_reprojection_error_px=self.max_reprojection_error_px)
+                estimates.append(self.mounts[name]@camera_from_board)
+            except PlanarBoardPoseRejected as exc:
+                rejected.append(f'{name} {exc}')
+        if rejected:
+            raise PlanarBoardPoseRejected('。'.join(rejected))
         a,b=estimates
         translation=float(np.linalg.norm(a[:3,3]-b[:3,3]))
         rotation=float(Rotation.from_matrix(a[:3,:3].T@b[:3,:3]).magnitude())
@@ -77,6 +91,7 @@ class InitialAlignment:
         goal=planar_transform([*position,yaw])@np.linalg.inv(self.base_from_chassis)
         target=np.r_[goal[:2,3],np.arctan2(goal[1,0],goal[0,0])]
         return target,dict(pair_translation_m=translation,pair_rotation_rad=rotation,
+                           max_reprojection_error_px=self.max_reprojection_error_px,
                            odom_from_board_nominal=board.tolist())
 
     def run(self,ports):
@@ -94,13 +109,14 @@ class InitialAlignment:
                 try:target,quality=self.estimate(record,pose)
                 except PlanarBoardPoseRejected as exc:
                     rejections+=1;last_reason=str(exc);stable=0;previous=None
+                    self.diagnostics.update(last_rejection=last_reason,rejected_observations=rejections,moves=moves)
                     ports.phase('起点自动对齐：'+last_reason)
                     continue
                 same=previous is not None and all(e<=limit for e,limit in zip(pose_difference(target,previous),
                     (cfg['position_tolerance_m'],cfg['yaw_tolerance_rad'])))
                 stable=stable+1 if same else 1;previous=target
             error=pose_difference(target,pose)
-            self.diagnostics=dict(pose=list(pose),target=target.tolist(),position_error_m=error[0],yaw_error_rad=error[1],moves=moves,rejected_observations=rejections,quality=quality)
+            self.diagnostics.update(pose=list(pose),target=target.tolist(),position_error_m=error[0],yaw_error_rad=error[1],moves=moves,rejected_observations=rejections,quality=quality)
             if error[0]<=cfg['position_tolerance_m'] and error[1]<=cfg['yaw_tolerance_rad']:
                 ports.phase('起点自动对齐完成，进入采样计划')
                 return dict(aligned=True,reference='nominal_mounts_not_calibration_truth',
