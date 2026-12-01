@@ -9,11 +9,12 @@ from .scene import CAMERAS, WIDTH, HEIGHT, optical_groups, projections
 
 
 class Renderer:
-    def __init__(self,model,width=WIDTH,height=HEIGHT,face_size=1280):
+    def __init__(self,model,width=WIDTH,height=HEIGHT,face_size=1280,camera_projections=None):
         self.width,self.height=width,height
         self.maps={}
-        for eye in ('left','right'):
-            rays=projections(width,height)['head_forward_'+eye].rays()
+        optics=camera_projections or {eye:projections(width,height)['head_forward_'+eye] for eye in ('left','right')}
+        for eye,projection in optics.items():
+            rays=projection.rays()
             selected=np.argmax(rays@np.array(list(FACE_DIRECTIONS.values())).T,axis=-1)
             maps=[]
             for index,(face,direction) in enumerate(FACE_DIRECTIONS.items()):
@@ -32,7 +33,8 @@ class Renderer:
     def image(self,data,name):
         self.option.geomgroup[:]=optical_groups(name)
         image=np.zeros((self.height,self.width,3),np.uint8)
-        for face,mask,u,v in self.maps[name.rsplit('_',1)[-1]]:
+        key=name if name in self.maps else name.rsplit('_',1)[-1]
+        for face,mask,u,v in self.maps[key]:
             self.backend.update_scene(data,camera=name+'_'+face,scene_option=self.option)
             sample=cv2.remap(self.backend.render(),u,v,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
             image[mask]=sample.reshape(-1,3)[:mask.sum()]
@@ -42,9 +44,9 @@ class Renderer:
         self.backend.close()
 
 
-def camera_panel(images,metrics=None,title='SIMULATION | fixed base / moving upper waist'):
+def camera_panel(images,metrics=None,title='SIMULATION | fixed base / moving upper waist',names=CAMERAS):
     tiles=[]
-    for name in CAMERAS:
+    for name in names:
         tile=cv2.resize(images[name],(640,496))
         if metrics:
             uv=np.asarray(metrics[name]['outline_px'])*[640/WIDTH,496/HEIGHT]

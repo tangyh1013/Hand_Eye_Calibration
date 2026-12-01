@@ -58,7 +58,7 @@ class Coverage:
         return f'Captured {self.completed}/{len(self.captures)} | corner coverage: head {head[0]:.1f}/{head[1]:.1f}% | bottom {bottom[0]:.1f}/{bottom[1]:.1f}%'
 
 
-def main():
+def legacy_main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--plan',type=Path,default=DEFAULT_OUTPUT/'trajectory.json')
     parser.add_argument('--speed',type=float,default=1.)
@@ -126,6 +126,12 @@ def main():
                 if cv2.getWindowProperty(WINDOW,cv2.WND_PROP_VISIBLE)<1:break
     finally:
         renderer.close();cv2.destroyAllWindows()
+
+
+def main():
+    import sys
+    from .front_sim import main as front_main
+    front_main([*sys.argv[1:],'--view'])
 
 
 if __name__=='__main__':main()

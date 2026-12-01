@@ -133,10 +133,16 @@ def capture(path):
     return summary
 
 
-def main():
+def legacy_main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--plan',type=Path,default=DEFAULT_OUTPUT/'trajectory.json')
     capture(parser.parse_args().plan)
+
+
+def main():
+    import sys
+    from .front_sim import main as front_main
+    front_main([*sys.argv[1:],'--validate'])
 
 
 if __name__=='__main__':main()

@@ -1,0 +1,41 @@
+{
+  "passed": true,
+  "path_samples": 5827,
+  "maximum_sample_step": 0.02,
+  "min_static_com_margin_m": 0.1606304372190393,
+  "min_corner_spacing_px": 11.001342004424544,
+  "urdf_sha256": "6920277449f6e23f889dc0f738b9bcc3909fde0f81344e2988355330eceae201",
+  "source": {
+    "repository": "/home/tang/Project/eno-navigation-cpp",
+    "commit": "7e20df4110b5200cdb32963c2590cd4d05d758ac",
+    "files": {
+      "plan.json": {
+        "source": "camera_calibration/configs/front/plan.json",
+        "sha256": "1db93617f7b7b4f1a164ae5e2727a0ba1e14c2e8617201bbc69cea7328f9d375"
+      },
+      "nominal.json": {
+        "source": "camera_calibration/configs/front/nominal.json",
+        "sha256": "81ef1c988c7c1ee09bbd7b05dc8f75a4b09022cce924aede4736cd91d4c0257f"
+      },
+      "hardware.json": {
+        "source": "camera_calibration/configs/front/hardware.json",
+        "sha256": "02d684a4ab5e6fcbbb9a9f56c704fb61022c77365c416e5a900d9b3c1aab0b72"
+      },
+      "simulation.json": {
+        "source": "camera_calibration/configs/simulation.json",
+        "sha256": "c89b4efb094efae3b3383bda2072b03a1b6c7bd4e4284ba078d89e7a7293e34a"
+      }
+    }
+  },
+  "limitation": "Kinematic visual-CAD collision/COM screening, not dynamic or real-world clearance certification.",
+  "image_validation": {
+    "all_images_detected": true,
+    "images": 384,
+    "corner_coverage_percent": {
+      "chassis_front_left": 4.747126303052867,
+      "chassis_front_right": 4.745962862993299,
+      "head_front_left": 11.342183234053115,
+      "head_front_right": 11.36026503164557
+    }
+  }
+}

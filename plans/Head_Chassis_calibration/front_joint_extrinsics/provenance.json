@@ -1,0 +1,22 @@
+{
+  "repository": "/home/tang/Project/eno-navigation-cpp",
+  "commit": "7e20df4110b5200cdb32963c2590cd4d05d758ac",
+  "files": {
+    "plan.json": {
+      "source": "camera_calibration/configs/front/plan.json",
+      "sha256": "1db93617f7b7b4f1a164ae5e2727a0ba1e14c2e8617201bbc69cea7328f9d375"
+    },
+    "nominal.json": {
+      "source": "camera_calibration/configs/front/nominal.json",
+      "sha256": "81ef1c988c7c1ee09bbd7b05dc8f75a4b09022cce924aede4736cd91d4c0257f"
+    },
+    "hardware.json": {
+      "source": "camera_calibration/configs/front/hardware.json",
+      "sha256": "02d684a4ab5e6fcbbb9a9f56c704fb61022c77365c416e5a900d9b3c1aab0b72"
+    },
+    "simulation.json": {
+      "source": "camera_calibration/configs/simulation.json",
+      "sha256": "c89b4efb094efae3b3383bda2072b03a1b6c7bd4e4284ba078d89e7a7293e34a"
+    }
+  }
+}

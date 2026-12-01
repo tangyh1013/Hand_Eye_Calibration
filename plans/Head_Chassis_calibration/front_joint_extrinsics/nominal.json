@@ -1,0 +1,402 @@
+{
+  "cameras": {
+    "chassis_front_left": [
+      [
+        0.0,
+        0.0,
+        1.0,
+        0.29082470704356556
+      ],
+      [
+        -1.0,
+        0.0,
+        0.0,
+        0.03
+      ],
+      [
+        0.0,
+        -1.0,
+        0.0,
+        -0.07849999998116643
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "head_front_left": [
+      [
+        0.0,
+        -0.24192189532875522,
+        0.9702957263435426,
+        0.043026100000000005
+      ],
+      [
+        -1.0,
+        0.0,
+        0.0,
+        0.03
+      ],
+      [
+        0.0,
+        -0.9702957263435426,
+        -0.24192189532875522,
+        0.459835
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "chassis_front_right": [
+      [
+        0.0,
+        0.0,
+        1.0,
+        0.29082470704356556
+      ],
+      [
+        -1.0,
+        0.0,
+        0.0,
+        -0.03
+      ],
+      [
+        0.0,
+        -1.0,
+        0.0,
+        -0.07849999998116643
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "head_front_right": [
+      [
+        0.0,
+        -0.24192189532875522,
+        0.9702957263435426,
+        0.043026100000000005
+      ],
+      [
+        -1.0,
+        0.0,
+        0.0,
+        -0.03
+      ],
+      [
+        0.0,
+        -0.9702957263435426,
+        -0.24192189532875522,
+        0.459835
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ]
+  },
+  "chain": [
+    {
+      "name": "waist_joint1",
+      "parent_from_body_zero": [
+        [
+          -2.0510354525882235e-10,
+          -0.0,
+          -1.0,
+          0.199000007004801
+        ],
+        [
+          0.0,
+          1.0,
+          -0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          -2.0510354525882235e-10,
+          0.1105
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "limits_rad": [
+        0.0,
+        1.396263
+      ],
+      "reference_qpos": 0.0
+    },
+    {
+      "name": "waist_joint2",
+      "parent_from_body_zero": [
+        [
+          -0.9993908270348036,
+          0.0,
+          0.034899496252681586,
+          0.083249966546429
+        ],
+        [
+          0.0,
+          0.9999999999999999,
+          0.0,
+          0.0
+        ],
+        [
+          -0.034899496252681586,
+          0.0,
+          -0.9993908270348036,
+          0.501500667998159
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "limits_rad": [
+        -2.26892802759263,
+        0.0
+      ],
+      "reference_qpos": 0.0
+    },
+    {
+      "name": "waist_joint3",
+      "parent_from_body_zero": [
+        [
+          -2.0510354525882235e-10,
+          -0.0,
+          -1.0,
+          -0.0625
+        ],
+        [
+          0.0,
+          1.0,
+          -0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          -2.0510354525882235e-10,
+          0.435
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "limits_rad": [
+        -1.396263,
+        1.396263
+      ],
+      "reference_qpos": 0.0
+    },
+    {
+      "name": "body_face_joint",
+      "parent_from_body_zero": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.068
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "limits_rad": [
+        -2.44346095279206,
+        2.44346095279206
+      ],
+      "reference_qpos": 0.0
+    }
+  ],
+  "board": {
+    "type": "checkerboard",
+    "model": "QP12-800-60",
+    "board_width_m": 0.8,
+    "board_height_m": 0.6,
+    "pattern_width_m": 0.72,
+    "pattern_height_m": 0.54,
+    "square_size_m": 0.06,
+    "square_columns": 12,
+    "square_rows": 9,
+    "inner_columns": 11,
+    "inner_rows": 8,
+    "assumptions": "centred plain checkerboard; top-left square black defines the board coordinate convention"
+  },
+  "rectified_K": [
+    [
+      816.0,
+      0.0,
+      815.5
+    ],
+    [
+      0.0,
+      816.0,
+      631.5
+    ],
+    [
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "detector": {
+    "width": 1632,
+    "height": 1264,
+    "calibrated": true,
+    "model": "mei",
+    "K": [
+      [
+        1343.68005,
+        0,
+        812.279114
+      ],
+      [
+        0,
+        1343.78381,
+        630.882507
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "D": [
+      -0.0212086383,
+      0.235952944,
+      0.000954123738,
+      -0.00134280662
+    ],
+    "xi": 1.51943159,
+    "tag_size_m": 0.16,
+    "tag_center_spacing_m": 0.21,
+    "max_reprojection_error_px": 2,
+    "ambiguity_gap_px": 0.15
+  },
+  "fixed_joint_offsets_rad": [
+    0,
+    null,
+    null,
+    0
+  ],
+  "source_hashes": {
+    "/home/yuhong/Documents/ChatGPT/agentic navigation/outputs/camera_joint_calibration_20261126/fixed_chassis_front_20261127/sources/upstream_robot_v2.urdf": "92d4f8525be009451ea577f128c36526dc99c769640d30d6fd8022a9d79529ed",
+    "/home/yuhong/Documents/ChatGPT/agentic navigation/outputs/camera_joint_calibration_20261126/fixed_chassis_front_20261127/sources/robot_v2.urdf": "b9b57199d22afb89f36041345e4349f25dba5d22e4f0f646a1fe680961c9df43"
+  },
+  "initialization_source": {
+    "robot_urdf": "sources/robot_v2.urdf",
+    "camera_initial_perturbation": "none",
+    "joint_offset_initial_rad": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "sdk_stream_ids": {
+      "head_front_left": "head_forward_left",
+      "head_front_right": "head_forward_right",
+      "chassis_front_left": null,
+      "chassis_front_right": null
+    },
+    "chassis_sdk_mapping": "not verified; SDK chassis_left/right names do not identify front vs rear"
+  },
+  "experiment": {
+    "board_stationary": true,
+    "base_stationary_during_calibration": true,
+    "render_face_size": 2048,
+    "condition": "front_shell_free"
+  },
+  "camera_parents": {
+    "chassis_front_left": "chassis_base",
+    "chassis_front_right": "chassis_base",
+    "head_front_left": "body_face",
+    "head_front_right": "body_face"
+  },
+  "camera_chain_depths": {
+    "chassis_front_left": 0,
+    "chassis_front_right": 0,
+    "head_front_left": 4,
+    "head_front_right": 4
+  },
+  "camera_order": [
+    "chassis_front_left",
+    "chassis_front_right",
+    "head_front_left",
+    "head_front_right"
+  ]
+}

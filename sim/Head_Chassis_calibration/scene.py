@@ -26,7 +26,7 @@ CORNERS=np.c_[x.ravel(),y.ravel(),np.zeros(88)]
 
 class Projection:
     def __init__(self,record,width=WIDTH,height=HEIGHT):
-        native=MeiCamera.from_record(record)
+        native=record if isinstance(record,MeiCamera) else MeiCamera.from_record(record)
         K=native.K.copy();K[0]*=width/native.image_size[0];K[1]*=height/native.image_size[1]
         self.camera=MeiCamera(K,native.D,native.xi,(int(width),int(height)))
         self.width,self.height=width,height

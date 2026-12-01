@@ -119,13 +119,18 @@ def create_plan(output,edge_x=1.25,tilt_deg=80.,stops=48):
     return plan,model,data
 
 
-def main():
+def legacy_main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path,default=DEFAULT_OUTPUT)
     parser.add_argument('--board-edge-x',type=float,default=1.25)
     parser.add_argument('--board-angle',type=float,default=80.)
     parser.add_argument('--stops',type=int,default=48)
     args=parser.parse_args();create_plan(args.output,args.board_edge_x,args.board_angle,args.stops)
+
+
+def main():
+    from .front_sim import main as front_main
+    front_main()
 
 
 if __name__=='__main__':main()

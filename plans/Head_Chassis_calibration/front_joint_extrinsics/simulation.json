@@ -1,0 +1,8 @@
+{
+  "fast_motion": true,
+  "physics_dt_s": 0.0005,
+  "rectified_size": [
+    2048,
+    1264
+  ]
+}
