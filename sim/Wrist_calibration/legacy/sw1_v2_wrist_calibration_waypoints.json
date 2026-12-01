@@ -1,0 +1,4539 @@
+{
+  "simulation_only": true,
+  "board": {
+    "model": "Q12-800-60",
+    "outer_size_wh_mm": [
+      800,
+      600
+    ],
+    "pattern_size_wh_mm": [
+      720,
+      540
+    ],
+    "squares_wh": [
+      12,
+      9
+    ],
+    "inner_corners_wh": [
+      11,
+      8
+    ],
+    "pitch_mm": 60,
+    "fixed_board_center_world_m": [
+      1.8,
+      0.0,
+      0.84
+    ],
+    "rotation_world_from_board": [
+      [
+        0.0,
+        0.0,
+        1.0
+      ],
+      [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        -1.0,
+        0.0
+      ]
+    ],
+    "frame_definition": "Origin at the center of the active pattern, +X right and +Y down viewed from the printed side, +Z into the board.",
+    "optional_intrinsic_only_board_centers_world_m": {
+      "B1": [
+        1.8,
+        -0.75,
+        0.36
+      ],
+      "B2": [
+        1.8,
+        -0.75,
+        0.84
+      ],
+      "B3": [
+        1.8,
+        -0.75,
+        1.32
+      ],
+      "B4": [
+        1.8,
+        0.0,
+        0.36
+      ],
+      "B6": [
+        1.8,
+        0.0,
+        1.32
+      ],
+      "B7": [
+        1.8,
+        0.75,
+        0.36
+      ],
+      "B8": [
+        1.8,
+        0.75,
+        0.84
+      ],
+      "B9": [
+        1.8,
+        0.75,
+        1.32
+      ]
+    }
+  },
+  "pose2": {
+    "waist_rad": [
+      0.6,
+      -0.7,
+      0,
+      0
+    ],
+    "left_arm_rad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "right_arm_rad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "camera": {
+    "nominal_hvd_fov_deg": [
+      161,
+      129,
+      197
+    ],
+    "projection_model": "Centered radial model r(theta) = theta*(1+k*theta^2); theta in radians. Normalized horizontal and vertical scales are fitted to the supplied FOV.",
+    "projection_k": 0.04019262543816289,
+    "coordinates": "Camera +X image-right, +Y image-down, +Z forward. Image UV is normalized to the uncropped raw frame, top-left (0,0).",
+    "mount_assumption": "Optical center 60 mm inward relative to link7 Y axis, with nominal rotation; hands removed from the visual model.",
+    "optical_center_link7_m": {
+      "l": [
+        0,
+        -0.06,
+        0
+      ],
+      "r": [
+        0,
+        0.06,
+        0
+      ]
+    },
+    "rotation_link7_from_camera": [
+      [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        -1.0
+      ]
+    ]
+  },
+  "execution_scope": "Static joint-limited IK and nominal corner ray tests. No physical calibration, self-collision check, sensor timing measurement, motion limits validation or hardware playback.",
+  "capture_rule": "One arm at a time. Keep base, waist, other arm and board fixed for the hand-eye run. Retain all 88 correctly ordered inner corners and pair a settled image with joint feedback. Optional relocated-board views can supplement intrinsics only.",
+  "coverage_definition": "Fixed and optional stages report cells containing at least one inner corner on a 20-by-16 grid over the full raw frame. Fixed stages also report the union area of the per-frame projected inner-corner convex hulls.",
+  "arms": {
+    "l": {
+      "joint_names_in_order": [
+        "arm_j1_l",
+        "arm_j2_l",
+        "arm_j3_l",
+        "arm_j4_l",
+        "arm_j5_l",
+        "arm_j6_l",
+        "arm_j7_l"
+      ],
+      "coverage": {
+        "fit": {
+          "occupied_cells": 177,
+          "total_cells": 320,
+          "corner_cell_coverage_percent": 55.31,
+          "corner_hull_union_percent": 43.17
+        },
+        "all": {
+          "occupied_cells": 177,
+          "total_cells": 320,
+          "corner_cell_coverage_percent": 55.31,
+          "corner_hull_union_percent": 43.31
+        },
+        "active_pattern_area_range_percent": [
+          2.83,
+          5.29
+        ],
+        "fit_plus_moved_board": {
+          "occupied_cells": 227,
+          "total_cells": 320,
+          "corner_cell_coverage_percent": 70.94
+        }
+      },
+      "stops": [
+        {
+          "camera_center_in_board_mm": [
+            -245.0,
+            0.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.754750123,
+              -0.47189582,
+              -0.455704496
+            ],
+            [
+              0.0,
+              0.69465837,
+              -0.7193398
+            ],
+            [
+              0.656012387,
+              0.542921803,
+              0.52429349
+            ]
+          ],
+          "aim_offsets_deg": [
+            -52,
+            46,
+            0.0
+          ],
+          "id": "L01",
+          "use": "validation",
+          "estimated_active_pattern_area_percent": 4.64,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.83847,
+            0.74438
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -135.0,
+            -100.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.700255952,
+              -0.520002026,
+              -0.489121145
+            ],
+            [
+              0.065569169,
+              0.729099927,
+              -0.681259114
+            ],
+            [
+              0.710874311,
+              0.444984482,
+              0.544652664
+            ]
+          ],
+          "aim_offsets_deg": [
+            -52,
+            46,
+            0.0
+          ],
+          "id": "L02",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 5.29,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.83859,
+            0.74317
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -135.0,
+            -50.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.532174894,
+              -0.683571793,
+              -0.499519255
+            ],
+            [
+              0.211922387,
+              0.678776428,
+              -0.703101318
+            ],
+            [
+              0.819682124,
+              0.268313556,
+              0.50609194
+            ]
+          ],
+          "aim_offsets_deg": [
+            -52,
+            46,
+            15.0
+          ],
+          "id": "L03",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.22,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.87696,
+            0.623
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -80.0,
+            50.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.493767846,
+              0.125495058,
+              -0.860490735
+            ],
+            [
+              0.216801881,
+              0.940519533,
+              0.26157208
+            ],
+            [
+              0.842134347,
+              -0.315711892,
+              0.437190739
+            ]
+          ],
+          "aim_offsets_deg": [
+            -67,
+            -16,
+            15.0
+          ],
+          "id": "L04",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.46,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.88281,
+            0.30585
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -135.0,
+            -50.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.696041816,
+              -0.20194205,
+              -0.68901756
+            ],
+            [
+              0.031068139,
+              0.967204877,
+              -0.252090253
+            ],
+            [
+              0.717328767,
+              0.154058864,
+              0.679489003
+            ]
+          ],
+          "aim_offsets_deg": [
+            -52,
+            16,
+            0.0
+          ],
+          "id": "L05",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.22,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.81146,
+            0.58547
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -80.0,
+            50.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.731788515,
+              -0.495639767,
+              -0.467789259
+            ],
+            [
+              0.19198115,
+              0.808497074,
+              -0.55630542
+            ],
+            [
+              0.653933336,
+              0.317291197,
+              0.686802365
+            ]
+          ],
+          "aim_offsets_deg": [
+            -37,
+            32,
+            15.0
+          ],
+          "id": "L06",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.01,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.76187,
+            0.62267
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -135.0,
+            100.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.808622236,
+              -0.385419918,
+              -0.444501479
+            ],
+            [
+              0.069569504,
+              0.812873398,
+              -0.578270631
+            ],
+            [
+              0.584200447,
+              0.436678743,
+              0.684120978
+            ]
+          ],
+          "aim_offsets_deg": [
+            -37,
+            32,
+            8.0
+          ],
+          "id": "L07",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.47,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.74821,
+            0.66306
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -190.0,
+            0.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.938098551,
+              -0.103125048,
+              -0.330660449
+            ],
+            [
+              -0.179790816,
+              0.67098846,
+              -0.7193398
+            ],
+            [
+              0.296051297,
+              0.734261337,
+              0.610912366
+            ]
+          ],
+          "aim_offsets_deg": [
+            -37,
+            46,
+            -15.0
+          ],
+          "id": "L08",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.29,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.67352,
+            0.86626
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -300.0,
+            100.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.703728332,
+              -0.354493859,
+              -0.615711408
+            ],
+            [
+              0.190080983,
+              0.928976922,
+              -0.317602107
+            ],
+            [
+              0.684569685,
+              0.106470571,
+              0.721129921
+            ]
+          ],
+          "aim_offsets_deg": [
+            -52,
+            16,
+            15.0
+          ],
+          "id": "L09",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.5,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.81788,
+            0.48022
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -300.0,
+            0.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.910169659,
+              -0.297976205,
+              -0.287752276
+            ],
+            [
+              0.0,
+              0.69465837,
+              -0.7193398
+            ],
+            [
+              0.414235671,
+              0.654721261,
+              0.632256972
+            ]
+          ],
+          "aim_offsets_deg": [
+            -37,
+            46,
+            0.0
+          ],
+          "id": "L10",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.63,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.7414,
+            0.79671
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -245.0,
+            -50.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.923520778,
+              -0.369354447,
+              -0.103376328
+            ],
+            [
+              0.199323261,
+              0.692448555,
+              -0.693386786
+            ],
+            [
+              0.327688282,
+              0.619751798,
+              0.713111561
+            ]
+          ],
+          "aim_offsets_deg": [
+            -20,
+            46,
+            15.0
+          ],
+          "id": "L11",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.9,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.69249,
+            0.77751
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -245.0,
+            50.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.985622262,
+              -0.040287232,
+              -0.16409051
+            ],
+            [
+              -0.012455556,
+              0.951191366,
+              -0.308350197
+            ],
+            [
+              0.168504053,
+              0.305960657,
+              0.937013586
+            ]
+          ],
+          "aim_offsets_deg": [
+            -20,
+            16,
+            0.0
+          ],
+          "id": "L12",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 2.9,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.61627,
+            0.61374
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -300.0,
+            0.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.922755346,
+              0.018215777,
+              -0.384955526
+            ],
+            [
+              -0.133781771,
+              0.951906763,
+              -0.275637356
+            ],
+            [
+              0.36142082,
+              0.305845876,
+              0.880813993
+            ]
+          ],
+          "aim_offsets_deg": [
+            -37,
+            16,
+            -8.0
+          ],
+          "id": "L13",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.5,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.70439,
+            0.64036
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -245.0,
+            100.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.891793475,
+              -0.110362738,
+              -0.438776097
+            ],
+            [
+              0.092464217,
+              0.993781959,
+              -0.062030527
+            ],
+            [
+              0.442893628,
+              0.014747331,
+              0.896452871
+            ]
+          ],
+          "aim_offsets_deg": [
+            -37,
+            0,
+            8.0
+          ],
+          "id": "L14",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.48,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.71285,
+            0.46206
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -245.0,
+            50.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.687551561,
+              0.377330953,
+              -0.620398423
+            ],
+            [
+              -0.281686442,
+              0.926076021,
+              0.251069617
+            ],
+            [
+              0.66927244,
+              0.002134517,
+              0.743014027
+            ]
+          ],
+          "aim_offsets_deg": [
+            -52,
+            -16,
+            -15.0
+          ],
+          "id": "L15",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.51,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.81725,
+            0.52035
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -80.0,
+            0.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.837203943,
+              0.289807976,
+              -0.46378971
+            ],
+            [
+              0.0,
+              0.848048096,
+              0.529919264
+            ],
+            [
+              0.54689081,
+              -0.443650497,
+              0.70998921
+            ]
+          ],
+          "aim_offsets_deg": [
+            -37,
+            -32,
+            0.0
+          ],
+          "id": "L16",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.48,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.728,
+            0.295
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -245.0,
+            0.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.856539851,
+              0.252822683,
+              -0.449911296
+            ],
+            [
+              0.179790816,
+              0.67098846,
+              0.7193398
+            ],
+            [
+              0.483750706,
+              -0.697033125,
+              0.52927316
+            ]
+          ],
+          "aim_offsets_deg": [
+            -52,
+            -46,
+            15.0
+          ],
+          "id": "L17",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 5.14,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.77724,
+            0.15186
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -135.0,
+            50.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.881327852,
+              0.454916136,
+              -0.127720497
+            ],
+            [
+              -0.156822925,
+              0.536603931,
+              0.82913376
+            ],
+            [
+              0.445721647,
+              -0.710709174,
+              0.544265269
+            ]
+          ],
+          "aim_offsets_deg": [
+            -20,
+            -58,
+            -15.0
+          ],
+          "id": "L18",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.99,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.72188,
+            0.13814
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -300.0,
+            -100.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.714179484,
+              0.351800997,
+              -0.605131163
+            ],
+            [
+              -0.186081264,
+              0.928834264,
+              0.320375831
+            ],
+            [
+              0.674775095,
+              -0.116202274,
+              0.728817949
+            ]
+          ],
+          "aim_offsets_deg": [
+            -52,
+            -16,
+            -15.0
+          ],
+          "id": "L19",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.94,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.81756,
+            0.51961
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -300.0,
+            -100.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.929712086,
+              0.077849181,
+              -0.359965197
+            ],
+            [
+              0.156451769,
+              0.801341502,
+              0.577386042
+            ],
+            [
+              0.333404082,
+              -0.593119973,
+              0.732837237
+            ]
+          ],
+          "aim_offsets_deg": [
+            -37,
+            -32,
+            8.0
+          ],
+          "id": "L20",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.3,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.70281,
+            0.2554
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -300.0,
+            -50.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.852901877,
+              0.470514202,
+              -0.226218423
+            ],
+            [
+              -0.048763778,
+              0.503212707,
+              0.862785643
+            ],
+            [
+              0.519788883,
+              -0.724840229,
+              0.452135112
+            ]
+          ],
+          "aim_offsets_deg": [
+            -37,
+            -58,
+            -8.0
+          ],
+          "id": "L21",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.03,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.79701,
+            0.17455
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -190.0,
+            100.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.563495911,
+              0.675709347,
+              -0.475278063
+            ],
+            [
+              -0.243376675,
+              0.685564617,
+              0.686126046
+            ],
+            [
+              0.789455605,
+              -0.270957626,
+              0.550764752
+            ]
+          ],
+          "aim_offsets_deg": [
+            -52,
+            -46,
+            -15.0
+          ],
+          "id": "L22",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.13,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.87668,
+            0.37685
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -300.0,
+            50.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.738883424,
+              0.288417942,
+              -0.608987994
+            ],
+            [
+              -0.162742654,
+              0.95339449,
+              0.254074348
+            ],
+            [
+              0.653885398,
+              -0.088623002,
+              0.751385287
+            ]
+          ],
+          "aim_offsets_deg": [
+            -52,
+            -16,
+            -8.0
+          ],
+          "id": "L23",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.51,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.81725,
+            0.4705
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -190.0,
+            50.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.88542383,
+              0.015438123,
+              -0.464528046
+            ],
+            [
+              0.112972321,
+              0.96232655,
+              0.247315318
+            ],
+            [
+              0.450845756,
+              -0.271457687,
+              0.850322779
+            ]
+          ],
+          "aim_offsets_deg": [
+            -37,
+            -16,
+            8.0
+          ],
+          "id": "L24",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.22,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.70516,
+            0.35974
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -245.0,
+            -100.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.925869705,
+              -0.352291492,
+              -0.136586944
+            ],
+            [
+              0.252293421,
+              0.845513622,
+              -0.470589784
+            ],
+            [
+              0.281270899,
+              0.401244837,
+              0.871716274
+            ]
+          ],
+          "aim_offsets_deg": [
+            -20,
+            32,
+            15.0
+          ],
+          "id": "L25",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.08,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.66377,
+            0.68035
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -135.0,
+            -100.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.93409711,
+              -0.315885559,
+              -0.166369779
+            ],
+            [
+              0.128227635,
+              0.731742244,
+              -0.669410907
+            ],
+            [
+              0.333197034,
+              0.60396159,
+              0.724023573
+            ]
+          ],
+          "aim_offsets_deg": [
+            -20,
+            46,
+            8.0
+          ],
+          "id": "L26",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.52,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.66545,
+            0.80521
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -80.0,
+            -100.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.982437985,
+              0.180447847,
+              0.047478204
+            ],
+            [
+              -0.104280657,
+              0.741995429,
+              -0.662244916
+            ],
+            [
+              -0.15472928,
+              0.645663502,
+              0.747781714
+            ]
+          ],
+          "aim_offsets_deg": [
+            0,
+            46,
+            -8.0
+          ],
+          "id": "L27",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.93,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.46195,
+            0.84217
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -80.0,
+            50.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.915417983,
+              -0.129830432,
+              0.38099078
+            ],
+            [
+              0.258352136,
+              0.915359243,
+              -0.308822974
+            ],
+            [
+              -0.308648812,
+              0.381131886,
+              0.871478282
+            ]
+          ],
+          "aim_offsets_deg": [
+            20,
+            16,
+            15.0
+          ],
+          "id": "L28",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.01,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.40921,
+            0.64879
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -80.0,
+            -100.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.916199999,
+              0.208090472,
+              0.342455715
+            ],
+            [
+              -0.027005331,
+              0.884718596,
+              -0.465342582
+            ],
+            [
+              -0.399810297,
+              0.417098743,
+              0.816198729
+            ]
+          ],
+          "aim_offsets_deg": [
+            20,
+            32,
+            0.0
+          ],
+          "id": "L29",
+          "use": "validation",
+          "estimated_active_pattern_area_percent": 3.67,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.37662,
+            0.72797
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -135.0,
+            -100.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.973617597,
+              0.211852066,
+              0.084778985
+            ],
+            [
+              -0.104672726,
+              0.744785142,
+              -0.659043787
+            ],
+            [
+              -0.202761916,
+              0.632782581,
+              0.747311054
+            ]
+          ],
+          "aim_offsets_deg": [
+            0,
+            46,
+            -8.0
+          ],
+          "id": "L30",
+          "use": "validation",
+          "estimated_active_pattern_area_percent": 4.33,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.46149,
+            0.84182
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -300.0,
+            -50.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.993747534,
+              0.07649074,
+              -0.081332679
+            ],
+            [
+              -0.106961288,
+              0.861110414,
+              -0.497039372
+            ],
+            [
+              0.032017508,
+              0.502631099,
+              0.863907899
+            ]
+          ],
+          "aim_offsets_deg": [
+            -20,
+            32,
+            -8.0
+          ],
+          "id": "L31",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.8,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.59496,
+            0.74788
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -245.0,
+            50.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.977002848,
+              0.144811118,
+              -0.156509345
+            ],
+            [
+              -0.152250689,
+              0.987664881,
+              -0.0365761
+            ],
+            [
+              0.149282158,
+              0.05956361,
+              0.986998994
+            ]
+          ],
+          "aim_offsets_deg": [
+            -20,
+            0,
+            -8.0
+          ],
+          "id": "L32",
+          "use": "validation",
+          "estimated_active_pattern_area_percent": 3.19,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.61311,
+            0.52056
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -190.0,
+            0.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.984917766,
+              -0.096917542,
+              0.14333173
+            ],
+            [
+              0.133781771,
+              0.951906763,
+              -0.275637356
+            ],
+            [
+              -0.109724348,
+              0.290655301,
+              0.950515683
+            ]
+          ],
+          "aim_offsets_deg": [
+            0,
+            16,
+            8.0
+          ],
+          "id": "L33",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.23,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.51175,
+            0.61685
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -190.0,
+            50.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.990240768,
+              0.043299069,
+              0.132470421
+            ],
+            [
+              0.0,
+              0.950513483,
+              -0.31068331
+            ],
+            [
+              -0.139367219,
+              0.30765128,
+              0.941237201
+            ]
+          ],
+          "aim_offsets_deg": [
+            0,
+            16,
+            0.0
+          ],
+          "id": "L34",
+          "use": "validation",
+          "estimated_active_pattern_area_percent": 2.83,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.49914,
+            0.61802
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -80.0,
+            0.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.95116982,
+              0.1336782,
+              -0.278219539
+            ],
+            [
+              -0.139173101,
+              0.990268069,
+              0.0
+            ],
+            [
+              0.275511925,
+              0.038720676,
+              0.960517511
+            ]
+          ],
+          "aim_offsets_deg": [
+            -20,
+            0,
+            -8.0
+          ],
+          "id": "L35",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.73,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.61388,
+            0.52052
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -300.0,
+            0.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.718934185,
+              -0.367736236,
+              -0.589833619
+            ],
+            [
+              0.248792834,
+              0.928507498,
+              -0.275637356
+            ],
+            [
+              0.649026781,
+              0.05141874,
+              0.759025922
+            ]
+          ],
+          "aim_offsets_deg": [
+            -52,
+            16,
+            15.0
+          ],
+          "id": "L36",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.39,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.81706,
+            0.4801
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -300.0,
+            0.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.640181833,
+              -0.05591425,
+              -0.76618589
+            ],
+            [
+              -0.248792834,
+              0.928507498,
+              -0.275637356
+            ],
+            [
+              0.7268214,
+              0.367079587,
+              0.580502567
+            ]
+          ],
+          "aim_offsets_deg": [
+            -67,
+            16,
+            -15.0
+          ],
+          "id": "L37",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 5.2,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.88092,
+            0.69414
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -300.0,
+            100.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.62549585,
+              -0.044439287,
+              -0.778960905
+            ],
+            [
+              -0.314352832,
+              0.899404918,
+              -0.303731937
+            ],
+            [
+              0.7140989,
+              0.434851633,
+              0.548604428
+            ]
+          ],
+          "aim_offsets_deg": [
+            -67,
+            16,
+            -15.0
+          ],
+          "id": "L38",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.68,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.88132,
+            0.6948
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -190.0,
+            50.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.921122171,
+              -0.206266143,
+              -0.330133646
+            ],
+            [
+              -0.117985935,
+              0.660250404,
+              -0.741720112
+            ],
+            [
+              0.37096262,
+              0.722165966,
+              0.583834781
+            ]
+          ],
+          "aim_offsets_deg": [
+            -37,
+            46,
+            -8.0
+          ],
+          "id": "L39",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.76,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.70683,
+            0.83647
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -135.0,
+            100.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.778670757,
+              0.259688003,
+              0.57116897
+            ],
+            [
+              0.157183775,
+              0.800560015,
+              -0.578270631
+            ],
+            [
+              -0.607424985,
+              0.540060925,
+              0.582553933
+            ]
+          ],
+          "aim_offsets_deg": [
+            37,
+            32,
+            8.0
+          ],
+          "id": "L40",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.49,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.29514,
+            0.74426
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -190.0,
+            -50.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.772842747,
+              0.179537191,
+              0.608671082
+            ],
+            [
+              0.200824578,
+              0.84065708,
+              -0.502956422
+            ],
+            [
+              -0.601983038,
+              0.510942336,
+              0.613640246
+            ]
+          ],
+          "aim_offsets_deg": [
+            37,
+            32,
+            15.0
+          ],
+          "id": "L41",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.94,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.31938,
+            0.7738
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -300.0,
+            -50.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.87422503,
+              0.064876707,
+              0.481166925
+            ],
+            [
+              0.211106976,
+              0.841656526,
+              -0.497039372
+            ],
+            [
+              -0.43722356,
+              0.536101955,
+              0.722101276
+            ]
+          ],
+          "aim_offsets_deg": [
+            20,
+            32,
+            15.0
+          ],
+          "id": "L42",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.83,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.42546,
+            0.76161
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -135.0,
+            0.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.829071232,
+              0.290217757,
+              0.477927343
+            ],
+            [
+              0.179790816,
+              0.67098846,
+              -0.7193398
+            ],
+            [
+              -0.529448916,
+              0.682310882,
+              0.504118742
+            ]
+          ],
+          "aim_offsets_deg": [
+            37,
+            46,
+            15.0
+          ],
+          "id": "L43",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.89,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.32422,
+            0.86575
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -190.0,
+            100.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.786293412,
+              0.477098389,
+              0.392580944
+            ],
+            [
+              -0.185306783,
+              0.788245567,
+              -0.586796662
+            ],
+            [
+              -0.589409931,
+              0.388646438,
+              0.708201864
+            ]
+          ],
+          "aim_offsets_deg": [
+            20,
+            32,
+            -15.0
+          ],
+          "id": "L44",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.16,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.33416,
+            0.67991
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -300.0,
+            0.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.94496937,
+              0.290387057,
+              0.150692558
+            ],
+            [
+              -0.09667776,
+              0.687898003,
+              -0.7193398
+            ],
+            [
+              -0.312548077,
+              0.665185459,
+              0.678116512
+            ]
+          ],
+          "aim_offsets_deg": [
+            0,
+            46,
+            -8.0
+          ],
+          "id": "L45",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.28,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.46095,
+            0.84281
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -300.0,
+            -50.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.686987085,
+              0.662240016,
+              0.299143622
+            ],
+            [
+              -0.157751074,
+              0.537759944,
+              -0.828208211
+            ],
+            [
+              -0.709340076,
+              0.521778118,
+              0.47390321
+            ]
+          ],
+          "aim_offsets_deg": [
+            20,
+            58,
+            -15.0
+          ],
+          "id": "L46",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.32,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.27575,
+            0.86015
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -190.0,
+            100.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.743052111,
+              0.623735427,
+              -0.242544177
+            ],
+            [
+              -0.195927286,
+              0.549290505,
+              0.812337639
+            ],
+            [
+              0.639910978,
+              -0.556088175,
+              0.530358259
+            ]
+          ],
+          "aim_offsets_deg": [
+            -37,
+            -58,
+            -15.0
+          ],
+          "id": "L47",
+          "use": "validation",
+          "estimated_active_pattern_area_percent": 4.71,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.82541,
+            0.22449
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            -135.0,
+            100.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.928120253,
+              0.1365709,
+              -0.346325259
+            ],
+            [
+              0.143169712,
+              0.727795862,
+              0.670682948
+            ],
+            [
+              0.343649864,
+              -0.672057715,
+              0.655929263
+            ]
+          ],
+          "aim_offsets_deg": [
+            -37,
+            -46,
+            15.0
+          ],
+          "id": "L48",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.79,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.67366,
+            0.13458
+          ]
+        }
+      ],
+      "supplemental_moved_board_intrinsic_only": [
+        {
+          "board_station": "B1",
+          "camera_center_world_m": [
+            0.61,
+            0.135,
+            0.74
+          ],
+          "id": "LI01",
+          "predicted_pattern_center_uv": [
+            0.90462,
+            0.84743
+          ],
+          "rotation_world_from_camera": [
+            [
+              0.33547685,
+              0.71475291,
+              0.61366405
+            ],
+            [
+              -0.94011445,
+              0.29573085,
+              0.16949362
+            ],
+            [
+              -0.06033333,
+              -0.63377562,
+              0.77116039
+            ]
+          ]
+        },
+        {
+          "board_station": "B2",
+          "camera_center_world_m": [
+            0.45,
+            0.08,
+            0.94
+          ],
+          "id": "LI02",
+          "predicted_pattern_center_uv": [
+            0.4121,
+            0.13107
+          ],
+          "rotation_world_from_camera": [
+            [
+              -0.67427022,
+              -0.65533845,
+              0.34042794
+            ],
+            [
+              -0.70273761,
+              0.42770361,
+              -0.56853273
+            ],
+            [
+              0.2269791,
+              -0.62257621,
+              -0.74891879
+            ]
+          ]
+        },
+        {
+          "board_station": "B2",
+          "camera_center_world_m": [
+            0.61,
+            0.08,
+            0.89
+          ],
+          "id": "LI03",
+          "predicted_pattern_center_uv": [
+            0.6632,
+            0.25119
+          ],
+          "rotation_world_from_camera": [
+            [
+              -0.1448749,
+              -0.54888151,
+              0.82324988
+            ],
+            [
+              -0.98276381,
+              0.17638673,
+              -0.05534455
+            ],
+            [
+              -0.11483276,
+              -0.81707822,
+              -0.56497489
+            ]
+          ]
+        },
+        {
+          "board_station": "B2",
+          "camera_center_world_m": [
+            0.45,
+            0.19,
+            0.94
+          ],
+          "id": "LI04",
+          "predicted_pattern_center_uv": [
+            0.61129,
+            0.1778
+          ],
+          "rotation_world_from_camera": [
+            [
+              -0.27583669,
+              -0.78162603,
+              0.55944157
+            ],
+            [
+              -0.94210181,
+              0.10438713,
+              -0.31866519
+            ],
+            [
+              0.19067851,
+              -0.61495047,
+              -0.7651651
+            ]
+          ]
+        },
+        {
+          "board_station": "B3",
+          "camera_center_world_m": [
+            0.45,
+            0.19,
+            0.94
+          ],
+          "id": "LI05",
+          "predicted_pattern_center_uv": [
+            0.37924,
+            0.11572
+          ],
+          "rotation_world_from_camera": [
+            [
+              -0.81033199,
+              -0.44252005,
+              0.38410684
+            ],
+            [
+              -0.56032039,
+              0.39334617,
+              -0.7289169
+            ],
+            [
+              0.17147339,
+              -0.80588758,
+              -0.56669399
+            ]
+          ]
+        },
+        {
+          "board_station": "B6",
+          "camera_center_world_m": [
+            0.45,
+            0.08,
+            0.79
+          ],
+          "id": "LI06",
+          "predicted_pattern_center_uv": [
+            0.848,
+            0.1192
+          ],
+          "rotation_world_from_camera": [
+            [
+              0.84213408,
+              -0.31571162,
+              0.43719144
+            ],
+            [
+              -0.49376846,
+              -0.12549495,
+              0.8604904
+            ],
+            [
+              -0.2168015,
+              -0.94051964,
+              -0.26157202
+            ]
+          ]
+        },
+        {
+          "board_station": "B6",
+          "camera_center_world_m": [
+            0.54,
+            0.135,
+            0.79
+          ],
+          "id": "LI07",
+          "predicted_pattern_center_uv": [
+            0.49918,
+            0.10395
+          ],
+          "rotation_world_from_camera": [
+            [
+              -0.10652867,
+              -0.49324807,
+              0.86334117
+            ],
+            [
+              -0.99430963,
+              0.05284958,
+              -0.09249476
+            ],
+            [
+              -4.36e-06,
+              -0.86828179,
+              -0.4960713
+            ]
+          ]
+        },
+        {
+          "board_station": "B6",
+          "camera_center_world_m": [
+            0.54,
+            0.19,
+            0.89
+          ],
+          "id": "LI08",
+          "predicted_pattern_center_uv": [
+            0.31444,
+            0.60798
+          ],
+          "rotation_world_from_camera": [
+            [
+              -0.60198316,
+              0.5109417,
+              0.61364065
+            ],
+            [
+              -0.77284282,
+              -0.1795374,
+              -0.60867093
+            ],
+            [
+              -0.20082392,
+              -0.84065742,
+              0.50295612
+            ]
+          ]
+        },
+        {
+          "board_station": "B6",
+          "camera_center_world_m": [
+            0.54,
+            0.3,
+            0.74
+          ],
+          "id": "LI09",
+          "predicted_pattern_center_uv": [
+            0.88175,
+            0.507
+          ],
+          "rotation_world_from_camera": [
+            [
+              0.71409949,
+              0.43485092,
+              0.54860423
+            ],
+            [
+              -0.62549556,
+              0.04443983,
+              0.7789611
+            ],
+            [
+              0.31435207,
+              -0.89940524,
+              0.30373178
+            ]
+          ]
+        },
+        {
+          "board_station": "B7",
+          "camera_center_world_m": [
+            0.61,
+            0.245,
+            0.84
+          ],
+          "id": "LI10",
+          "predicted_pattern_center_uv": [
+            0.42296,
+            0.53484
+          ],
+          "rotation_world_from_camera": [
+            [
+              0.14550247,
+              -0.27270397,
+              0.95103185
+            ],
+            [
+              -0.98935789,
+              -0.0401059,
+              0.13986596
+            ],
+            [
+              -1e-08,
+              -0.9612617,
+              -0.27563733
+            ]
+          ]
+        },
+        {
+          "board_station": "B7",
+          "camera_center_world_m": [
+            0.54,
+            0.135,
+            0.94
+          ],
+          "id": "LI11",
+          "predicted_pattern_center_uv": [
+            0.43017,
+            0.88101
+          ],
+          "rotation_world_from_camera": [
+            [
+              0.23891123,
+              0.44656616,
+              0.86226451
+            ],
+            [
+              -0.97066858,
+              0.13443372,
+              0.19932407
+            ],
+            [
+              -0.02690604,
+              -0.88459383,
+              0.46558547
+            ]
+          ]
+        },
+        {
+          "board_station": "B7",
+          "camera_center_world_m": [
+            0.45,
+            0.135,
+            0.89
+          ],
+          "id": "LI12",
+          "predicted_pattern_center_uv": [
+            0.75138,
+            0.90664
+          ],
+          "rotation_world_from_camera": [
+            [
+              0.81968202,
+              0.26831364,
+              0.50609206
+            ],
+            [
+              -0.53217506,
+              0.68357168,
+              0.49951924
+            ],
+            [
+              -0.21192237,
+              -0.67877651,
+              0.70310124
+            ]
+          ]
+        },
+        {
+          "board_station": "B8",
+          "camera_center_world_m": [
+            0.61,
+            0.135,
+            0.94
+          ],
+          "id": "LI13",
+          "predicted_pattern_center_uv": [
+            0.25006,
+            0.76638
+          ],
+          "rotation_world_from_camera": [
+            [
+              -0.20276162,
+              0.63278266,
+              0.74731107
+            ],
+            [
+              -0.97361767,
+              -0.2118518,
+              -0.08477882
+            ],
+            [
+              0.10467262,
+              -0.74478516,
+              0.65904379
+            ]
+          ]
+        }
+      ],
+      "min_sampled_clearance_to_fixed_board_plane_m": 1.0897
+    },
+    "r": {
+      "joint_names_in_order": [
+        "arm_j1_r",
+        "arm_j2_r",
+        "arm_j3_r",
+        "arm_j4_r",
+        "arm_j5_r",
+        "arm_j6_r",
+        "arm_j7_r"
+      ],
+      "coverage": {
+        "fit": {
+          "occupied_cells": 189,
+          "total_cells": 320,
+          "corner_cell_coverage_percent": 59.06,
+          "corner_hull_union_percent": 45.63
+        },
+        "all": {
+          "occupied_cells": 189,
+          "total_cells": 320,
+          "corner_cell_coverage_percent": 59.06,
+          "corner_hull_union_percent": 45.64
+        },
+        "active_pattern_area_range_percent": [
+          2.87,
+          5.77
+        ],
+        "fit_plus_moved_board": {
+          "occupied_cells": 226,
+          "total_cells": 320,
+          "corner_cell_coverage_percent": 70.62
+        }
+      },
+      "stops": [
+        {
+          "camera_center_in_board_mm": [
+            300.0,
+            -50.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.865310619,
+              0.247250714,
+              0.436009883
+            ],
+            [
+              0.156313097,
+              0.693375725,
+              -0.7034176
+            ],
+            [
+              -0.476239172,
+              0.676828774,
+              0.561336853
+            ]
+          ],
+          "aim_offsets_deg": [
+            52,
+            46,
+            15.0
+          ],
+          "id": "R01",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.99,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.22232,
+            0.84854
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            245.0,
+            -50.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.754625242,
+              -0.195131304,
+              -0.626469886
+            ],
+            [
+              -0.202164546,
+              0.839167849,
+              -0.504902779
+            ],
+            [
+              0.624235725,
+              0.507662382,
+              0.59380861
+            ]
+          ],
+          "aim_offsets_deg": [
+            -37,
+            32,
+            -15.0
+          ],
+          "id": "R02",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.41,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.68067,
+            0.77406
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            135.0,
+            100.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.78834794,
+              -0.539385581,
+              -0.295923505
+            ],
+            [
+              0.142160062,
+              0.627685536,
+              -0.76537663
+            ],
+            [
+              0.598580021,
+              0.561314585,
+              0.571513687
+            ]
+          ],
+          "aim_offsets_deg": [
+            -20,
+            46,
+            15.0
+          ],
+          "id": "R03",
+          "use": "validation",
+          "estimated_active_pattern_area_percent": 3.55,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.69471,
+            0.77694
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            135.0,
+            100.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.730176064,
+              -0.497280266,
+              -0.468567234
+            ],
+            [
+              -0.0473441,
+              0.647310992,
+              -0.760754242
+            ],
+            [
+              0.681616793,
+              0.577668431,
+              0.449107705
+            ]
+          ],
+          "aim_offsets_deg": [
+            -37,
+            46,
+            0.0
+          ],
+          "id": "R04",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.36,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.74363,
+            0.7957
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            190.0,
+            50.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.805441798,
+              -0.325151018,
+              -0.495520259
+            ],
+            [
+              -0.197570768,
+              0.640950129,
+              -0.741720112
+            ],
+            [
+              0.558774823,
+              0.695312698,
+              0.452007687
+            ]
+          ],
+          "aim_offsets_deg": [
+            -37,
+            46,
+            -15.0
+          ],
+          "id": "R05",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.82,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.67614,
+            0.86601
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            300.0,
+            100.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.586664095,
+              -0.52612667,
+              -0.615642727
+            ],
+            [
+              -0.225952037,
+              0.623679446,
+              -0.748311183
+            ],
+            [
+              0.777670185,
+              0.578113031,
+              0.247010945
+            ]
+          ],
+          "aim_offsets_deg": [
+            -52,
+            46,
+            -15.0
+          ],
+          "id": "R06",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.05,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.78079,
+            0.84816
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            190.0,
+            -50.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.77908679,
+              -0.46951859,
+              -0.415422757
+            ],
+            [
+              0.238340715,
+              0.834717549,
+              -0.496427556
+            ],
+            [
+              0.579842631,
+              0.287747994,
+              0.762222812
+            ]
+          ],
+          "aim_offsets_deg": [
+            -20,
+            32,
+            15.0
+          ],
+          "id": "R07",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.01,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.66598,
+            0.67895
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            300.0,
+            0.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.978253101,
+              0.006671394,
+              -0.207307414
+            ],
+            [
+              -0.118025483,
+              0.83979495,
+              -0.529919264
+            ],
+            [
+              0.170560419,
+              0.542862721,
+              0.822319408
+            ]
+          ],
+          "aim_offsets_deg": [
+            0,
+            32,
+            -8.0
+          ],
+          "id": "R08",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.7,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.47608,
+            0.73573
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            190.0,
+            100.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.941620523,
+              -0.306335058,
+              -0.139676854
+            ],
+            [
+              0.242448761,
+              0.904831096,
+              -0.349998981
+            ],
+            [
+              0.233600919,
+              0.295701743,
+              0.926278085
+            ]
+          ],
+          "aim_offsets_deg": [
+            0,
+            16,
+            15.0
+          ],
+          "id": "R09",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.2,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.52486,
+            0.61379
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            80.0,
+            50.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.997747903,
+              -0.021172934,
+              -0.063646116
+            ],
+            [
+              0.0,
+              0.948872935,
+              -0.315658284
+            ],
+            [
+              0.067075489,
+              0.314947391,
+              0.946735982
+            ]
+          ],
+          "aim_offsets_deg": [
+            0,
+            16,
+            0.0
+          ],
+          "id": "R10",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.67,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.50054,
+            0.61794
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            80.0,
+            100.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.950310428,
+              -0.139216734,
+              0.278439925
+            ],
+            [
+              0.166984572,
+              0.982828545,
+              -0.078512445
+            ],
+            [
+              -0.26272846,
+              0.121106367,
+              0.957239262
+            ]
+          ],
+          "aim_offsets_deg": [
+            20,
+            0,
+            8.0
+          ],
+          "id": "R11",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.7,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.38616,
+            0.52097
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            190.0,
+            100.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.920272562,
+              -0.022051358,
+              0.39065605
+            ],
+            [
+              -0.179724311,
+              0.863033229,
+              0.472094076
+            ],
+            [
+              -0.347559468,
+              -0.504665614,
+              0.790262636
+            ]
+          ],
+          "aim_offsets_deg": [
+            37,
+            -32,
+            -15.0
+          ],
+          "id": "R12",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.3,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.32191,
+            0.22679
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            190.0,
+            100.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.758700274,
+              -0.004132587,
+              0.651426754
+            ],
+            [
+              -0.188626216,
+              0.955749168,
+              0.225751363
+            ],
+            [
+              -0.623533516,
+              -0.294153784,
+              0.724347642
+            ]
+          ],
+          "aim_offsets_deg": [
+            52,
+            -16,
+            -15.0
+          ],
+          "id": "R13",
+          "use": "validation",
+          "estimated_active_pattern_area_percent": 4.57,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.21693,
+            0.31457
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            245.0,
+            50.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.645162327,
+              -0.535529729,
+              0.544952734
+            ],
+            [
+              0.254075463,
+              0.823030445,
+              0.508002505
+            ],
+            [
+              -0.720563135,
+              -0.18928496,
+              0.667053201
+            ]
+          ],
+          "aim_offsets_deg": [
+            52,
+            -32,
+            15.0
+          ],
+          "id": "R14",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.75,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.15487,
+            0.44171
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            190.0,
+            100.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.807992757,
+              -0.534302751,
+              0.248330979
+            ],
+            [
+              0.124045511,
+              0.566292996,
+              0.814815902
+            ],
+            [
+              -0.575986472,
+              -0.627561004,
+              0.523838497
+            ]
+          ],
+          "aim_offsets_deg": [
+            37,
+            -58,
+            8.0
+          ],
+          "id": "R15",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.15,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.2028,
+            0.17548
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            190.0,
+            0.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.760854652,
+              -0.558358187,
+              0.330660449
+            ],
+            [
+              0.179790816,
+              0.67098846,
+              0.7193398
+            ],
+            [
+              -0.623518613,
+              -0.487863322,
+              0.610912366
+            ]
+          ],
+          "aim_offsets_deg": [
+            37,
+            -46,
+            15.0
+          ],
+          "id": "R16",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.29,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.20686,
+            0.29402
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            245.0,
+            -100.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.840245336,
+              -0.33559917,
+              0.42586497
+            ],
+            [
+              0.198465365,
+              0.921285283,
+              0.334432245
+            ],
+            [
+              -0.504578313,
+              -0.196485688,
+              0.840710474
+            ]
+          ],
+          "aim_offsets_deg": [
+            37,
+            -16,
+            15.0
+          ],
+          "id": "R17",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.56,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.2687,
+            0.47294
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            190.0,
+            -100.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.879167832,
+              0.142519097,
+              0.454700155
+            ],
+            [
+              -0.047084382,
+              0.975537875,
+              -0.214729866
+            ],
+            [
+              -0.47418033,
+              0.167374316,
+              0.864371942
+            ]
+          ],
+          "aim_offsets_deg": [
+            37,
+            16,
+            0.0
+          ],
+          "id": "R18",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.63,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.28185,
+            0.602
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            80.0,
+            -50.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.807326896,
+              -0.213726692,
+              0.550040166
+            ],
+            [
+              0.235612903,
+              0.971332993,
+              0.031603426
+            ],
+            [
+              -0.541026657,
+              0.104082265,
+              0.834540016
+            ]
+          ],
+          "aim_offsets_deg": [
+            37,
+            0,
+            15.0
+          ],
+          "id": "R19",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.67,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.29153,
+            0.57138
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            190.0,
+            0.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.712474069,
+              -0.1001317,
+              0.694517346
+            ],
+            [
+              0.139173101,
+              0.990268069,
+              0.0
+            ],
+            [
+              -0.687758351,
+              0.096658133,
+              0.719475959
+            ]
+          ],
+          "aim_offsets_deg": [
+            52,
+            0,
+            8.0
+          ],
+          "id": "R20",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.6,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.19518,
+            0.55491
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            80.0,
+            -50.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.728994463,
+              -0.497099034,
+              0.470594968
+            ],
+            [
+              0.193816566,
+              0.809243562,
+              0.554580919
+            ],
+            [
+              -0.656507587,
+              -0.313077318,
+              0.686280103
+            ]
+          ],
+          "aim_offsets_deg": [
+            37,
+            -32,
+            15.0
+          ],
+          "id": "R21",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.52,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.23797,
+            0.37726
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            300.0,
+            -100.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.898797857,
+              0.142116982,
+              0.41468684
+            ],
+            [
+              -0.181792275,
+              0.981648571,
+              0.057599066
+            ],
+            [
+              -0.398890938,
+              -0.127156781,
+              0.908139401
+            ]
+          ],
+          "aim_offsets_deg": [
+            37,
+            0,
+            -8.0
+          ],
+          "id": "R22",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.01,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.28718,
+            0.46134
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            300.0,
+            -100.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.884513205,
+              0.25755814,
+              0.388973258
+            ],
+            [
+              -0.30517503,
+              0.950084855,
+              0.064861157
+            ],
+            [
+              -0.352852083,
+              -0.176075476,
+              0.918962912
+            ]
+          ],
+          "aim_offsets_deg": [
+            37,
+            0,
+            -15.0
+          ],
+          "id": "R23",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.76,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.29305,
+            0.42845
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            190.0,
+            0.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.965036399,
+              0.188396981,
+              0.182239747
+            ],
+            [
+              -0.133781771,
+              0.951906763,
+              -0.275637356
+            ],
+            [
+              -0.225404493,
+              0.241619725,
+              0.943828757
+            ]
+          ],
+          "aim_offsets_deg": [
+            20,
+            16,
+            -8.0
+          ],
+          "id": "R24",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.71,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.37273,
+            0.59163
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            80.0,
+            -100.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.916199999,
+              -0.208090472,
+              -0.342455715
+            ],
+            [
+              0.027005331,
+              0.884718596,
+              -0.465342582
+            ],
+            [
+              0.399810297,
+              0.417098743,
+              0.816198729
+            ]
+          ],
+          "aim_offsets_deg": [
+            -20,
+            32,
+            0.0
+          ],
+          "id": "R25",
+          "use": "validation",
+          "estimated_active_pattern_area_percent": 3.67,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.62338,
+            0.72797
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            80.0,
+            -50.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.91782846,
+              -0.208509185,
+              -0.337808876
+            ],
+            [
+              0.012636596,
+              0.865867214,
+              -0.500114272
+            ],
+            [
+              0.39677605,
+              0.454750358,
+              0.797352418
+            ]
+          ],
+          "aim_offsets_deg": [
+            -20,
+            32,
+            0.0
+          ],
+          "id": "R26",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.23,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.62333,
+            0.72838
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            245.0,
+            -50.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.982340897,
+              0.126524487,
+              -0.137832928
+            ],
+            [
+              -0.186901297,
+              0.697525135,
+              -0.691756164
+            ],
+            [
+              0.008617838,
+              0.705301524,
+              0.708855058
+            ]
+          ],
+          "aim_offsets_deg": [
+            0,
+            46,
+            -15.0
+          ],
+          "id": "R27",
+          "use": "validation",
+          "estimated_active_pattern_area_percent": 3.8,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.43159,
+            0.83468
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            245.0,
+            -100.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.985732216,
+              -0.136607378,
+              0.098338307
+            ],
+            [
+              0.167176483,
+              0.726550106,
+              -0.666466029
+            ],
+            [
+              0.019596469,
+              0.673396888,
+              0.739021387
+            ]
+          ],
+          "aim_offsets_deg": [
+            20,
+            46,
+            15.0
+          ],
+          "id": "R28",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.87,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.44154,
+            0.86352
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            190.0,
+            -50.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.931487699,
+              -0.34963711,
+              -0.100421904
+            ],
+            [
+              0.18649365,
+              0.696003776,
+              -0.693396612
+            ],
+            [
+              0.312331212,
+              0.627162367,
+              0.713524057
+            ]
+          ],
+          "aim_offsets_deg": [
+            0,
+            46,
+            15.0
+          ],
+          "id": "R29",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.4,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.57085,
+            0.83406
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            245.0,
+            -50.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.962810814,
+              0.231233307,
+              0.139737231
+            ],
+            [
+              -0.132805375,
+              0.855462475,
+              -0.500546388
+            ],
+            [
+              -0.235282954,
+              0.46337362,
+              0.854357548
+            ]
+          ],
+          "aim_offsets_deg": [
+            20,
+            32,
+            -8.0
+          ],
+          "id": "R30",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.1,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.35457,
+            0.70474
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            80.0,
+            50.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.958265566,
+              0.076695828,
+              0.275399446
+            ],
+            [
+              0.012636596,
+              0.951035587,
+              -0.308822974
+            ],
+            [
+              -0.285600108,
+              0.299414533,
+              0.910375481
+            ]
+          ],
+          "aim_offsets_deg": [
+            20,
+            16,
+            0.0
+          ],
+          "id": "R31",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.0,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.38301,
+            0.61366
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            80.0,
+            100.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.998248781,
+              -0.020454382,
+              -0.055506662
+            ],
+            [
+              0.0,
+              0.938318114,
+              -0.345773216
+            ],
+            [
+              0.059155483,
+              0.345167691,
+              0.936674914
+            ]
+          ],
+          "aim_offsets_deg": [
+            0,
+            16,
+            0.0
+          ],
+          "id": "R32",
+          "use": "validation",
+          "estimated_active_pattern_area_percent": 2.87,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.50037,
+            0.61817
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            80.0,
+            -50.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.980083232,
+              -0.053356476,
+              0.191284983
+            ],
+            [
+              0.173123409,
+              0.701455409,
+              -0.691367192
+            ],
+            [
+              -0.097288969,
+              0.7107133,
+              0.69672194
+            ]
+          ],
+          "aim_offsets_deg": [
+            20,
+            46,
+            15.0
+          ],
+          "id": "R33",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.54,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.44063,
+            0.86336
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            135.0,
+            0.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.980756038,
+              0.178846732,
+              -0.078303515
+            ],
+            [
+              -0.179790816,
+              0.67098846,
+              -0.7193398
+            ],
+            [
+              -0.076110818,
+              0.719575105,
+              0.690230984
+            ]
+          ],
+          "aim_offsets_deg": [
+            0,
+            46,
+            -15.0
+          ],
+          "id": "R34",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.38,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.43115,
+            0.83437
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            190.0,
+            100.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.883207723,
+              0.237369015,
+              0.404475053
+            ],
+            [
+              0.049769083,
+              0.810144273,
+              -0.584114112
+            ],
+            [
+              -0.466333739,
+              0.536024447,
+              0.703712041
+            ]
+          ],
+          "aim_offsets_deg": [
+            37,
+            32,
+            0.0
+          ],
+          "id": "R35",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.31,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.27263,
+            0.70577
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            300.0,
+            100.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.72935173,
+              0.421370772,
+              0.538973772
+            ],
+            [
+              -0.054111111,
+              0.820875611,
+              -0.568537791
+            ],
+            [
+              -0.681995632,
+              0.385499551,
+              0.621507887
+            ]
+          ],
+          "aim_offsets_deg": [
+            52,
+            32,
+            -8.0
+          ],
+          "id": "R36",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.17,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.16261,
+            0.61262
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            190.0,
+            50.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.724062989,
+              -0.108360827,
+              0.681168642
+            ],
+            [
+              0.171403007,
+              0.984870349,
+              -0.025522621
+            ],
+            [
+              -0.668097146,
+              0.135234339,
+              0.73168154
+            ]
+          ],
+          "aim_offsets_deg": [
+            52,
+            0,
+            8.0
+          ],
+          "id": "R37",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.53,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.19572,
+            0.55509
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            300.0,
+            -50.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.989247673,
+              -0.098283099,
+              0.108302696
+            ],
+            [
+              0.12200781,
+              0.962928597,
+              -0.240588053
+            ],
+            [
+              -0.080642024,
+              0.251214946,
+              0.96456618
+            ]
+          ],
+          "aim_offsets_deg": [
+            20,
+            16,
+            8.0
+          ],
+          "id": "R38",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.19,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.39769,
+            0.63295
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            300.0,
+            -50.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.869266294,
+              -0.22542326,
+              0.439955071
+            ],
+            [
+              -0.204596958,
+              0.646120208,
+              0.735301817
+            ],
+            [
+              -0.450017995,
+              -0.729186554,
+              0.515529605
+            ]
+          ],
+          "aim_offsets_deg": [
+            52,
+            -46,
+            -15.0
+          ],
+          "id": "R39",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.52,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.22265,
+            0.15127
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            135.0,
+            50.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.595592503,
+              -0.322179602,
+              0.735846367
+            ],
+            [
+              -0.184446962,
+              0.836718975,
+              0.515636185
+            ],
+            [
+              -0.781824078,
+              -0.442833673,
+              0.438918499
+            ]
+          ],
+          "aim_offsets_deg": [
+            67,
+            -32,
+            -15.0
+          ],
+          "id": "R40",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 5.77,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.12008,
+            0.24578
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            80.0,
+            -100.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.54079987,
+              0.55859019,
+              0.628897846
+            ],
+            [
+              -0.289374428,
+              0.825576769,
+              -0.484443432
+            ],
+            [
+              -0.7898088,
+              0.07999999,
+              0.608113526
+            ]
+          ],
+          "aim_offsets_deg": [
+            52,
+            32,
+            -15.0
+          ],
+          "id": "R41",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.98,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.15405,
+            0.55707
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            190.0,
+            -100.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.655177818,
+              0.596213808,
+              0.463973191
+            ],
+            [
+              -0.165976711,
+              0.712740336,
+              -0.681507846
+            ],
+            [
+              -0.737016796,
+              0.36950008,
+              0.565929265
+            ]
+          ],
+          "aim_offsets_deg": [
+            52,
+            46,
+            -8.0
+          ],
+          "id": "R42",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 5.2,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.13861,
+            0.68079
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            135.0,
+            -50.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.590667557,
+              0.324726872,
+              0.738690934
+            ],
+            [
+              0.186377943,
+              0.835792919,
+              -0.516443084
+            ],
+            [
+              -0.785095599,
+              0.442721872,
+              0.433153835
+            ]
+          ],
+          "aim_offsets_deg": [
+            67,
+            32,
+            15.0
+          ],
+          "id": "R43",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 5.19,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.11981,
+            0.75449
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            135.0,
+            0.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.761207366,
+              0.414535999,
+              0.498721617
+            ],
+            [
+              0.09667776,
+              0.687898003,
+              -0.7193398
+            ],
+            [
+              -0.641261847,
+              0.595782043,
+              0.483556615
+            ]
+          ],
+          "aim_offsets_deg": [
+            52,
+            46,
+            8.0
+          ],
+          "id": "R44",
+          "use": "validation",
+          "estimated_active_pattern_area_percent": 4.82,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.19074,
+            0.80195
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            135.0,
+            50.0,
+            -1260.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.696041816,
+              0.606663416,
+              0.384038135
+            ],
+            [
+              0.031068139,
+              0.508922499,
+              -0.86025151
+            ],
+            [
+              -0.717328767,
+              0.610702374,
+              0.335383437
+            ]
+          ],
+          "aim_offsets_deg": [
+            52,
+            58,
+            0.0
+          ],
+          "id": "R45",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 5.24,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.1411,
+            0.80478
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            245.0,
+            50.0,
+            -1350.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.893191631,
+              0.318918889,
+              0.317016487
+            ],
+            [
+              0.021916665,
+              0.673276011,
+              -0.739066352
+            ],
+            [
+              -0.449141816,
+              0.667075825,
+              0.594374859
+            ]
+          ],
+          "aim_offsets_deg": [
+            37,
+            46,
+            0.0
+          ],
+          "id": "R46",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 3.71,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.25833,
+            0.79671
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            135.0,
+            -100.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.768488423,
+              -0.251965807,
+              -0.588165603
+            ],
+            [
+              -0.07292838,
+              0.878724068,
+              -0.471726048
+            ],
+            [
+              0.635694106,
+              0.405409971,
+              0.656913815
+            ]
+          ],
+          "aim_offsets_deg": [
+            -37,
+            32,
+            -8.0
+          ],
+          "id": "R47",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 4.42,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.7051,
+            0.74308
+          ]
+        },
+        {
+          "camera_center_in_board_mm": [
+            300.0,
+            -50.0,
+            -1190.0
+          ],
+          "rotation_board_from_camera": [
+            [
+              0.637531514,
+              -0.046743803,
+              0.769004932
+            ],
+            [
+              -0.283647219,
+              0.913804421,
+              0.290698701
+            ],
+            [
+              -0.71630847,
+              -0.403455693,
+              0.569320367
+            ]
+          ],
+          "aim_offsets_deg": [
+            67,
+            -16,
+            -15.0
+          ],
+          "id": "R48",
+          "use": "fit",
+          "estimated_active_pattern_area_percent": 5.2,
+          "predicted_inner_corners_visible": 88,
+          "predicted_pattern_center_uv": [
+            0.11908,
+            0.30555
+          ]
+        }
+      ],
+      "supplemental_moved_board_intrinsic_only": [
+        {
+          "board_station": "B3",
+          "camera_center_world_m": [
+            0.54,
+            -0.3,
+            0.79
+          ],
+          "id": "RI01",
+          "predicted_pattern_center_uv": [
+            0.46948,
+            0.10895
+          ],
+          "rotation_world_from_camera": [
+            [
+              -0.40003779,
+              -0.45344373,
+              0.79646629
+            ],
+            [
+              -0.91620464,
+              0.21986825,
+              -0.335003
+            ],
+            [
+              -0.02321264,
+              -0.86373997,
+              -0.50340286
+            ]
+          ]
+        },
+        {
+          "board_station": "B3",
+          "camera_center_world_m": [
+            0.54,
+            -0.3,
+            0.89
+          ],
+          "id": "RI02",
+          "predicted_pattern_center_uv": [
+            0.58698,
+            0.56011
+          ],
+          "rotation_world_from_camera": [
+            [
+              0.01700439,
+              0.50709288,
+              0.86172366
+            ],
+            [
+              -0.97721816,
+              0.19078347,
+              -0.09298566
+            ],
+            [
+              -0.211555,
+              -0.84051085,
+              0.49878453
+            ]
+          ]
+        },
+        {
+          "board_station": "B4",
+          "camera_center_world_m": [
+            0.54,
+            -0.19,
+            0.84
+          ],
+          "id": "RI03",
+          "predicted_pattern_center_uv": [
+            0.75011,
+            0.86404
+          ],
+          "rotation_world_from_camera": [
+            [
+              0.80627496,
+              0.35623253,
+              0.47224895
+            ],
+            [
+              -0.53667769,
+              0.10474737,
+              0.83726044
+            ],
+            [
+              0.24879257,
+              -0.9285076,
+              0.27563724
+            ]
+          ]
+        },
+        {
+          "board_station": "B4",
+          "camera_center_world_m": [
+            0.45,
+            -0.08,
+            0.84
+          ],
+          "id": "RI04",
+          "predicted_pattern_center_uv": [
+            0.59896,
+            0.56741
+          ],
+          "rotation_world_from_camera": [
+            [
+              0.44895893,
+              -0.1416103,
+              0.88225983
+            ],
+            [
+              -0.85821802,
+              -0.34324951,
+              0.38163018
+            ],
+            [
+              0.24879249,
+              -0.92850756,
+              -0.27563744
+            ]
+          ]
+        },
+        {
+          "board_station": "B6",
+          "camera_center_world_m": [
+            0.54,
+            -0.19,
+            0.74
+          ],
+          "id": "RI05",
+          "predicted_pattern_center_uv": [
+            0.68561,
+            0.61536
+          ],
+          "rotation_world_from_camera": [
+            [
+              0.57542196,
+              0.60478919,
+              0.55056299
+            ],
+            [
+              -0.77684796,
+              0.19368772,
+              0.59915967
+            ],
+            [
+              0.25572801,
+              -0.77247336,
+              0.58128142
+            ]
+          ]
+        },
+        {
+          "board_station": "B6",
+          "camera_center_world_m": [
+            0.45,
+            -0.245,
+            0.89
+          ],
+          "id": "RI06",
+          "predicted_pattern_center_uv": [
+            0.58736,
+            0.09739
+          ],
+          "rotation_world_from_camera": [
+            [
+              0.43131773,
+              -0.55307007,
+              0.71279626
+            ],
+            [
+              -0.89310858,
+              -0.14986486,
+              0.42414335
+            ],
+            [
+              -0.12775788,
+              -0.81954501,
+              -0.558591
+            ]
+          ]
+        },
+        {
+          "board_station": "B8",
+          "camera_center_world_m": [
+            0.54,
+            -0.19,
+            0.84
+          ],
+          "id": "RI07",
+          "predicted_pattern_center_uv": [
+            0.58813,
+            0.13207
+          ],
+          "rotation_world_from_camera": [
+            [
+              0.74985723,
+              -0.56678701,
+              0.34127207
+            ],
+            [
+              -0.63670199,
+              -0.47804424,
+              0.60504899
+            ],
+            [
+              -0.17979076,
+              -0.67098897,
+              -0.71933934
+            ]
+          ]
+        },
+        {
+          "board_station": "B8",
+          "camera_center_world_m": [
+            0.54,
+            -0.08,
+            0.84
+          ],
+          "id": "RI08",
+          "predicted_pattern_center_uv": [
+            0.34467,
+            0.25159
+          ],
+          "rotation_world_from_camera": [
+            [
+              0.13635019,
+              -0.51488898,
+              0.84634388
+            ],
+            [
+              -0.98360492,
+              -0.17214468,
+              0.05373621
+            ],
+            [
+              0.11802541,
+              -0.83979495,
+              -0.52991929
+            ]
+          ]
+        },
+        {
+          "board_station": "B8",
+          "camera_center_world_m": [
+            0.61,
+            -0.08,
+            0.84
+          ],
+          "id": "RI09",
+          "predicted_pattern_center_uv": [
+            0.10989,
+            0.80608
+          ],
+          "rotation_world_from_camera": [
+            [
+              -0.37238651,
+              0.72325935,
+              0.58157046
+            ],
+            [
+              -0.91049631,
+              -0.16331145,
+              -0.3799024
+            ],
+            [
+              -0.17979085,
+              -0.67098829,
+              0.71933995
+            ]
+          ]
+        },
+        {
+          "board_station": "B9",
+          "camera_center_world_m": [
+            0.54,
+            -0.08,
+            0.89
+          ],
+          "id": "RI10",
+          "predicted_pattern_center_uv": [
+            0.0893,
+            0.46105
+          ],
+          "rotation_world_from_camera": [
+            [
+              -0.54102675,
+              0.10408217,
+              0.83453997
+            ],
+            [
+              -0.80732685,
+              0.21372668,
+              -0.55004024
+            ],
+            [
+              -0.23561284,
+              -0.97133301,
+              -0.03160352
+            ]
+          ]
+        },
+        {
+          "board_station": "B9",
+          "camera_center_world_m": [
+            0.45,
+            -0.245,
+            0.89
+          ],
+          "id": "RI11",
+          "predicted_pattern_center_uv": [
+            0.42236,
+            0.14584
+          ],
+          "rotation_world_from_camera": [
+            [
+              0.43131773,
+              -0.55307007,
+              0.71279626
+            ],
+            [
+              -0.89310858,
+              -0.14986486,
+              0.42414335
+            ],
+            [
+              -0.12775788,
+              -0.81954501,
+              -0.558591
+            ]
+          ]
+        },
+        {
+          "board_station": "B9",
+          "camera_center_world_m": [
+            0.54,
+            -0.19,
+            0.94
+          ],
+          "id": "RI12",
+          "predicted_pattern_center_uv": [
+            0.22319,
+            0.11081
+          ],
+          "rotation_world_from_camera": [
+            [
+              -0.11391667,
+              -0.6052617,
+              0.78783328
+            ],
+            [
+              -0.98375518,
+              -0.0420198,
+              -0.17452816
+            ],
+            [
+              0.13873981,
+              -0.79491673,
+              -0.59064257
+            ]
+          ]
+        }
+      ],
+      "min_sampled_clearance_to_fixed_board_plane_m": 1.0675
+    }
+  }
+}
