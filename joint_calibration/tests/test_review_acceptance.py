@@ -1,0 +1,43 @@
+import copy
+import json
+from pathlib import Path
+import pytest
+from eno_calibration.export import config_for
+from eno_calibration.retention import finish_session
+
+ROOT=Path(__file__).resolve().parents[1]
+
+@pytest.mark.parametrize('group',['front','rear'])
+def test_export_quality_contract_without_historical_logs(tmp_path,group):
+    nominal=ROOT/f'configs/{group}/nominal.json'
+    cameras=json.loads(nominal.read_text())['cameras']
+    metric=dict(rms_px=.2,corners=100,minimum_depth_m=.4,
+                per_camera={n:dict(rms_px=.2,corners=25) for n in cameras})
+    # This boundary fixture tests acceptance, not estimator accuracy. Actual
+    # image/fit regression is performed by the full MuJoCo optical run.
+    fit=dict(success=True,jacobian_rank=98,parameter_count=98,
+             active_bound_indices=[],camera_transforms=cameras,
+             joint_offsets_rad=[0.,0.,0.,0.],train=copy.deepcopy(metric),validation=copy.deepcopy(metric))
+    path=tmp_path/'fit.json'
+    def run(data):
+        path.write_text(json.dumps(data))
+        return config_for(group,fit_path=path,nominal_path=nominal,simulation_only=True)
+    assert run(fit)['acceptance']['status']=='passed'
+    for error in (999.,float('nan'),-1.):
+        bad=copy.deepcopy(fit);bad['validation']['rms_px']=error
+        with pytest.raises(ValueError,match='quality'):run(bad)
+    bad=copy.deepcopy(fit);next(iter(bad['validation']['per_camera'].values()))['rms_px']=999.
+    with pytest.raises(ValueError,match='quality'):run(bad)
+    bad=copy.deepcopy(fit);bad['validation']['per_camera'].pop(next(iter(bad['validation']['per_camera'])))
+    with pytest.raises(ValueError,match='every camera'):run(bad)
+    bad=copy.deepcopy(fit);bad['train']['minimum_depth_m']=-.1
+    with pytest.raises(ValueError,match='depth'):run(bad)
+
+@pytest.mark.parametrize('state',[None,'error','cancelled'])
+def test_failed_and_unknown_session_keeps_evidence(tmp_path,state):
+    files=['session.json','error.log','dataset/error.json','dataset/deadline_diagnostics.json','dataset/shutdown.json','fit/fit.log']
+    for name in files:
+        p=tmp_path/name;p.parent.mkdir(exist_ok=True,parents=True);p.write_text('original evidence')
+    before={p.relative_to(tmp_path):p.read_bytes() for p in tmp_path.rglob('*') if p.is_file()}
+    finish_session(tmp_path,state=state);finish_session(tmp_path,state=state)
+    assert before=={p.relative_to(tmp_path):p.read_bytes() for p in tmp_path.rglob('*') if p.is_file()}

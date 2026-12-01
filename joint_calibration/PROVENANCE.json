@@ -1,0 +1,770 @@
+{
+  "source_repository": "eno-navigation-cpp",
+  "source_revision": "bb59d191da4e449b0c581e412de74e55662e7877",
+  "sdk_branch": "feature/odom_estimator",
+  "sdk_base_revision": "7629ae23",
+  "eeprom_source_revision": "5e22c038",
+  "eeprom_applied_revision": "d0ea3b72",
+  "telemetry_client_revision": "d008533914000d1954f763cc9963971f858bef99",
+  "scope": "Source/configuration/deterministic inputs only; no recorded datasets, native binaries or navigation algorithms copied",
+  "files": [
+    {
+      "destination": "assets/simulation/front/apriltag/dataset/nominal.json",
+      "source": "camera_calibration/assets/simulation/front/apriltag/dataset/nominal.json",
+      "source_sha256": "acaff4fa2e4b6745e578955d487691f3617072459b6fb736f5316f8a8a7890d4",
+      "local_sha256": "acaff4fa2e4b6745e578955d487691f3617072459b6fb736f5316f8a8a7890d4",
+      "modified": false
+    },
+    {
+      "destination": "assets/simulation/front/apriltag/dataset/truth.json",
+      "source": "camera_calibration/assets/simulation/front/apriltag/dataset/truth.json",
+      "source_sha256": "af2893fe52d3f31602b7ad19e1bfb6f3c3535cf379bccea51ba0e952dd9d0092",
+      "local_sha256": "af2893fe52d3f31602b7ad19e1bfb6f3c3535cf379bccea51ba0e952dd9d0092",
+      "modified": false
+    },
+    {
+      "destination": "assets/simulation/front/apriltag/default_qpos.npy",
+      "source": "camera_calibration/assets/simulation/front/apriltag/default_qpos.npy",
+      "source_sha256": "b546075f22029d374de3f71e5a07c2b5d0a0425d8c93f4fef4ad2e1e3ac8d253",
+      "local_sha256": "b546075f22029d374de3f71e5a07c2b5d0a0425d8c93f4fef4ad2e1e3ac8d253",
+      "modified": false
+    },
+    {
+      "destination": "assets/simulation/front/checkerboard/dataset/nominal.json",
+      "source": "camera_calibration/assets/simulation/front/checkerboard/dataset/nominal.json",
+      "source_sha256": "09c68e5bca5b17db81347c3d83a2453fdba554cd602e8822e2170c64711fed7d",
+      "local_sha256": "09c68e5bca5b17db81347c3d83a2453fdba554cd602e8822e2170c64711fed7d",
+      "modified": false
+    },
+    {
+      "destination": "assets/simulation/front/checkerboard/dataset/truth.json",
+      "source": "camera_calibration/assets/simulation/front/checkerboard/dataset/truth.json",
+      "source_sha256": "af2893fe52d3f31602b7ad19e1bfb6f3c3535cf379bccea51ba0e952dd9d0092",
+      "local_sha256": "af2893fe52d3f31602b7ad19e1bfb6f3c3535cf379bccea51ba0e952dd9d0092",
+      "modified": false
+    },
+    {
+      "destination": "assets/simulation/front/checkerboard/default_qpos.npy",
+      "source": "camera_calibration/assets/simulation/front/checkerboard/default_qpos.npy",
+      "source_sha256": "b546075f22029d374de3f71e5a07c2b5d0a0425d8c93f4fef4ad2e1e3ac8d253",
+      "local_sha256": "b546075f22029d374de3f71e5a07c2b5d0a0425d8c93f4fef4ad2e1e3ac8d253",
+      "modified": false
+    },
+    {
+      "destination": "assets/simulation/front/render_config.json",
+      "source": "camera_calibration/assets/simulation/front/render_config.json",
+      "source_sha256": "e294e54814a88f88c7f024d24df74a8aea440e7d03497c3cc9964c9ed3689122",
+      "local_sha256": "e294e54814a88f88c7f024d24df74a8aea440e7d03497c3cc9964c9ed3689122",
+      "modified": false
+    },
+    {
+      "destination": "assets/simulation/front/shared_poses.json",
+      "source": "camera_calibration/assets/simulation/front/shared_poses.json",
+      "source_sha256": "1db93617f7b7b4f1a164ae5e2727a0ba1e14c2e8617201bbc69cea7328f9d375",
+      "local_sha256": "1db93617f7b7b4f1a164ae5e2727a0ba1e14c2e8617201bbc69cea7328f9d375",
+      "modified": false
+    },
+    {
+      "destination": "assets/simulation/model_manifest.json",
+      "source": "camera_calibration/assets/simulation/model_manifest.json",
+      "source_sha256": "f9db4c5ad48dfe432611d98f2ed8ee80241737c37c9ef2f7eb295c625c5fc712",
+      "local_sha256": "f9db4c5ad48dfe432611d98f2ed8ee80241737c37c9ef2f7eb295c625c5fc712",
+      "modified": false
+    },
+    {
+      "destination": "assets/simulation/rear/apriltag/dataset/nominal.json",
+      "source": "camera_calibration/assets/simulation/rear/apriltag/dataset/nominal.json",
+      "source_sha256": "04a6d9b6fd34d6e993a3116792f318f63d298659de8e66757ff18beb33d4e5a0",
+      "local_sha256": "04a6d9b6fd34d6e993a3116792f318f63d298659de8e66757ff18beb33d4e5a0",
+      "modified": false
+    },
+    {
+      "destination": "assets/simulation/rear/apriltag/dataset/truth.json",
+      "source": "camera_calibration/assets/simulation/rear/apriltag/dataset/truth.json",
+      "source_sha256": "5c495750dad09197fbfce9549154dc8030c3b03788d36f16a76885b7fa8819c9",
+      "local_sha256": "5c495750dad09197fbfce9549154dc8030c3b03788d36f16a76885b7fa8819c9",
+      "modified": false
+    },
+    {
+      "destination": "assets/simulation/rear/apriltag/default_qpos.npy",
+      "source": "camera_calibration/assets/simulation/rear/apriltag/default_qpos.npy",
+      "source_sha256": "23528b9205b4185942495eb5c1a34953cf319f160489764dd64b6a665014d141",
+      "local_sha256": "23528b9205b4185942495eb5c1a34953cf319f160489764dd64b6a665014d141",
+      "modified": false
+    },
+    {
+      "destination": "assets/simulation/rear/checkerboard/dataset/nominal.json",
+      "source": "camera_calibration/assets/simulation/rear/checkerboard/dataset/nominal.json",
+      "source_sha256": "ee674b8ae6066948d7a581988ae42435adfe3136bee3b23d6b31938cf8203ef2",
+      "local_sha256": "ee674b8ae6066948d7a581988ae42435adfe3136bee3b23d6b31938cf8203ef2",
+      "modified": false
+    },
+    {
+      "destination": "assets/simulation/rear/checkerboard/dataset/truth.json",
+      "source": "camera_calibration/assets/simulation/rear/checkerboard/dataset/truth.json",
+      "source_sha256": "5c495750dad09197fbfce9549154dc8030c3b03788d36f16a76885b7fa8819c9",
+      "local_sha256": "5c495750dad09197fbfce9549154dc8030c3b03788d36f16a76885b7fa8819c9",
+      "modified": false
+    },
+    {
+      "destination": "assets/simulation/rear/checkerboard/default_qpos.npy",
+      "source": "camera_calibration/assets/simulation/rear/checkerboard/default_qpos.npy",
+      "source_sha256": "23528b9205b4185942495eb5c1a34953cf319f160489764dd64b6a665014d141",
+      "local_sha256": "23528b9205b4185942495eb5c1a34953cf319f160489764dd64b6a665014d141",
+      "modified": false
+    },
+    {
+      "destination": "assets/simulation/rear/render_config.json",
+      "source": "camera_calibration/assets/simulation/rear/render_config.json",
+      "source_sha256": "0d40171023b63f3f292f2c3d003ab028b1ee0649b152358db9ff9a65d3cbb820",
+      "local_sha256": "0d40171023b63f3f292f2c3d003ab028b1ee0649b152358db9ff9a65d3cbb820",
+      "modified": false
+    },
+    {
+      "destination": "assets/simulation/rear/shared_poses.json",
+      "source": "camera_calibration/assets/simulation/rear/shared_poses.json",
+      "source_sha256": "73dc19041e867d279e80d63454bf3ef0ce0aa0a2a31227e745f1fe32279c9004",
+      "local_sha256": "73dc19041e867d279e80d63454bf3ef0ce0aa0a2a31227e745f1fe32279c9004",
+      "modified": false
+    },
+    {
+      "destination": "configs/acceptance.json",
+      "source": "camera_calibration/configs/acceptance.json",
+      "source_sha256": "39b7b62f494a1add3d2de6684852bac2d35f7a81141ed80f12310376ffe3c129",
+      "local_sha256": "39b7b62f494a1add3d2de6684852bac2d35f7a81141ed80f12310376ffe3c129",
+      "modified": false
+    },
+    {
+      "destination": "configs/front/hardware.json",
+      "source": "camera_calibration/configs/front/hardware.json",
+      "source_sha256": "9bcfb3aa5a496103f70fd033ca5f50934190ab19c4dc21e2833fdbc9a81f4e53",
+      "local_sha256": "c6b830c106c3b429eaffed77f6579c68de218a6c5230e0108027f080717d5ccc",
+      "modified": true
+    },
+    {
+      "destination": "configs/front/nominal.json",
+      "source": "camera_calibration/configs/front/nominal.json",
+      "source_sha256": "81ef1c988c7c1ee09bbd7b05dc8f75a4b09022cce924aede4736cd91d4c0257f",
+      "local_sha256": "81ef1c988c7c1ee09bbd7b05dc8f75a4b09022cce924aede4736cd91d4c0257f",
+      "modified": false
+    },
+    {
+      "destination": "configs/front/plan.json",
+      "source": "camera_calibration/configs/front/plan.json",
+      "source_sha256": "1db93617f7b7b4f1a164ae5e2727a0ba1e14c2e8617201bbc69cea7328f9d375",
+      "local_sha256": "1db93617f7b7b4f1a164ae5e2727a0ba1e14c2e8617201bbc69cea7328f9d375",
+      "modified": false
+    },
+    {
+      "destination": "configs/manual_app.yaml",
+      "source": "camera_calibration/example/real/joint_calibration/manual_app.yaml",
+      "source_sha256": "56390aa524a73dba8c3e6b47cbe83ccb357db93b46c1032d8726b169a84d798b",
+      "local_sha256": "56390aa524a73dba8c3e6b47cbe83ccb357db93b46c1032d8726b169a84d798b",
+      "modified": false
+    },
+    {
+      "destination": "configs/motion_app.yaml",
+      "source": "camera_calibration/configs/motion_app.yaml",
+      "source_sha256": "60e7e91d873a31c1d8486dca8d71c9ac6018dee0aa8da70157f9518649526069",
+      "local_sha256": "60e7e91d873a31c1d8486dca8d71c9ac6018dee0aa8da70157f9518649526069",
+      "modified": false
+    },
+    {
+      "destination": "configs/rear/hardware.json",
+      "source": "camera_calibration/configs/rear/hardware.json",
+      "source_sha256": "8b834944468770d949ea85072800c84151e331fa4d7df85b9160d2259fabda7a",
+      "local_sha256": "7bc2c3c0a5dc2d789ad64246b5fea349ef43694e699f677ccb99487f26934364",
+      "modified": true
+    },
+    {
+      "destination": "configs/rear/nominal.json",
+      "source": "camera_calibration/configs/rear/nominal.json",
+      "source_sha256": "7f4b69a5419837b47bdaad63c3ed7fe2668c5847663a77417ef5e9f111352b02",
+      "local_sha256": "7f4b69a5419837b47bdaad63c3ed7fe2668c5847663a77417ef5e9f111352b02",
+      "modified": false
+    },
+    {
+      "destination": "configs/rear/plan.json",
+      "source": "camera_calibration/configs/rear/plan.json",
+      "source_sha256": "73dc19041e867d279e80d63454bf3ef0ce0aa0a2a31227e745f1fe32279c9004",
+      "local_sha256": "73dc19041e867d279e80d63454bf3ef0ce0aa0a2a31227e745f1fe32279c9004",
+      "modified": false
+    },
+    {
+      "destination": "configs/simulation.json",
+      "source": "camera_calibration/configs/simulation.json",
+      "source_sha256": "c89b4efb094efae3b3383bda2072b03a1b6c7bd4e4284ba078d89e7a7293e34a",
+      "local_sha256": "c89b4efb094efae3b3383bda2072b03a1b6c7bd4e4284ba078d89e7a7293e34a",
+      "modified": false
+    },
+    {
+      "destination": "configs/web.json",
+      "source": "camera_calibration/configs/web.json",
+      "source_sha256": "fcf1d8a6e508ffea2ecedc0d3110998ecbec61733a96573a81d9a97d6572b8d0",
+      "local_sha256": "fcf1d8a6e508ffea2ecedc0d3110998ecbec61733a96573a81d9a97d6572b8d0",
+      "modified": false
+    },
+    {
+      "destination": "pyproject.toml",
+      "source": "camera_calibration/pyproject.toml",
+      "source_sha256": "dacef8fe5e42c3c235c10e26f8aaee2c21d2ec22663c73fe65647d46dcbc067a",
+      "local_sha256": "20faefd2d1380010d790e7620d4786bec6f45dbc600dfb5c5ded3c260fc11328",
+      "modified": true
+    },
+    {
+      "destination": "src/eno_calibration/__init__.py",
+      "source": "camera_calibration/src/eno_calibration/__init__.py",
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "local_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/__init__.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/__init__.py",
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "local_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/sdkpy/__init__.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/sdkpy/__init__.py",
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "local_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/sdkpy/backend.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/sdkpy/backend.py",
+      "source_sha256": "ba26cef492cca822d57cab5454b559e1a569648b8df5dc8689269c65d6b90684",
+      "local_sha256": "ba26cef492cca822d57cab5454b559e1a569648b8df5dc8689269c65d6b90684",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/sdkpy/capture_worker.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/sdkpy/capture_worker.py",
+      "source_sha256": "e38183361e7672b7b46bc0c3c384876b5522b74f94e96d54f5361972151d2fea",
+      "local_sha256": "29ccd12385b09019a923a8044815ed287034cc37449d5510c45550ea69359ac6",
+      "modified": true
+    },
+    {
+      "destination": "src/eno_calibration/adapters/sdkpy/manual_preview.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/sdkpy/manual_preview.py",
+      "source_sha256": "550c7f828844e5719026415b0615ee7a7004bdcd419caeaaa6d163a8e17efb9d",
+      "local_sha256": "550c7f828844e5719026415b0615ee7a7004bdcd419caeaaa6d163a8e17efb9d",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/sdkpy/manual_worker.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/sdkpy/manual_worker.py",
+      "source_sha256": "71ca56990bd957948decebf92b6d596fa12d3a365fd3e246b5c902df61dc57aa",
+      "local_sha256": "641d20d04435028f38a20dfb28af46474ac1f645c275160f5871cd3d3c5d210e",
+      "modified": true
+    },
+    {
+      "destination": "src/eno_calibration/adapters/sdkpy/motion.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/sdkpy/motion.py",
+      "source_sha256": "4c29d6520375630149b16ed237d9b2cd6e6af5afab57e0b1675aef4649d74ab5",
+      "local_sha256": "37c967a4dd828d536b76a617eb1771287c4e1c64bf76c048ed3d3ff5733cc695",
+      "modified": true
+    },
+    {
+      "destination": "src/eno_calibration/adapters/sdkpy/move_to_pose.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/sdkpy/move_to_pose.py",
+      "source_sha256": "150b83e1cba581bd2c6c1289e0790c96331046769c250ec65842df09e4f7aecd",
+      "local_sha256": "9d14f7a293e1186dda53876382f7ab96c13b70bb916eff40f2424f872343abff",
+      "modified": true
+    },
+    {
+      "destination": "src/eno_calibration/adapters/sdkpy/native_station.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/sdkpy/native_station.py",
+      "source_sha256": "ba3c822302cf5e860f6fc49650c75f2cfc23730684f28dada2c92b6efcaf5aea",
+      "local_sha256": "1bb6cfc556cbf39bcc906b5411e5d3eff39e8f072d8d63d6f1b4395c84b6fd37",
+      "modified": true
+    },
+    {
+      "destination": "src/eno_calibration/adapters/sdkpy/parking.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/sdkpy/parking.py",
+      "source_sha256": "8985c8c9c6d9896bbae6bf6cdce548d25129755ab214eb16c524b333b765a3a9",
+      "local_sha256": "8985c8c9c6d9896bbae6bf6cdce548d25129755ab214eb16c524b333b765a3a9",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/sdkpy/preflight.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/sdkpy/preflight.py",
+      "source_sha256": "8e1b703be4df7f947fcc9eb0a160379922058d59eaed1a0db1be79ecac794bb5",
+      "local_sha256": "2be25351e8778f5ba8450b86214be13601e1bbf93626b8e473a40c47908ee1ce",
+      "modified": true
+    },
+    {
+      "destination": "src/eno_calibration/adapters/sdkpy/preview_server.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/sdkpy/preview_server.py",
+      "source_sha256": "5a7825b77f17af15f57ebe7924dd7ba98091102015408cda67dcaf462410bdce",
+      "local_sha256": "6432b6c4ec95ae27dcc5a12dd882736f3cd929b5f0915a7d9852cd638fa97771",
+      "modified": true
+    },
+    {
+      "destination": "src/eno_calibration/adapters/sdkpy/preview_worker.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/sdkpy/preview_worker.py",
+      "source_sha256": "11d85f9ed37649a9f0d5b7bb705e936fd2042691a5f83223c401034b7f673f12",
+      "local_sha256": "79bae5e4378f05301edfaec3bb015cdaa52cc51615402f780d0d94ed45dfab76",
+      "modified": true
+    },
+    {
+      "destination": "src/eno_calibration/adapters/sdkpy/process_signals.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/sdkpy/process_signals.py",
+      "source_sha256": "63351b44bd67bd9ce848a753b49fdd197c58937b80c70d928b90c6e9757dae69",
+      "local_sha256": "63351b44bd67bd9ce848a753b49fdd197c58937b80c70d928b90c6e9757dae69",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/sdkpy/steering.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/sdkpy/steering.py",
+      "source_sha256": "29fb512c0d502e3ed1c2ec9584f11bef5f6148f304146241ecbb3c4e9be30a38",
+      "local_sha256": "29fb512c0d502e3ed1c2ec9584f11bef5f6148f304146241ecbb3c4e9be30a38",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/sdkpy/video_preview.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/sdkpy/video_preview.py",
+      "source_sha256": "6d899d67965cec876bf96574978937df26205ebf102284e543dedccfa26be80d",
+      "local_sha256": "6d899d67965cec876bf96574978937df26205ebf102284e543dedccfa26be80d",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/simulation/__init__.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/simulation/__init__.py",
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "local_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/simulation/april_pattern.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/simulation/april_pattern.py",
+      "source_sha256": "d031510cc876a6bad250f9b27dcefbaa6fbb0c831d2e5d0e54e84af71a7deeea",
+      "local_sha256": "d031510cc876a6bad250f9b27dcefbaa6fbb0c831d2e5d0e54e84af71a7deeea",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/simulation/backend.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/simulation/backend.py",
+      "source_sha256": "9f8c67a51b21470ffb3953d7f301bcdcc38af7355b3a3875447b62843ecbd12e",
+      "local_sha256": "c0cfb4182d403ee1fcfe2e7f45c2686b23f344540eca28806381c6ae57a36060",
+      "modified": true
+    },
+    {
+      "destination": "src/eno_calibration/adapters/simulation/board.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/simulation/board.py",
+      "source_sha256": "67b67430c2ef99d33d3a1330bd7704c7f326614097bb8e2882d523a50f808c91",
+      "local_sha256": "ca36f98d175d3c8f18a00e24c78eba28d62c4c2d6a97c7a1799aabba25141e47",
+      "modified": true
+    },
+    {
+      "destination": "src/eno_calibration/adapters/simulation/collector.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/simulation/collector.py",
+      "source_sha256": "76fa898a11746d57c775918da94d10dd08aa88eb2df79b1269534139c24376d1",
+      "local_sha256": "c32c24bd7c91ea8c7053e5d51dfb1094f957e336fddce7c6c1100316496ff712",
+      "modified": true
+    },
+    {
+      "destination": "src/eno_calibration/adapters/simulation/evaluation.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/simulation/evaluation.py",
+      "source_sha256": "e7be6de4c7073a07a319f46852436ce48cd648f069dc1e96bf1ce54b92924059",
+      "local_sha256": "e7be6de4c7073a07a319f46852436ce48cd648f069dc1e96bf1ce54b92924059",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/simulation/mechanics.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/simulation/mechanics.py",
+      "source_sha256": "fa9229cab9a80dbe28fd519b7a3b30ac3cecd05453efb7d07a647d34720c2ddb",
+      "local_sha256": "fa9229cab9a80dbe28fd519b7a3b30ac3cecd05453efb7d07a647d34720c2ddb",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/simulation/mei.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/simulation/mei.py",
+      "source_sha256": "a8f20dc8edc0d9e0441b0c3cbf71667237a6447c6facd917bf4a7dc7ac633be9",
+      "local_sha256": "a8f20dc8edc0d9e0441b0c3cbf71667237a6447c6facd917bf4a7dc7ac633be9",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/simulation/model_assets.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/simulation/model_assets.py",
+      "source_sha256": "ba5cfaa49074f61ebba7396dd4b211b9b0df2d71092273fd5c5207383d94bebf",
+      "local_sha256": "56fa0ac06c0a7a7fc05c2fbf8ad57d6b230c24dbbe6871249ec8397081e7fe88",
+      "modified": true
+    },
+    {
+      "destination": "src/eno_calibration/adapters/simulation/physics_scene.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/simulation/physics_scene.py",
+      "source_sha256": "4a2d759ad75f009cfe5bb8edd81dd42343573de7ebdf3deb89365287fb4912fe",
+      "local_sha256": "4a2d759ad75f009cfe5bb8edd81dd42343573de7ebdf3deb89365287fb4912fe",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/simulation/physics_sim.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/simulation/physics_sim.py",
+      "source_sha256": "37e9e2a494b77aecc95fc03bbb2d2dd59f5e1ad3cda3f92919b0ff65f48b08b8",
+      "local_sha256": "37e9e2a494b77aecc95fc03bbb2d2dd59f5e1ad3cda3f92919b0ff65f48b08b8",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/simulation/physics_worker.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/simulation/physics_worker.py",
+      "source_sha256": "ea3b0fe69365151f8d47f22f815b786fe6f00c584d31dd2a9bc19032ce863079",
+      "local_sha256": "ea3b0fe69365151f8d47f22f815b786fe6f00c584d31dd2a9bc19032ce863079",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/simulation/sampling_order.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/simulation/sampling_order.py",
+      "source_sha256": "c5d86ed45bcdbb3486d8fc0d97e0a355277fa7ab7433ae7fcb221bff3feccc0b",
+      "local_sha256": "c5d86ed45bcdbb3486d8fc0d97e0a355277fa7ab7433ae7fcb221bff3feccc0b",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/simulation/scene_view.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/simulation/scene_view.py",
+      "source_sha256": "ce02f2c9e6c0ef031d2dc78a5ef0e76b3d0c1fa6ef86480a941f53fdabf54b7f",
+      "local_sha256": "ce02f2c9e6c0ef031d2dc78a5ef0e76b3d0c1fa6ef86480a941f53fdabf54b7f",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/simulation/visual_station.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/simulation/visual_station.py",
+      "source_sha256": "556ed1d5f6f0ea9bdb5ee16d80a78786ea3ae016091f0f5287a491067e9e6edc",
+      "local_sha256": "556ed1d5f6f0ea9bdb5ee16d80a78786ea3ae016091f0f5287a491067e9e6edc",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/simulation/worker.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/simulation/worker.py",
+      "source_sha256": "282110b39b8f80a0f1dd7251acf428d4a2cda9996828116d2c19d1307b850dfc",
+      "local_sha256": "282110b39b8f80a0f1dd7251acf428d4a2cda9996828116d2c19d1307b850dfc",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/web/__init__.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/web/__init__.py",
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "local_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/web/server.py",
+      "source": "camera_calibration/src/eno_calibration/adapters/web/server.py",
+      "source_sha256": "d2540c52ec430ceaec130d752fed642815f940e4e325106a818e8254d2257bbc",
+      "local_sha256": "d2540c52ec430ceaec130d752fed642815f940e4e325106a818e8254d2257bbc",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/web/static/app.js",
+      "source": "camera_calibration/src/eno_calibration/adapters/web/static/app.js",
+      "source_sha256": "396e25edc73a4399ecc566db9bb82137e3b0d63a58b1f8f15449110f308ea3ac",
+      "local_sha256": "396e25edc73a4399ecc566db9bb82137e3b0d63a58b1f8f15449110f308ea3ac",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/web/static/index.html",
+      "source": "camera_calibration/src/eno_calibration/adapters/web/static/index.html",
+      "source_sha256": "9174c4857ebfbba724d95ba6cb670bd1c911d9a21eb7506285091271d8d8aa1a",
+      "local_sha256": "9174c4857ebfbba724d95ba6cb670bd1c911d9a21eb7506285091271d8d8aa1a",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/adapters/web/static/style.css",
+      "source": "camera_calibration/src/eno_calibration/adapters/web/static/style.css",
+      "source_sha256": "59f5f6042dbf0b1106b623f532d853422016b90bdc3e563e67918c25e76364a6",
+      "local_sha256": "59f5f6042dbf0b1106b623f532d853422016b90bdc3e563e67918c25e76364a6",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/application.py",
+      "source": "camera_calibration/src/eno_calibration/application.py",
+      "source_sha256": "0a7dda18e234e61768f17ec3258d7c958446c57a20f25218a6109e6d39c8ea2e",
+      "local_sha256": "81269641cda03a11ad5e1bdfe3bcd38765686f930ce42d54a248509fc8b0ee65",
+      "modified": true
+    },
+    {
+      "destination": "src/eno_calibration/checkerboard.py",
+      "source": "camera_calibration/src/eno_calibration/checkerboard.py",
+      "source_sha256": "17780f5b991d710da6429709af3a2f3098ba01e058d20c9d3b4f9ec9d895dff3",
+      "local_sha256": "17780f5b991d710da6429709af3a2f3098ba01e058d20c9d3b4f9ec9d895dff3",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/contracts.py",
+      "source": "camera_calibration/src/eno_calibration/contracts.py",
+      "source_sha256": "55e3af798f7fef624260b9bb08a86fb03c24bf2898b44fa696ca5dd80f0c3d40",
+      "local_sha256": "55e3af798f7fef624260b9bb08a86fb03c24bf2898b44fa696ca5dd80f0c3d40",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/export.py",
+      "source": "camera_calibration/src/eno_calibration/export.py",
+      "source_sha256": "7fe90bd40682dc7e88c77a82197b0d96c23858c40e3bdd0e60c82b0fe5e1e5c2",
+      "local_sha256": "163379d270b440583c5957335e20cd01495474d99fac139a9de8f8d0d2ea9324",
+      "modified": true
+    },
+    {
+      "destination": "src/eno_calibration/frame_contract.py",
+      "source": "camera_calibration/src/eno_calibration/frame_contract.py",
+      "source_sha256": "719d9d95ba19c28e0d3a9a6ec5ce451bc068247a1813e1c12a23802d9c8ffb4a",
+      "local_sha256": "719d9d95ba19c28e0d3a9a6ec5ce451bc068247a1813e1c12a23802d9c8ffb4a",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/geometry.py",
+      "source": "camera_calibration/src/eno_calibration/geometry.py",
+      "source_sha256": "75c9b7e441fa295874b0d76795f517cf5f36f34fd3ed24cdc3d50d781f52102d",
+      "local_sha256": "75c9b7e441fa295874b0d76795f517cf5f36f34fd3ed24cdc3d50d781f52102d",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/initial_alignment.py",
+      "source": "camera_calibration/src/eno_calibration/initial_alignment.py",
+      "source_sha256": "a776e8af773f44e00770149632c9d939e4dcb2ffede13f7d6857d835ef8f470c",
+      "local_sha256": "a776e8af773f44e00770149632c9d939e4dcb2ffede13f7d6857d835ef8f470c",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/jobs.py",
+      "source": "camera_calibration/src/eno_calibration/jobs.py",
+      "source_sha256": "ed313cd983eed302351bac146ee21c01367eda5f86238fa15a426deedac52bea",
+      "local_sha256": "ed313cd983eed302351bac146ee21c01367eda5f86238fa15a426deedac52bea",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/live_preview.py",
+      "source": "camera_calibration/src/eno_calibration/live_preview.py",
+      "source_sha256": "41864af53c2ddf43f9b77dad4e4b4b15ce21cdfb17155a93045e46115dbc7840",
+      "local_sha256": "41864af53c2ddf43f9b77dad4e4b4b15ce21cdfb17155a93045e46115dbc7840",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/preview.py",
+      "source": "camera_calibration/src/eno_calibration/preview.py",
+      "source_sha256": "2ba66d296f20268cd87b17e083be8ec0d9307f83e0dbe5696a754686742d1830",
+      "local_sha256": "93c5e3073b63290a462084e085ad0440d15e30d05488b31b606c7ed905468b5d",
+      "modified": true
+    },
+    {
+      "destination": "src/eno_calibration/rectification.py",
+      "source": "camera_calibration/src/eno_calibration/rectification.py",
+      "source_sha256": "066651305f29a805b7dd2b05a56d80743fdc5338614ecd956775d6b2203bc4b7",
+      "local_sha256": "066651305f29a805b7dd2b05a56d80743fdc5338614ecd956775d6b2203bc4b7",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/retention.py",
+      "source": "camera_calibration/src/eno_calibration/retention.py",
+      "source_sha256": "9fb8f890b187e7495952514365e331f63a9197bf292510c1eeaabb0bd847286b",
+      "local_sha256": "d9c25e71d173d96db92df3934f79fa89e65c5c980e7cceaba9dea4c891b9b208",
+      "modified": true
+    },
+    {
+      "destination": "src/eno_calibration/solver.py",
+      "source": "camera_calibration/src/eno_calibration/solver.py",
+      "source_sha256": "72ac6af1b48890b5872d8bd065ba61dc00e07ae7ff0872eb1169ea934500da01",
+      "local_sha256": "72ac6af1b48890b5872d8bd065ba61dc00e07ae7ff0872eb1169ea934500da01",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/storage.py",
+      "source": "camera_calibration/src/eno_calibration/storage.py",
+      "source_sha256": "83d2b48728d9673879b4677155283247d96508da9881954a7f328c3ced60f2a2",
+      "local_sha256": "83d2b48728d9673879b4677155283247d96508da9881954a7f328c3ced60f2a2",
+      "modified": false
+    },
+    {
+      "destination": "src/eno_calibration/terminal.py",
+      "source": "camera_calibration/src/eno_calibration/terminal.py",
+      "source_sha256": "585678bf49ead4a4ea6c44bce1fe0d67b9bc1f47f27a8c76f59c4c17349dbd4f",
+      "local_sha256": "11048ab809429b23d7ab2b107a78dc16e83f67f4bc729cbf7c81938e8833d16f",
+      "modified": true
+    },
+    {
+      "destination": "src/eno_calibration/workflow.py",
+      "source": "camera_calibration/src/eno_calibration/workflow.py",
+      "source_sha256": "9a74448b6170798eec2b72ba3611d8fa79a84830e05f27d5ab5ad674b84a5435",
+      "local_sha256": "9a74448b6170798eec2b72ba3611d8fa79a84830e05f27d5ab5ad674b84a5435",
+      "modified": false
+    },
+    {
+      "destination": "tests/test_calibration_move_to_pose.py",
+      "source": "camera_calibration/tests/test_calibration_move_to_pose.py",
+      "source_sha256": "2f8db8254bb939927437cba3358e58f98d42da3b6d3b85b0f1080596d30d0c42",
+      "local_sha256": "2f8db8254bb939927437cba3358e58f98d42da3b6d3b85b0f1080596d30d0c42",
+      "modified": false
+    },
+    {
+      "destination": "tests/test_camera_signals.py",
+      "source": "camera_calibration/tests/test_camera_signals.py",
+      "source_sha256": "f343e32dd83a69f51dec271d71e8531bbec5f61bf4537b4e272874045c585c7b",
+      "local_sha256": "f343e32dd83a69f51dec271d71e8531bbec5f61bf4537b4e272874045c585c7b",
+      "modified": false
+    },
+    {
+      "destination": "tests/test_compact_plan.py",
+      "source": "camera_calibration/tests/test_compact_plan.py",
+      "source_sha256": "613f0eb4fae15a29366b31798fc3ae3615c1255841dc66c3c179c457af0f816d",
+      "local_sha256": "613f0eb4fae15a29366b31798fc3ae3615c1255841dc66c3c179c457af0f816d",
+      "modified": false
+    },
+    {
+      "destination": "tests/test_frame_contract.py",
+      "source": "camera_calibration/tests/test_frame_contract.py",
+      "source_sha256": "978ee629bfc7902e746b2d039d7b711ffbcc4bf24811060304900316ab60c43d",
+      "local_sha256": "978ee629bfc7902e746b2d039d7b711ffbcc4bf24811060304900316ab60c43d",
+      "modified": false
+    },
+    {
+      "destination": "tests/test_hardware_capture.py",
+      "source": "camera_calibration/tests/test_hardware_capture.py",
+      "source_sha256": "93b7771033dfecae47836fcffb6575b39c7eae04f0ace50e682bd55cf192d706",
+      "local_sha256": "f709cf0380739bee1de2a2bcf167534bb43b4ebf130a21306d274df8edbb3706",
+      "modified": true
+    },
+    {
+      "destination": "tests/test_initial_alignment.py",
+      "source": "camera_calibration/tests/test_initial_alignment.py",
+      "source_sha256": "05bcb95f070d209057e98746e942c7c575332a166dabaef714d7ed5ddaa517cf",
+      "local_sha256": "05bcb95f070d209057e98746e942c7c575332a166dabaef714d7ed5ddaa517cf",
+      "modified": false
+    },
+    {
+      "destination": "tests/test_live_preview.py",
+      "source": "camera_calibration/tests/test_live_preview.py",
+      "source_sha256": "75c96f58a5d22a20df2adecf856c74e58017bbc7acc4eea663c22c9bbec15f92",
+      "local_sha256": "75c96f58a5d22a20df2adecf856c74e58017bbc7acc4eea663c22c9bbec15f92",
+      "modified": false
+    },
+    {
+      "destination": "tests/test_manual_preview.py",
+      "source": "camera_calibration/tests/test_manual_preview.py",
+      "source_sha256": "7f7ffabf8239b600ff7b89d083af2115d2015cb8f8b52407213624fbbc4c0404",
+      "local_sha256": "7f7ffabf8239b600ff7b89d083af2115d2015cb8f8b52407213624fbbc4c0404",
+      "modified": false
+    },
+    {
+      "destination": "tests/test_mechanics.py",
+      "source": "camera_calibration/tests/test_mechanics.py",
+      "source_sha256": "3a811528343b60d9cd5573d240f0f0a8341f049f460d979bb89ecdcf040f78ba",
+      "local_sha256": "3a811528343b60d9cd5573d240f0f0a8341f049f460d979bb89ecdcf040f78ba",
+      "modified": false
+    },
+    {
+      "destination": "tests/test_model_assets.py",
+      "source": "camera_calibration/tests/test_model_assets.py",
+      "source_sha256": "c78997cd6c1d65f65395692d611e98b1f93cba083627f44bb4bfe4dcaf3dc2af",
+      "local_sha256": "c78997cd6c1d65f65395692d611e98b1f93cba083627f44bb4bfe4dcaf3dc2af",
+      "modified": false
+    },
+    {
+      "destination": "tests/test_modules.py",
+      "source": "camera_calibration/tests/test_modules.py",
+      "source_sha256": "d52db22c91944ad55eb718865e04a5bd3e5c771619b80bc0d3a122db45326db9",
+      "local_sha256": "d52db22c91944ad55eb718865e04a5bd3e5c771619b80bc0d3a122db45326db9",
+      "modified": false
+    },
+    {
+      "destination": "tests/test_native_station.py",
+      "source": "camera_calibration/tests/test_native_station.py",
+      "source_sha256": "72b63cec048e89278b4db8058e26b6931302c22b60efda2422b4a8c29e477ce0",
+      "local_sha256": "028890d98dded4bae1da2a4da9959d02f9c6663b861f7f5ea673441390a54f6a",
+      "modified": true
+    },
+    {
+      "destination": "tests/test_parking.py",
+      "source": "camera_calibration/tests/test_parking.py",
+      "source_sha256": "b3ecfea2872d33af90bd82e8e2ecb1859b8ec18f63664f21c1881571d326c096",
+      "local_sha256": "b3ecfea2872d33af90bd82e8e2ecb1859b8ec18f63664f21c1881571d326c096",
+      "modified": false
+    },
+    {
+      "destination": "tests/test_physics.py",
+      "source": "camera_calibration/tests/test_physics.py",
+      "source_sha256": "92bc59bf032f1282640443a70d1ab9feed8ee4cd4e98cdfe7e16725687b727ce",
+      "local_sha256": "92bc59bf032f1282640443a70d1ab9feed8ee4cd4e98cdfe7e16725687b727ce",
+      "modified": false
+    },
+    {
+      "destination": "tests/test_physics_frames.py",
+      "source": "camera_calibration/tests/test_physics_frames.py",
+      "source_sha256": "005ddf105f523c8fed654a3ba24c8ff62f5450b25054c593cb52b8e458256e94",
+      "local_sha256": "005ddf105f523c8fed654a3ba24c8ff62f5450b25054c593cb52b8e458256e94",
+      "modified": false
+    },
+    {
+      "destination": "tests/test_rectification_canvas.py",
+      "source": "camera_calibration/tests/test_rectification_canvas.py",
+      "source_sha256": "93ae135e82513d8b592dc85ac404d392bf891d454b7dae3e911abdf0cd0377b8",
+      "local_sha256": "93ae135e82513d8b592dc85ac404d392bf891d454b7dae3e911abdf0cd0377b8",
+      "modified": false
+    },
+    {
+      "destination": "tests/test_retention.py",
+      "source": "camera_calibration/tests/test_retention.py",
+      "source_sha256": "e3c914924e420b16ddf1b4619f0d3c5abaf2a93f515864561690633e0cb8630e",
+      "local_sha256": "39f889233318f393fa514935ddce959e99c7e95dce8304e822fc69d09e0f7676",
+      "modified": true
+    },
+    {
+      "destination": "tests/test_review_acceptance.py",
+      "source": "camera_calibration/tests/test_review_acceptance.py",
+      "source_sha256": "f3002b7021ddf0b877ad127feb7598df26f857d9a21d85c29d55b4dd1568125d",
+      "local_sha256": "16981a4e1bcc0aeecfd3298bfc9d0843934249cac39519d6801a1969ff2fbf4c",
+      "modified": true
+    },
+    {
+      "destination": "tests/test_review_boundary_fixes.py",
+      "source": "camera_calibration/tests/test_review_boundary_fixes.py",
+      "source_sha256": "d3bdf4e921a71fb95f1cca5e4cf2da05e613fa5a5b8fed46b49050b398cd021e",
+      "local_sha256": "d3bdf4e921a71fb95f1cca5e4cf2da05e613fa5a5b8fed46b49050b398cd021e",
+      "modified": false
+    },
+    {
+      "destination": "tests/test_sampling_speed.py",
+      "source": "camera_calibration/tests/test_sampling_speed.py",
+      "source_sha256": "6c080e4408596d7f1d85762c766a9ae387cd9c02eba3a71b3f85ef5e87f1b75c",
+      "local_sha256": "6c080e4408596d7f1d85762c766a9ae387cd9c02eba3a71b3f85ef5e87f1b75c",
+      "modified": false
+    },
+    {
+      "destination": "tests/test_stability_wait.py",
+      "source": "camera_calibration/tests/test_stability_wait.py",
+      "source_sha256": "8f9b8cc638002d6aab57df4b436dec2cebd832cd0483e34e293b6c8f5b13db56",
+      "local_sha256": "8f9b8cc638002d6aab57df4b436dec2cebd832cd0483e34e293b6c8f5b13db56",
+      "modified": false
+    },
+    {
+      "destination": "tests/test_steering.py",
+      "source": "camera_calibration/tests/test_steering.py",
+      "source_sha256": "b1e386778c77a98d936520cabd1886951379ed24b27cbc863d13cf85455ff0b9",
+      "local_sha256": "b1e386778c77a98d936520cabd1886951379ed24b27cbc863d13cf85455ff0b9",
+      "modified": false
+    },
+    {
+      "destination": "tests/test_video_preview.py",
+      "source": "camera_calibration/tests/test_video_preview.py",
+      "source_sha256": "b20a744de397ae1d449568fbf56db7e649d524a1d3a4af23338e91e9e4d6cce7",
+      "local_sha256": "b20a744de397ae1d449568fbf56db7e649d524a1d3a4af23338e91e9e4d6cce7",
+      "modified": false
+    },
+    {
+      "destination": "tools/entry.py",
+      "source": "camera_calibration/tools/entry.py",
+      "source_sha256": "3d498a0c24bf5883d4b38a26c7c18bd0c319ca5ec08d5842a7736f51ddce7804",
+      "local_sha256": "3d498a0c24bf5883d4b38a26c7c18bd0c319ca5ec08d5842a7736f51ddce7804",
+      "modified": false
+    },
+    {
+      "destination": "tools/launch.py",
+      "source": "camera_calibration/tools/launch.py",
+      "source_sha256": "3182d6f30203ad63736fe6715f01b17df5ec70f0b01f3200eebbdffabb4c85a3",
+      "local_sha256": "b94e35e1124b63d2466e0960dc857c20fc1134678efddba4df2f6040131e6207",
+      "modified": true
+    }
+  ],
+  "sdk_revision": "63bc7262d2585b538be5623f4ef07af4dff6ef80",
+  "sdk_clock_fix_revision": "63bc7262d2585b538be5623f4ef07af4dff6ef80"
+}

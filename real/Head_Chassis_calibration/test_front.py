@@ -214,7 +214,7 @@ def test_odometry_and_arm_guard_reject_discontinuity():
 
 def test_parking_never_wraps_through_forbidden_angles():
     p = Parking(
-        dict(track_width=0.345424, wheel_base=0.438045, y_offset=0),
+        dict(track_width=0.345424, wheel_base=0.438045, wheel_radius=0.065, y_offset=0),
         np.tile([-2.617, 2.617], (4, 1)),
     )
     p.begin(0, np.array([2.5, -2.5, -2.5, 2.5]))

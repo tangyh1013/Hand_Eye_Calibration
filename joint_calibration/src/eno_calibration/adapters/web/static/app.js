@@ -1,0 +1,115 @@
+const $ = id => document.getElementById(id);
+let token = '', busy = false, first = true;
+let currentState=null, serverTime=0, clockReceipt=0;
+const reasons = {ready:'已在框内',board_not_detected:'未检测到完整板',move_into_guide:'请移入框内',board_too_small:'标定板偏小',board_projection_failed:'等待完整画面'};
+const stages = {
+ starting:[0,'准备预览','正在准备四路相机画面。'],
+ preview:[0,'将标定板放入框内','完整板面应位于引导框内，保持清晰、无遮挡。请切换查看四路画面。'],
+ capturing:[1,'正在采集姿态','保持标定板固定。正在按所选组的采集计划执行。'],
+ fitting:[2,'正在计算外参','采集已完成，正在独立优化本组四个相机的外参与关节零偏。'],
+ complete:[3,'标定完成','配置文件已保存，可下载本次结果。另一组相机的配置保持原样。'],
+ cancelling:[1,'正在停止','正在结束当前步骤，已采集的数据会保留。'],
+ cancelled:[0,'本次标定已停止','没有发布本次配置。重新运行 run.sh，可在终端选择下一次标定。'],
+ error:[0,'本次流程未完成','已保留本次记录。请查看错误提示后重新启动。']
+};
+function changeCamera(){ $('video').src='/video.mjpg?camera='+encodeURIComponent($('camera').value); }
+$('camera').addEventListener('change',changeCamera);
+$('video').addEventListener('load',()=>{$('placeholder').hidden=true;});
+function draw(s){
+ token=s.token||token;
+ currentState=s;serverTime=s.server_time;clockReceipt=performance.now();
+ $('start').textContent=s.alignment_before_capture?'自动就位并开始标定 →':'开始标定 →';
+ $('manual-card').hidden=s.simulation_only||!!s.calibration_blocker;
+ const manual=s.manual||{};
+ $('manual-enable').disabled=!manual.available||manual.enabled;
+ $('manual-enable').textContent=manual.ready?'键盘已就绪':manual.enabled?'正在连接底盘…':'启用键盘遥控';
+ for(const el of document.querySelectorAll('[data-key]'))el.disabled=!manual.ready;
+ $('manual-status').textContent=manual.error||(manual.ready?'按住移动，可组合；松键、空格或切走页面停止。':s.state==='preview'?'先启用键盘遥控，再按住移动。':'自动流程中禁用遥控；空格会终止本次标定。');
+ if(!manual.ready)clearKeys();
+ $('scene-card').hidden=!s.simulation_only;
+ if(s.simulation_only){
+  if(!$('scene-video').getAttribute('src'))$('scene-video').src='/video.mjpg?camera=scene';
+  const v=s.scene_view||{};
+  $('scene-phase').textContent=['complete','fitting','cancelled','error'].includes(s.state)?({complete:'采集完成',fitting:'采集完成，正在计算',cancelled:'已停止',error:'流程已停止'}[s.state]):v.phase?('站位 '+v.station+' · '+v.phase):'准备场景';
+ }
+ document.querySelector('.mode').textContent=s.simulation_only?'仿真模式':'真机标定';
+ document.querySelector('.video-tag').textContent=s.simulation_only?'SIMULATION':'HARDWARE';
+ if(!s.simulation_only){document.querySelector('.simulation-note').textContent=s.calibration_blocker||(s.alignment_before_capture?'点击开始后，先根据棋盘自动对齐计划首站，再执行站位与关节采样。请保持标定板固定，并清空运动区域。':'点击开始后按计划采样。请保持标定板固定，并清空运动区域。');}
+ $('group').textContent=s.group_label; $('filename').textContent=s.group+'_calibration.json';
+ $('session').textContent='会话 '+s.session_id;
+ if(first){
+  for(const c of s.cameras){const option=document.createElement('option');option.value=c.id;option.textContent=c.label;$('camera').append(option);}
+  $('camera').value=s.cameras.find(c=>c.id.startsWith('head'))?.id||s.cameras[0].id;changeCamera();first=false;
+ }
+ const stage=stages[s.state]||stages.starting;
+ $('title').textContent=stage[1];$('instruction').textContent=s.calibration_blocker||s.motion_phase||stage[2];
+ document.querySelectorAll('[data-step]').forEach(el=>{const n=Number(el.dataset.step);el.classList.toggle('active',n===stage[0]);el.classList.toggle('done',n<stage[0]);});
+ $('fresh').textContent=s.fresh?'画面已更新':s.state==='fitting'||s.state==='complete'?'最后采集画面':'等待新画面';
+ document.querySelector('.video-wrap').classList.toggle('stale',!s.fresh&&s.state==='preview');
+ if(s.sequence>0)$('placeholder').hidden=true;
+ $('start').disabled=!s.ready||busy;$('start').hidden=!['starting','preview'].includes(s.state);
+ $('stop').hidden=!['capturing','fitting','cancelling'].includes(s.state);$('stop').disabled=s.state==='cancelling'||busy;
+ $('download').hidden=s.state!=='complete';
+ $('progress-area').hidden=!['capturing','fitting','complete'].includes(s.state);
+ $('progress').max=s.total;
+ $('progress').value=s.state==='capturing'?s.captured:s.state==='fitting'||s.state==='complete'?s.total:0;
+ $('progress-text').textContent=(s.state==='fitting'||s.state==='complete'?s.total:s.captured)+' / '+s.total;
+ const placing=['starting','preview'].includes(s.state);
+ const readyCamera=c=>placing&&!s.alignment_before_capture?c.in_guide:c.detected;
+ if(s.state==='preview'&&s.alignment_before_capture){$('title').textContent='确认四路棋盘可见';$('instruction').textContent='开始后自动对齐计划首站，再进行采样；标定板保持固定。';}
+ const good=s.cameras.filter(c=>readyCamera(c)&&(s.fresh||['fitting','complete'].includes(s.state))).length;$('ready-count').textContent=good+' / 4';
+ $('camera-list').replaceChildren(...s.cameras.map(c=>{
+  const row=document.createElement('div');row.className='camera-row'+(readyCamera(c)&&s.fresh?' good':'');
+  const name=document.createElement('span');name.className='name';name.append(document.createElement('i'),document.createTextNode(c.label));
+  const check=document.createElement('span');check.className='check';check.textContent=s.fresh?(placing&&!s.alignment_before_capture?(reasons[c.reason]||'等待画面'):(c.detected?'已检测到完整板':'本帧未检测完整板')):(['fitting','complete'].includes(s.state)?'采集已结束':'等待新画面');row.append(name,check);return row;
+ }));
+ const banner=$('ready-banner');banner.className='notice'+(s.ready||s.state==='complete'?' ready':s.state==='error'?' error':'');
+ banner.textContent=s.calibration_blocker|| (s.state==='preview'?(s.ready?'四路检查通过，可以开始标定。':!s.fresh?'等待四路新画面，暂不能开始。':good===4?'完整棋盘可见，正在确认画面稳定。':(s.alignment_before_capture?'请让完整棋盘在四路画面中连续可见。':'请让完整板面进入四路画面的引导框。')):s.state==='complete'?'已导出 '+s.result.filename:s.state==='error'?s.error:s.state==='fitting'?'正在计算，请稍候。':s.state==='capturing'?'仅采集所选相机组，标定板保持固定。':s.state==='cancelled'?'已停止，没有覆盖已有配置。':'只有四路画面均满足条件，才可以开始。');
+}
+async function refresh(){
+ try{const r=await fetch('/api/state',{cache:'no-store'});if(!r.ok)throw new Error('连接失败');draw(await r.json());}
+ catch(e){$('fresh').textContent='连接中断';$('start').disabled=true;$('ready-banner').textContent='与服务连接中断，请检查终端中的运行状态。';document.querySelector('.video-wrap').classList.add('stale');}
+ finally{setTimeout(refresh,500);}
+}
+async function command(path){
+ if(busy)return;busy=true;$('start').disabled=true;$('feedback').textContent='';
+ try{const r=await fetch(path,{method:'POST',headers:{'X-Calibration-Token':token}});const s=await r.json();if(!r.ok)throw new Error(s.error||'操作失败');draw(s);}
+ catch(e){$('feedback').textContent=e.message;}
+ finally{busy=false;}
+}
+$('start').addEventListener('click',()=>{releaseKeys();command('/api/start');});
+$('stop').addEventListener('click',()=>{clearKeys();command('/api/stop');});
+const client=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
+const keys=new Set(), pointers=new Map();let sequence=0;
+const mapping={KeyW:'w',KeyS:'s',KeyQ:'q',KeyE:'e',KeyA:'a',KeyD:'d',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};
+const held=()=>new Set([...keys,...pointers.values()]);
+function clearKeys(){keys.clear();pointers.clear();renderKeys();}
+function renderKeys(){for(const el of document.querySelectorAll('[data-key]'))el.classList.toggle('active',held().has(el.dataset.key));}
+async function manualSend(kind='manual',values=held()){
+ if(!currentState?.manual?.ready)return;
+ const seq=++sequence;
+ try{
+  const r=await fetch('/api/manual',{method:'POST',keepalive:true,headers:{'X-Calibration-Token':token,'Content-Type':'application/json'},body:JSON.stringify({kind,client,sequence:seq,keys:[...values],deadline:serverTime+(performance.now()-clockReceipt)/1000+.3})});
+  const response=await r.json();if(!r.ok)throw new Error(response.error||'遥控失败');
+ }catch(e){if(seq===sequence){clearKeys();$('feedback').textContent=e.message;}}
+}
+function releaseKeys(){const active=held().size;clearKeys();if(active)manualSend('manual',new Set());}
+function stopKeys(){clearKeys();if(currentState?.state==='preview')manualSend('stop');else if(['capturing','fitting'].includes(currentState?.state))command('/api/stop');}
+document.addEventListener('keydown',e=>{
+ if(e.code==='Space'){e.preventDefault();if(!e.repeat)stopKeys();return;}
+ const key=mapping[e.code];if(!key||['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName)||e.target?.isContentEditable)return;
+ e.preventDefault();if(e.repeat||!currentState?.manual?.ready||performance.now()-clockReceipt>900)return;
+ keys.add(key);renderKeys();manualSend();
+});
+document.addEventListener('keyup',e=>{const key=mapping[e.code];if(!keys.delete(key))return;e.preventDefault();renderKeys();manualSend();});
+for(const el of document.querySelectorAll('[data-key]')){
+ el.addEventListener('pointerdown',e=>{e.preventDefault();if(!currentState?.manual?.ready)return;el.setPointerCapture(e.pointerId);pointers.set(e.pointerId,el.dataset.key);renderKeys();manualSend();});
+ const release=e=>{if(pointers.delete(e.pointerId)){renderKeys();manualSend();}};
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(event,release);
+}
+window.addEventListener('blur',releaseKeys);window.addEventListener('pagehide',releaseKeys);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseKeys();});
+document.addEventListener('focusin',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName))releaseKeys();});
+$('space-stop').onclick=stopKeys;$('manual-enable').onclick=()=>command('/api/manual/enable');
+setInterval(()=>{if(!held().size)return;if(performance.now()-clockReceipt>900){releaseKeys();return;}manualSend();},60);
+refresh();

@@ -1,0 +1,12 @@
+schema_version: 2
+name: calibration_manual
+residents: [sdk, execution, tasks, state_receiver, command_io]
+tasks: [manual]
+backends: []
+localization: sdk_chassis_odom
+devices:
+  eno: {type: sdk, resident: sdk}
+services:
+  wheel_odom: {type: odometry, source: sdk_chassis_odom, device: eno, stream: mobile_base}
+bindings:
+  manual: {odometry: wheel_odom}

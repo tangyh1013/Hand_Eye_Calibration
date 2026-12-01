@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "models": {
+    "front/apriltag/inspection_model.mjb": {
+      "sha256": "973b7f304f23e9a969f8802d7d59d9d5e9784482d3d190740cef10607fa0609c",
+      "bytes": 121190961
+    },
+    "front/checkerboard/inspection_model.mjb": {
+      "sha256": "b977263912af49032b79e03b6c894862d9f889102789c585fe5c8c33422bccca",
+      "bytes": 120967644
+    },
+    "rear/apriltag/inspection_model.mjb": {
+      "sha256": "05058a2a1f7c279038e00b5e54adc8a5bdaeda6a1c8b871e60302b937dba0dad",
+      "bytes": 121190885
+    },
+    "rear/checkerboard/inspection_model.mjb": {
+      "sha256": "3c695b13e7706046209dae22a5cf7b6452cdb21b2d8dee5b8c44fe11bdb1e509",
+      "bytes": 120967568
+    }
+  }
+}

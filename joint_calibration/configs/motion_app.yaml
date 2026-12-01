@@ -1,0 +1,6 @@
+schema_version: 1
+name: calibration_motion
+residents: [state_receiver, sdk, execution, tasks, command_io]
+tasks: [move_to_pose]
+backends: []
+localization: sdk_chassis_odom

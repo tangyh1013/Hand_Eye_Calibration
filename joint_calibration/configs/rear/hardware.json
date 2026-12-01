@@ -1,0 +1,182 @@
+{
+  "network_interface": "eth0",
+  "model": "EnoS1",
+  "group": "rear",
+  "fps": 30,
+  "width": 1632,
+  "height": 1264,
+  "camera_ids": {
+    "chassis_left": "chassis_left",
+    "chassis_right": "chassis_right",
+    "head_rear_left": "head_backward_left",
+    "head_rear_right": "head_backward_right"
+  },
+  "intrinsics": {
+    "chassis_left": {
+      "width": 1632,
+      "height": 1264,
+      "calibrated": true,
+      "model": "mei",
+      "K": [
+        [
+          1343.68005,
+          0,
+          812.279114
+        ],
+        [
+          0,
+          1343.78381,
+          630.882507
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "D": [
+        -0.0212086383,
+        0.235952944,
+        0.000954123738,
+        -0.00134280662
+      ],
+      "xi": 1.51943159,
+      "tag_size_m": 0.16,
+      "tag_center_spacing_m": 0.21,
+      "max_reprojection_error_px": 2,
+      "ambiguity_gap_px": 0.15
+    },
+    "head_rear_left": {
+      "width": 1632,
+      "height": 1264,
+      "calibrated": true,
+      "model": "mei",
+      "K": [
+        [
+          1343.68005,
+          0,
+          812.279114
+        ],
+        [
+          0,
+          1343.78381,
+          630.882507
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "D": [
+        -0.0212086383,
+        0.235952944,
+        0.000954123738,
+        -0.00134280662
+      ],
+      "xi": 1.51943159,
+      "tag_size_m": 0.16,
+      "tag_center_spacing_m": 0.21,
+      "max_reprojection_error_px": 2,
+      "ambiguity_gap_px": 0.15
+    },
+    "chassis_right": {
+      "width": 1632,
+      "height": 1264,
+      "calibrated": true,
+      "model": "mei",
+      "K": [
+        [
+          1343.68005,
+          0,
+          812.279114
+        ],
+        [
+          0,
+          1343.78381,
+          630.882507
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "D": [
+        -0.0212086383,
+        0.235952944,
+        0.000954123738,
+        -0.00134280662
+      ],
+      "xi": 1.51943159,
+      "tag_size_m": 0.16,
+      "tag_center_spacing_m": 0.21,
+      "max_reprojection_error_px": 2,
+      "ambiguity_gap_px": 0.15
+    },
+    "head_rear_right": {
+      "width": 1632,
+      "height": 1264,
+      "calibrated": true,
+      "model": "mei",
+      "K": [
+        [
+          1343.68005,
+          0,
+          812.279114
+        ],
+        [
+          0,
+          1343.78381,
+          630.882507
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "D": [
+        -0.0212086383,
+        0.235952944,
+        0.000954123738,
+        -0.00134280662
+      ],
+      "xi": 1.51943159,
+      "tag_size_m": 0.16,
+      "tag_center_spacing_m": 0.21,
+      "max_reprojection_error_px": 2,
+      "ambiguity_gap_px": 0.15
+    }
+  },
+  "intrinsics_status": "examples_replaced_by_eeprom_at_startup",
+  "role_source": "当前ENO实机：SDK chassis_left/right为底盘后双目；头后向为head_backward_left/right。按模块名发现传感器，不使用固定sensor_id。",
+  "max_camera_skew_us": 10000,
+  "max_frame_age_s": 0.5,
+  "joint_clock_mapping": {
+    "method": "one_way_estimate",
+    "host_clock": "CLOCK_MONOTONIC",
+    "stationary_capture_only": true,
+    "hardware_validated": false
+  },
+  "motion_binding": "sdk_robot_automatic_stations_stationary_capture",
+  "initial_alignment": {
+    "enabled": true,
+    "nominal_base_from_chassis_xyyaw": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "reference": "Nominal planar chassis/SDK odometry-center relation; bootstrap only, not a calibrated TF",
+    "position_tolerance_m": 0.02,
+    "yaw_tolerance_rad": 0.03490658503988659,
+    "pair_translation_tolerance_m": 0.05,
+    "pair_rotation_tolerance_rad": 0.08726646259971647,
+    "max_board_tilt_rad": 0.2617993877991494,
+    "stable_frames": 3,
+    "max_moves": 3,
+    "timeout_s": 90.0
+  },
+  "intrinsics_source": "eeprom",
+  "intrinsics_note": "K/D/xi below are simulation examples only; hardware startup replaces them with SDK EEPROM values and records factory_intrinsics.json."
+}

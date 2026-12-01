@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Collect four-camera waist motion locally; dry-run unless --execute is set."""
+"""Launch joint calibration; retained helper functions support historical data."""
 
 import argparse
 from contextlib import ExitStack
@@ -179,11 +179,12 @@ def legacy_main():
 
 
 def main():
-    # Keep legacy helpers importable for recorded datasets, but do not silently
-    # launch the obsolete fixed-base plan or its rear-channel camera mapping.
-    from real.Head_Chassis_calibration.front_sim_to_real import main as front_main
-
-    front_main()
+    # Keep recorded-dataset helpers importable; the entry now owns the complete
+    # migrated reference workflow, whose Start action is in the calibration UI.
+    import sys
+    import subprocess
+    launcher = Path(__file__).resolve().parents[2]/'joint_calibration/tools/launch.py'
+    raise SystemExit(subprocess.call([sys.executable,str(launcher),'hardware',*sys.argv[1:]]))
 
 
 if __name__ == "__main__":

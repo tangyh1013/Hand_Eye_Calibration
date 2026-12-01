@@ -1,0 +1,78 @@
+{
+  "port": 8088,
+  "freshness_seconds": 5.0,
+  "stable_frames": 3,
+  "guide_bounds": [
+    0.08,
+    0.08,
+    0.92,
+    0.92
+  ],
+  "guide_bounds_by_mount": {
+    "chassis": [
+      0.15,
+      0.04,
+      0.52,
+      0.38
+    ],
+    "head": [
+      0.29,
+      0.34,
+      0.65,
+      0.7
+    ]
+  },
+  "minimum_board_width_fraction": 0.15,
+  "preview_face_size": 640,
+  "mode": "simulation",
+  "guide_bounds_by_camera": {
+    "chassis_front_left": [
+      0.14,
+      0.21,
+      0.51,
+      0.55
+    ],
+    "chassis_front_right": [
+      0.14,
+      0.21,
+      0.51,
+      0.55
+    ],
+    "head_front_left": [
+      0.22,
+      0.44,
+      0.58,
+      0.8
+    ],
+    "head_front_right": [
+      0.22,
+      0.44,
+      0.58,
+      0.8
+    ],
+    "chassis_left": [
+      0.14,
+      0.21,
+      0.51,
+      0.55
+    ],
+    "chassis_right": [
+      0.14,
+      0.21,
+      0.51,
+      0.55
+    ],
+    "head_rear_left": [
+      0.16,
+      0.26,
+      0.52,
+      0.62
+    ],
+    "head_rear_right": [
+      0.16,
+      0.26,
+      0.52,
+      0.62
+    ]
+  }
+}

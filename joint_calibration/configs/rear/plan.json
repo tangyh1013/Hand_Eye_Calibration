@@ -1,0 +1,2498 @@
+[
+  {
+    "id": "rear_floor_position0_pose00",
+    "position_id": 0,
+    "board_id": 0,
+    "station_id": 0,
+    "split": "train",
+    "q_rad": [
+      0.1708621356615483,
+      -1.0403268340195697,
+      0.468038970359439,
+      0.025522337255080574
+    ],
+    "ik_reference_target": {
+      "x_m": -0.09,
+      "z_m": 0.72,
+      "pitch_deg": -25.0,
+      "yaw_deg": 1.4623222080256233,
+      "elbow": 1
+    },
+    "station": {
+      "id": 0,
+      "distance_axis_m": 1.8,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position0_pose03",
+    "position_id": 0,
+    "board_id": 0,
+    "station_id": 0,
+    "split": "validation",
+    "q_rad": [
+      0.34609886671163315,
+      -1.309138231052226,
+      0.5616136363420103,
+      0.025522337255080574
+    ],
+    "ik_reference_target": {
+      "x_m": -0.09,
+      "z_m": 0.82,
+      "pitch_deg": -25.0,
+      "yaw_deg": 1.4623222080256233,
+      "elbow": 1
+    },
+    "station": {
+      "id": 0,
+      "distance_axis_m": 1.8,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position0_pose06",
+    "position_id": 0,
+    "board_id": 0,
+    "station_id": 0,
+    "split": "train",
+    "q_rad": [
+      0.1223648606220511,
+      -0.708758496604228,
+      0.18496790798359442,
+      0.20005526245451352
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.62,
+      "pitch_deg": -25.0,
+      "yaw_deg": 11.462322208025624,
+      "elbow": 1
+    },
+    "station": {
+      "id": 0,
+      "distance_axis_m": 1.8,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position0_pose09",
+    "position_id": 0,
+    "board_id": 0,
+    "station_id": 0,
+    "split": "train",
+    "q_rad": [
+      0.2768222139248784,
+      -0.9511722982810435,
+      0.2729243563575827,
+      0.20005526245451352
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.72,
+      "pitch_deg": -25.0,
+      "yaw_deg": 11.462322208025624,
+      "elbow": 1
+    },
+    "station": {
+      "id": 0,
+      "distance_axis_m": 1.8,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position0_pose12",
+    "position_id": 0,
+    "board_id": 0,
+    "station_id": 0,
+    "split": "train",
+    "q_rad": [
+      0.43375078263433897,
+      -1.2223334502782324,
+      0.38715693964531095,
+      0.37458818765394647
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.82,
+      "pitch_deg": -25.0,
+      "yaw_deg": 21.462322208025622,
+      "elbow": 1
+    },
+    "station": {
+      "id": 0,
+      "distance_axis_m": 1.8,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position0_pose15",
+    "position_id": 0,
+    "board_id": 0,
+    "station_id": 0,
+    "split": "validation",
+    "q_rad": [
+      0.2875961992443212,
+      -0.6495765041562955,
+      -0.039445423086608145,
+      0.37458818765394647
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.62,
+      "pitch_deg": -25.0,
+      "yaw_deg": 21.462322208025622,
+      "elbow": 1
+    },
+    "station": {
+      "id": 0,
+      "distance_axis_m": 1.8,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position0_pose18",
+    "position_id": 0,
+    "board_id": 0,
+    "station_id": 0,
+    "split": "train",
+    "q_rad": [
+      0.4116567734512886,
+      -0.89828016222724,
+      0.08519766077736901,
+      0.5491211128533795
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.72,
+      "pitch_deg": -25.0,
+      "yaw_deg": 31.46232220802563,
+      "elbow": 1
+    },
+    "station": {
+      "id": 0,
+      "distance_axis_m": 1.8,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position0_pose21",
+    "position_id": 0,
+    "board_id": 0,
+    "station_id": 0,
+    "split": "train",
+    "q_rad": [
+      0.5460076202115967,
+      -1.171841276984759,
+      0.22440792877457993,
+      0.5491211128533795
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.82,
+      "pitch_deg": -25.0,
+      "yaw_deg": 31.46232220802563,
+      "elbow": 1
+    },
+    "station": {
+      "id": 0,
+      "distance_axis_m": 1.8,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position0_pose01",
+    "position_id": 0,
+    "board_id": 1,
+    "station_id": 1,
+    "split": "train",
+    "q_rad": [
+      0.15284728726664687,
+      -1.0437343804713168,
+      0.6639942904055205,
+      -0.18391717298423899
+    ],
+    "ik_reference_target": {
+      "x_m": -0.09,
+      "z_m": 0.72,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": -10.537677791974378,
+      "elbow": 1
+    },
+    "station": {
+      "id": 1,
+      "distance_axis_m": 1.8,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position0_pose04",
+    "position_id": 0,
+    "board_id": 1,
+    "station_id": 1,
+    "split": "train",
+    "q_rad": [
+      0.32980862948318324,
+      -1.3106770397933833,
+      0.7539756075110506,
+      -0.18391717298423899
+    ],
+    "ik_reference_target": {
+      "x_m": -0.09,
+      "z_m": 0.82,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": -10.537677791974378,
+      "elbow": 1
+    },
+    "station": {
+      "id": 1,
+      "distance_axis_m": 1.8,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position0_pose07",
+    "position_id": 0,
+    "board_id": 1,
+    "station_id": 1,
+    "split": "validation",
+    "q_rad": [
+      0.09792143960255473,
+      -0.7095371520576097,
+      0.38472290965590555,
+      -0.009384247784806038
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.62,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": -0.5376777919743779,
+      "elbow": 1
+    },
+    "station": {
+      "id": 1,
+      "distance_axis_m": 1.8,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position0_pose10",
+    "position_id": 0,
+    "board_id": 1,
+    "station_id": 1,
+    "split": "train",
+    "q_rad": [
+      0.2556934828504529,
+      -0.9499880867672001,
+      0.4674018011175978,
+      -0.009384247784806038
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.72,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": -0.5376777919743779,
+      "elbow": 1
+    },
+    "station": {
+      "id": 1,
+      "distance_axis_m": 1.8,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position0_pose13",
+    "position_id": 0,
+    "board_id": 1,
+    "station_id": 1,
+    "split": "train",
+    "q_rad": [
+      0.414842619098875,
+      -1.219380027117117,
+      0.5776446052190924,
+      0.1651486774146269
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.82,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": 9.462322208025622,
+      "elbow": 1
+    },
+    "station": {
+      "id": 1,
+      "distance_axis_m": 1.8,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position0_pose16",
+    "position_id": 0,
+    "board_id": 1,
+    "station_id": 1,
+    "split": "train",
+    "q_rad": [
+      0.2602617502055149,
+      -0.6450160633638928,
+      0.15786151035922852,
+      0.1651486774146269
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.62,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": 9.462322208025622,
+      "elbow": 1
+    },
+    "station": {
+      "id": 1,
+      "distance_axis_m": 1.8,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position0_pose19",
+    "position_id": 0,
+    "board_id": 1,
+    "station_id": 1,
+    "split": "validation",
+    "q_rad": [
+      0.3882642512326462,
+      -0.8923265753770182,
+      0.27716952134522255,
+      0.3396816026140599
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.72,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": 19.462322208025622,
+      "elbow": 1
+    },
+    "station": {
+      "id": 1,
+      "distance_axis_m": 1.8,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position0_pose22",
+    "position_id": 0,
+    "board_id": 1,
+    "station_id": 1,
+    "split": "train",
+    "q_rad": [
+      0.5250876925389951,
+      -1.164387190553555,
+      0.4124066952154104,
+      0.3396816026140599
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.82,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": 19.462322208025622,
+      "elbow": 1
+    },
+    "station": {
+      "id": 1,
+      "distance_axis_m": 1.8,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position0_pose02",
+    "position_id": 0,
+    "board_id": 2,
+    "station_id": 2,
+    "split": "train",
+    "q_rad": [
+      0.13822849144349503,
+      -1.053375268361879,
+      0.8627868993186674,
+      -0.39335668322355855
+    ],
+    "ik_reference_target": {
+      "x_m": -0.09,
+      "z_m": 0.72,
+      "pitch_deg": -5.0,
+      "yaw_deg": -22.537677791974378,
+      "elbow": 1
+    },
+    "station": {
+      "id": 2,
+      "distance_axis_m": 1.8,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position0_pose05",
+    "position_id": 0,
+    "board_id": 2,
+    "station_id": 2,
+    "split": "train",
+    "q_rad": [
+      0.3170577920474593,
+      -1.3192726014384812,
+      0.9498549317913054,
+      -0.39335668322355855
+    ],
+    "ik_reference_target": {
+      "x_m": -0.09,
+      "z_m": 0.82,
+      "pitch_deg": -5.0,
+      "yaw_deg": -22.537677791974378,
+      "elbow": 1
+    },
+    "station": {
+      "id": 2,
+      "distance_axis_m": 1.8,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position0_pose08",
+    "position_id": 0,
+    "board_id": 2,
+    "station_id": 2,
+    "split": "train",
+    "q_rad": [
+      0.07624335373880298,
+      -0.7160941425628304,
+      0.587490911224311,
+      -0.2188237580241256
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.62,
+      "pitch_deg": -5.0,
+      "yaw_deg": -12.53767779197438,
+      "elbow": 1
+    },
+    "station": {
+      "id": 2,
+      "distance_axis_m": 1.8,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position0_pose11",
+    "position_id": 0,
+    "board_id": 2,
+    "station_id": 2,
+    "split": "validation",
+    "q_rad": [
+      0.23729938087553704,
+      -0.9549588779554128,
+      0.6652996194801593,
+      -0.2188237580241256
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.72,
+      "pitch_deg": -5.0,
+      "yaw_deg": -12.53767779197438,
+      "elbow": 1
+    },
+    "station": {
+      "id": 2,
+      "distance_axis_m": 1.8,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position0_pose14",
+    "position_id": 0,
+    "board_id": 2,
+    "station_id": 2,
+    "split": "train",
+    "q_rad": [
+      0.39889284741611375,
+      -1.2232411961322354,
+      0.7719884711164051,
+      -0.04429083282469265
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.82,
+      "pitch_deg": -5.0,
+      "yaw_deg": -2.5376777919743794,
+      "elbow": 1
+    },
+    "station": {
+      "id": 2,
+      "distance_axis_m": 1.8,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position0_pose17",
+    "position_id": 0,
+    "board_id": 2,
+    "station_id": 2,
+    "split": "train",
+    "q_rad": [
+      0.2345486456773913,
+      -0.6462154062142687,
+      0.35930688293716084,
+      -0.04429083282469265
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.62,
+      "pitch_deg": -5.0,
+      "yaw_deg": -2.5376777919743794,
+      "elbow": 1
+    },
+    "station": {
+      "id": 2,
+      "distance_axis_m": 1.8,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position0_pose20",
+    "position_id": 0,
+    "board_id": 2,
+    "station_id": 2,
+    "split": "train",
+    "q_rad": [
+      0.36680298451685367,
+      -0.8924111909664152,
+      0.473248328849845,
+      0.13024209237474033
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.72,
+      "pitch_deg": -5.0,
+      "yaw_deg": 7.462322208025622,
+      "elbow": 1
+    },
+    "station": {
+      "id": 2,
+      "distance_axis_m": 1.8,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position0_pose23",
+    "position_id": 0,
+    "board_id": 2,
+    "station_id": 2,
+    "split": "validation",
+    "q_rad": [
+      0.5065043306618042,
+      -1.1635439930157523,
+      0.6046797847542316,
+      0.3047750175741733
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.82,
+      "pitch_deg": -5.0,
+      "yaw_deg": 17.462322208025622,
+      "elbow": 1
+    },
+    "station": {
+      "id": 2,
+      "distance_axis_m": 1.8,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position1_pose00",
+    "position_id": 1,
+    "board_id": 3,
+    "station_id": 3,
+    "split": "train",
+    "q_rad": [
+      0.1708621356615483,
+      -1.0403268340195697,
+      0.468038970359439,
+      -0.30477501757417286
+    ],
+    "ik_reference_target": {
+      "x_m": -0.09,
+      "z_m": 0.72,
+      "pitch_deg": -25.0,
+      "yaw_deg": -17.462322208025597,
+      "elbow": 1
+    },
+    "station": {
+      "id": 3,
+      "distance_axis_m": 1.8,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position1_pose03",
+    "position_id": 1,
+    "board_id": 3,
+    "station_id": 3,
+    "split": "validation",
+    "q_rad": [
+      0.34609886671163315,
+      -1.309138231052226,
+      0.5616136363420103,
+      -0.30477501757417286
+    ],
+    "ik_reference_target": {
+      "x_m": -0.09,
+      "z_m": 0.82,
+      "pitch_deg": -25.0,
+      "yaw_deg": -17.462322208025597,
+      "elbow": 1
+    },
+    "station": {
+      "id": 3,
+      "distance_axis_m": 1.8,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position1_pose06",
+    "position_id": 1,
+    "board_id": 3,
+    "station_id": 3,
+    "split": "train",
+    "q_rad": [
+      0.1223648606220511,
+      -0.708758496604228,
+      0.18496790798359442,
+      -0.13024209237473988
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.62,
+      "pitch_deg": -25.0,
+      "yaw_deg": -7.462322208025597,
+      "elbow": 1
+    },
+    "station": {
+      "id": 3,
+      "distance_axis_m": 1.8,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position1_pose09",
+    "position_id": 1,
+    "board_id": 3,
+    "station_id": 3,
+    "split": "train",
+    "q_rad": [
+      0.2768222139248784,
+      -0.9511722982810435,
+      0.2729243563575827,
+      -0.13024209237473988
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.72,
+      "pitch_deg": -25.0,
+      "yaw_deg": -7.462322208025597,
+      "elbow": 1
+    },
+    "station": {
+      "id": 3,
+      "distance_axis_m": 1.8,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position1_pose12",
+    "position_id": 1,
+    "board_id": 3,
+    "station_id": 3,
+    "split": "train",
+    "q_rad": [
+      0.43375078263433897,
+      -1.2223334502782324,
+      0.38715693964531095,
+      0.044290832824693094
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.82,
+      "pitch_deg": -25.0,
+      "yaw_deg": 2.5376777919744047,
+      "elbow": 1
+    },
+    "station": {
+      "id": 3,
+      "distance_axis_m": 1.8,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position1_pose15",
+    "position_id": 1,
+    "board_id": 3,
+    "station_id": 3,
+    "split": "validation",
+    "q_rad": [
+      0.2875961992443212,
+      -0.6495765041562955,
+      -0.039445423086608145,
+      0.044290832824693094
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.62,
+      "pitch_deg": -25.0,
+      "yaw_deg": 2.5376777919744047,
+      "elbow": 1
+    },
+    "station": {
+      "id": 3,
+      "distance_axis_m": 1.8,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position1_pose18",
+    "position_id": 1,
+    "board_id": 3,
+    "station_id": 3,
+    "split": "train",
+    "q_rad": [
+      0.4116567734512886,
+      -0.89828016222724,
+      0.08519766077736901,
+      0.21882375802412604
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.72,
+      "pitch_deg": -25.0,
+      "yaw_deg": 12.537677791974405,
+      "elbow": 1
+    },
+    "station": {
+      "id": 3,
+      "distance_axis_m": 1.8,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position1_pose21",
+    "position_id": 1,
+    "board_id": 3,
+    "station_id": 3,
+    "split": "train",
+    "q_rad": [
+      0.5460076202115967,
+      -1.171841276984759,
+      0.22440792877457993,
+      0.21882375802412604
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.82,
+      "pitch_deg": -25.0,
+      "yaw_deg": 12.537677791974405,
+      "elbow": 1
+    },
+    "station": {
+      "id": 3,
+      "distance_axis_m": 1.8,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position1_pose01",
+    "position_id": 1,
+    "board_id": 4,
+    "station_id": 4,
+    "split": "train",
+    "q_rad": [
+      0.15284728726664687,
+      -1.0437343804713168,
+      0.6639942904055205,
+      -0.5142145278134924
+    ],
+    "ik_reference_target": {
+      "x_m": -0.09,
+      "z_m": 0.72,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": -29.4623222080256,
+      "elbow": 1
+    },
+    "station": {
+      "id": 4,
+      "distance_axis_m": 1.8,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position1_pose04",
+    "position_id": 1,
+    "board_id": 4,
+    "station_id": 4,
+    "split": "train",
+    "q_rad": [
+      0.32980862948318324,
+      -1.3106770397933833,
+      0.7539756075110506,
+      -0.5142145278134924
+    ],
+    "ik_reference_target": {
+      "x_m": -0.09,
+      "z_m": 0.82,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": -29.4623222080256,
+      "elbow": 1
+    },
+    "station": {
+      "id": 4,
+      "distance_axis_m": 1.8,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position1_pose07",
+    "position_id": 1,
+    "board_id": 4,
+    "station_id": 4,
+    "split": "validation",
+    "q_rad": [
+      0.09792143960255473,
+      -0.7095371520576097,
+      0.38472290965590555,
+      -0.33968160261405944
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.62,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": -19.462322208025597,
+      "elbow": 1
+    },
+    "station": {
+      "id": 4,
+      "distance_axis_m": 1.8,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position1_pose10",
+    "position_id": 1,
+    "board_id": 4,
+    "station_id": 4,
+    "split": "train",
+    "q_rad": [
+      0.2556934828504529,
+      -0.9499880867672001,
+      0.4674018011175978,
+      -0.33968160261405944
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.72,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": -19.462322208025597,
+      "elbow": 1
+    },
+    "station": {
+      "id": 4,
+      "distance_axis_m": 1.8,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position1_pose13",
+    "position_id": 1,
+    "board_id": 4,
+    "station_id": 4,
+    "split": "train",
+    "q_rad": [
+      0.414842619098875,
+      -1.219380027117117,
+      0.5776446052190924,
+      -0.16514867741462647
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.82,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": -9.462322208025597,
+      "elbow": 1
+    },
+    "station": {
+      "id": 4,
+      "distance_axis_m": 1.8,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position1_pose16",
+    "position_id": 1,
+    "board_id": 4,
+    "station_id": 4,
+    "split": "train",
+    "q_rad": [
+      0.2602617502055149,
+      -0.6450160633638928,
+      0.15786151035922852,
+      -0.16514867741462647
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.62,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": -9.462322208025597,
+      "elbow": 1
+    },
+    "station": {
+      "id": 4,
+      "distance_axis_m": 1.8,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position1_pose19",
+    "position_id": 1,
+    "board_id": 4,
+    "station_id": 4,
+    "split": "validation",
+    "q_rad": [
+      0.3882642512326462,
+      -0.8923265753770182,
+      0.27716952134522255,
+      0.009384247784806482
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.72,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": 0.5376777919744034,
+      "elbow": 1
+    },
+    "station": {
+      "id": 4,
+      "distance_axis_m": 1.8,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position1_pose22",
+    "position_id": 1,
+    "board_id": 4,
+    "station_id": 4,
+    "split": "train",
+    "q_rad": [
+      0.5250876925389951,
+      -1.164387190553555,
+      0.4124066952154104,
+      0.009384247784806482
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.82,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": 0.5376777919744034,
+      "elbow": 1
+    },
+    "station": {
+      "id": 4,
+      "distance_axis_m": 1.8,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position1_pose02",
+    "position_id": 1,
+    "board_id": 5,
+    "station_id": 5,
+    "split": "train",
+    "q_rad": [
+      0.13822849144349503,
+      -1.053375268361879,
+      0.8627868993186674,
+      -0.723654038052812
+    ],
+    "ik_reference_target": {
+      "x_m": -0.09,
+      "z_m": 0.72,
+      "pitch_deg": -5.0,
+      "yaw_deg": -41.462322208025604,
+      "elbow": 1
+    },
+    "station": {
+      "id": 5,
+      "distance_axis_m": 1.8,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position1_pose05",
+    "position_id": 1,
+    "board_id": 5,
+    "station_id": 5,
+    "split": "train",
+    "q_rad": [
+      0.3170577920474593,
+      -1.3192726014384812,
+      0.9498549317913054,
+      -0.723654038052812
+    ],
+    "ik_reference_target": {
+      "x_m": -0.09,
+      "z_m": 0.82,
+      "pitch_deg": -5.0,
+      "yaw_deg": -41.462322208025604,
+      "elbow": 1
+    },
+    "station": {
+      "id": 5,
+      "distance_axis_m": 1.8,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position1_pose08",
+    "position_id": 1,
+    "board_id": 5,
+    "station_id": 5,
+    "split": "train",
+    "q_rad": [
+      0.07624335373880298,
+      -0.7160941425628304,
+      0.587490911224311,
+      -0.5491211128533791
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.62,
+      "pitch_deg": -5.0,
+      "yaw_deg": -31.4623222080256,
+      "elbow": 1
+    },
+    "station": {
+      "id": 5,
+      "distance_axis_m": 1.8,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position1_pose11",
+    "position_id": 1,
+    "board_id": 5,
+    "station_id": 5,
+    "split": "validation",
+    "q_rad": [
+      0.23729938087553704,
+      -0.9549588779554128,
+      0.6652996194801593,
+      -0.5491211128533791
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.72,
+      "pitch_deg": -5.0,
+      "yaw_deg": -31.4623222080256,
+      "elbow": 1
+    },
+    "station": {
+      "id": 5,
+      "distance_axis_m": 1.8,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position1_pose14",
+    "position_id": 1,
+    "board_id": 5,
+    "station_id": 5,
+    "split": "train",
+    "q_rad": [
+      0.39889284741611375,
+      -1.2232411961322354,
+      0.7719884711164051,
+      -0.374588187653946
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.82,
+      "pitch_deg": -5.0,
+      "yaw_deg": -21.462322208025597,
+      "elbow": 1
+    },
+    "station": {
+      "id": 5,
+      "distance_axis_m": 1.8,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position1_pose17",
+    "position_id": 1,
+    "board_id": 5,
+    "station_id": 5,
+    "split": "train",
+    "q_rad": [
+      0.2345486456773913,
+      -0.6462154062142687,
+      0.35930688293716084,
+      -0.374588187653946
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.62,
+      "pitch_deg": -5.0,
+      "yaw_deg": -21.462322208025597,
+      "elbow": 1
+    },
+    "station": {
+      "id": 5,
+      "distance_axis_m": 1.8,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position1_pose20",
+    "position_id": 1,
+    "board_id": 5,
+    "station_id": 5,
+    "split": "train",
+    "q_rad": [
+      0.36680298451685367,
+      -0.8924111909664152,
+      0.473248328849845,
+      -0.20005526245451308
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.72,
+      "pitch_deg": -5.0,
+      "yaw_deg": -11.462322208025597,
+      "elbow": 1
+    },
+    "station": {
+      "id": 5,
+      "distance_axis_m": 1.8,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position1_pose23",
+    "position_id": 1,
+    "board_id": 5,
+    "station_id": 5,
+    "split": "validation",
+    "q_rad": [
+      0.5065043306618042,
+      -1.1635439930157523,
+      0.6046797847542316,
+      -0.02552233725508013
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.82,
+      "pitch_deg": -5.0,
+      "yaw_deg": -1.4623222080255978,
+      "elbow": 1
+    },
+    "station": {
+      "id": 5,
+      "distance_axis_m": 1.8,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position2_pose00",
+    "position_id": 2,
+    "board_id": 6,
+    "station_id": 6,
+    "split": "train",
+    "q_rad": [
+      0.1708621356615483,
+      -1.0403268340195697,
+      0.468038970359439,
+      0.002270714444617683
+    ],
+    "ik_reference_target": {
+      "x_m": -0.09,
+      "z_m": 0.72,
+      "pitch_deg": -25.0,
+      "yaw_deg": 0.13010235415598595,
+      "elbow": 1
+    },
+    "station": {
+      "id": 6,
+      "distance_axis_m": 2.1,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position2_pose03",
+    "position_id": 2,
+    "board_id": 6,
+    "station_id": 6,
+    "split": "validation",
+    "q_rad": [
+      0.34609886671163315,
+      -1.309138231052226,
+      0.5616136363420103,
+      0.002270714444617683
+    ],
+    "ik_reference_target": {
+      "x_m": -0.09,
+      "z_m": 0.82,
+      "pitch_deg": -25.0,
+      "yaw_deg": 0.13010235415598595,
+      "elbow": 1
+    },
+    "station": {
+      "id": 6,
+      "distance_axis_m": 2.1,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position2_pose06",
+    "position_id": 2,
+    "board_id": 6,
+    "station_id": 6,
+    "split": "train",
+    "q_rad": [
+      0.1223648606220511,
+      -0.708758496604228,
+      0.18496790798359442,
+      0.17680363964405063
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.62,
+      "pitch_deg": -25.0,
+      "yaw_deg": 10.130102354155985,
+      "elbow": 1
+    },
+    "station": {
+      "id": 6,
+      "distance_axis_m": 2.1,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position2_pose09",
+    "position_id": 2,
+    "board_id": 6,
+    "station_id": 6,
+    "split": "train",
+    "q_rad": [
+      0.2768222139248784,
+      -0.9511722982810435,
+      0.2729243563575827,
+      0.17680363964405063
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.72,
+      "pitch_deg": -25.0,
+      "yaw_deg": 10.130102354155985,
+      "elbow": 1
+    },
+    "station": {
+      "id": 6,
+      "distance_axis_m": 2.1,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position2_pose12",
+    "position_id": 2,
+    "board_id": 6,
+    "station_id": 6,
+    "split": "train",
+    "q_rad": [
+      0.43375078263433897,
+      -1.2223334502782324,
+      0.38715693964531095,
+      0.3513365648434836
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.82,
+      "pitch_deg": -25.0,
+      "yaw_deg": 20.130102354155987,
+      "elbow": 1
+    },
+    "station": {
+      "id": 6,
+      "distance_axis_m": 2.1,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position2_pose15",
+    "position_id": 2,
+    "board_id": 6,
+    "station_id": 6,
+    "split": "validation",
+    "q_rad": [
+      0.2875961992443212,
+      -0.6495765041562955,
+      -0.039445423086608145,
+      0.3513365648434836
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.62,
+      "pitch_deg": -25.0,
+      "yaw_deg": 20.130102354155987,
+      "elbow": 1
+    },
+    "station": {
+      "id": 6,
+      "distance_axis_m": 2.1,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position2_pose18",
+    "position_id": 2,
+    "board_id": 6,
+    "station_id": 6,
+    "split": "train",
+    "q_rad": [
+      0.4116567734512886,
+      -0.89828016222724,
+      0.08519766077736901,
+      0.5258694900429166
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.72,
+      "pitch_deg": -25.0,
+      "yaw_deg": 30.13010235415599,
+      "elbow": 1
+    },
+    "station": {
+      "id": 6,
+      "distance_axis_m": 2.1,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position2_pose21",
+    "position_id": 2,
+    "board_id": 6,
+    "station_id": 6,
+    "split": "train",
+    "q_rad": [
+      0.5460076202115967,
+      -1.171841276984759,
+      0.22440792877457993,
+      0.5258694900429166
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.82,
+      "pitch_deg": -25.0,
+      "yaw_deg": 30.13010235415599,
+      "elbow": 1
+    },
+    "station": {
+      "id": 6,
+      "distance_axis_m": 2.1,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position2_pose01",
+    "position_id": 2,
+    "board_id": 7,
+    "station_id": 7,
+    "split": "train",
+    "q_rad": [
+      0.15284728726664687,
+      -1.0437343804713168,
+      0.6639942904055205,
+      -0.20716879579470188
+    ],
+    "ik_reference_target": {
+      "x_m": -0.09,
+      "z_m": 0.72,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": -11.869897645844015,
+      "elbow": 1
+    },
+    "station": {
+      "id": 7,
+      "distance_axis_m": 2.1,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position2_pose04",
+    "position_id": 2,
+    "board_id": 7,
+    "station_id": 7,
+    "split": "train",
+    "q_rad": [
+      0.32980862948318324,
+      -1.3106770397933833,
+      0.7539756075110506,
+      -0.20716879579470188
+    ],
+    "ik_reference_target": {
+      "x_m": -0.09,
+      "z_m": 0.82,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": -11.869897645844015,
+      "elbow": 1
+    },
+    "station": {
+      "id": 7,
+      "distance_axis_m": 2.1,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position2_pose07",
+    "position_id": 2,
+    "board_id": 7,
+    "station_id": 7,
+    "split": "validation",
+    "q_rad": [
+      0.09792143960255473,
+      -0.7095371520576097,
+      0.38472290965590555,
+      -0.03263587059526893
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.62,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": -1.8698976458440153,
+      "elbow": 1
+    },
+    "station": {
+      "id": 7,
+      "distance_axis_m": 2.1,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position2_pose10",
+    "position_id": 2,
+    "board_id": 7,
+    "station_id": 7,
+    "split": "train",
+    "q_rad": [
+      0.2556934828504529,
+      -0.9499880867672001,
+      0.4674018011175978,
+      -0.03263587059526893
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.72,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": -1.8698976458440153,
+      "elbow": 1
+    },
+    "station": {
+      "id": 7,
+      "distance_axis_m": 2.1,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position2_pose13",
+    "position_id": 2,
+    "board_id": 7,
+    "station_id": 7,
+    "split": "train",
+    "q_rad": [
+      0.414842619098875,
+      -1.219380027117117,
+      0.5776446052190924,
+      0.14189705460416402
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.82,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": 8.130102354155985,
+      "elbow": 1
+    },
+    "station": {
+      "id": 7,
+      "distance_axis_m": 2.1,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position2_pose16",
+    "position_id": 2,
+    "board_id": 7,
+    "station_id": 7,
+    "split": "train",
+    "q_rad": [
+      0.2602617502055149,
+      -0.6450160633638928,
+      0.15786151035922852,
+      0.14189705460416402
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.62,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": 8.130102354155985,
+      "elbow": 1
+    },
+    "station": {
+      "id": 7,
+      "distance_axis_m": 2.1,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position2_pose19",
+    "position_id": 2,
+    "board_id": 7,
+    "station_id": 7,
+    "split": "validation",
+    "q_rad": [
+      0.3882642512326462,
+      -0.8923265753770182,
+      0.27716952134522255,
+      0.316429979803597
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.72,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": 18.130102354155987,
+      "elbow": 1
+    },
+    "station": {
+      "id": 7,
+      "distance_axis_m": 2.1,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position2_pose22",
+    "position_id": 2,
+    "board_id": 7,
+    "station_id": 7,
+    "split": "train",
+    "q_rad": [
+      0.5250876925389951,
+      -1.164387190553555,
+      0.4124066952154104,
+      0.316429979803597
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.82,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": 18.130102354155987,
+      "elbow": 1
+    },
+    "station": {
+      "id": 7,
+      "distance_axis_m": 2.1,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position2_pose02",
+    "position_id": 2,
+    "board_id": 8,
+    "station_id": 8,
+    "split": "train",
+    "q_rad": [
+      0.13822849144349503,
+      -1.053375268361879,
+      0.8627868993186674,
+      -0.41660830603402144
+    ],
+    "ik_reference_target": {
+      "x_m": -0.09,
+      "z_m": 0.72,
+      "pitch_deg": -5.0,
+      "yaw_deg": -23.869897645844016,
+      "elbow": 1
+    },
+    "station": {
+      "id": 8,
+      "distance_axis_m": 2.1,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position2_pose05",
+    "position_id": 2,
+    "board_id": 8,
+    "station_id": 8,
+    "split": "train",
+    "q_rad": [
+      0.3170577920474593,
+      -1.3192726014384812,
+      0.9498549317913054,
+      -0.41660830603402144
+    ],
+    "ik_reference_target": {
+      "x_m": -0.09,
+      "z_m": 0.82,
+      "pitch_deg": -5.0,
+      "yaw_deg": -23.869897645844016,
+      "elbow": 1
+    },
+    "station": {
+      "id": 8,
+      "distance_axis_m": 2.1,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position2_pose08",
+    "position_id": 2,
+    "board_id": 8,
+    "station_id": 8,
+    "split": "train",
+    "q_rad": [
+      0.07624335373880298,
+      -0.7160941425628304,
+      0.587490911224311,
+      -0.2420753808345885
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.62,
+      "pitch_deg": -5.0,
+      "yaw_deg": -13.869897645844016,
+      "elbow": 1
+    },
+    "station": {
+      "id": 8,
+      "distance_axis_m": 2.1,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position2_pose11",
+    "position_id": 2,
+    "board_id": 8,
+    "station_id": 8,
+    "split": "validation",
+    "q_rad": [
+      0.23729938087553704,
+      -0.9549588779554128,
+      0.6652996194801593,
+      -0.2420753808345885
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.72,
+      "pitch_deg": -5.0,
+      "yaw_deg": -13.869897645844016,
+      "elbow": 1
+    },
+    "station": {
+      "id": 8,
+      "distance_axis_m": 2.1,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position2_pose14",
+    "position_id": 2,
+    "board_id": 8,
+    "station_id": 8,
+    "split": "train",
+    "q_rad": [
+      0.39889284741611375,
+      -1.2232411961322354,
+      0.7719884711164051,
+      -0.06754245563515554
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.82,
+      "pitch_deg": -5.0,
+      "yaw_deg": -3.8698976458440164,
+      "elbow": 1
+    },
+    "station": {
+      "id": 8,
+      "distance_axis_m": 2.1,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position2_pose17",
+    "position_id": 2,
+    "board_id": 8,
+    "station_id": 8,
+    "split": "train",
+    "q_rad": [
+      0.2345486456773913,
+      -0.6462154062142687,
+      0.35930688293716084,
+      -0.06754245563515554
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.62,
+      "pitch_deg": -5.0,
+      "yaw_deg": -3.8698976458440164,
+      "elbow": 1
+    },
+    "station": {
+      "id": 8,
+      "distance_axis_m": 2.1,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position2_pose20",
+    "position_id": 2,
+    "board_id": 8,
+    "station_id": 8,
+    "split": "train",
+    "q_rad": [
+      0.36680298451685367,
+      -0.8924111909664152,
+      0.473248328849845,
+      0.10699046956427744
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.72,
+      "pitch_deg": -5.0,
+      "yaw_deg": 6.1301023541559845,
+      "elbow": 1
+    },
+    "station": {
+      "id": 8,
+      "distance_axis_m": 2.1,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position2_pose23",
+    "position_id": 2,
+    "board_id": 8,
+    "station_id": 8,
+    "split": "validation",
+    "q_rad": [
+      0.5065043306618042,
+      -1.1635439930157523,
+      0.6046797847542316,
+      0.28152339476371036
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.82,
+      "pitch_deg": -5.0,
+      "yaw_deg": 16.130102354155984,
+      "elbow": 1
+    },
+    "station": {
+      "id": 8,
+      "distance_axis_m": 2.1,
+      "lateral_m": -0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position3_pose00",
+    "position_id": 3,
+    "board_id": 9,
+    "station_id": 9,
+    "split": "train",
+    "q_rad": [
+      0.1708621356615483,
+      -1.0403268340195697,
+      0.468038970359439,
+      -0.2815233947637099
+    ],
+    "ik_reference_target": {
+      "x_m": -0.09,
+      "z_m": 0.72,
+      "pitch_deg": -25.0,
+      "yaw_deg": -16.13010235415596,
+      "elbow": 1
+    },
+    "station": {
+      "id": 9,
+      "distance_axis_m": 2.1,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position3_pose03",
+    "position_id": 3,
+    "board_id": 9,
+    "station_id": 9,
+    "split": "validation",
+    "q_rad": [
+      0.34609886671163315,
+      -1.309138231052226,
+      0.5616136363420103,
+      -0.2815233947637099
+    ],
+    "ik_reference_target": {
+      "x_m": -0.09,
+      "z_m": 0.82,
+      "pitch_deg": -25.0,
+      "yaw_deg": -16.13010235415596,
+      "elbow": 1
+    },
+    "station": {
+      "id": 9,
+      "distance_axis_m": 2.1,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position3_pose06",
+    "position_id": 3,
+    "board_id": 9,
+    "station_id": 9,
+    "split": "train",
+    "q_rad": [
+      0.1223648606220511,
+      -0.708758496604228,
+      0.18496790798359442,
+      -0.10699046956427699
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.62,
+      "pitch_deg": -25.0,
+      "yaw_deg": -6.13010235415596,
+      "elbow": 1
+    },
+    "station": {
+      "id": 9,
+      "distance_axis_m": 2.1,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position3_pose09",
+    "position_id": 3,
+    "board_id": 9,
+    "station_id": 9,
+    "split": "train",
+    "q_rad": [
+      0.2768222139248784,
+      -0.9511722982810435,
+      0.2729243563575827,
+      -0.10699046956427699
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.72,
+      "pitch_deg": -25.0,
+      "yaw_deg": -6.13010235415596,
+      "elbow": 1
+    },
+    "station": {
+      "id": 9,
+      "distance_axis_m": 2.1,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position3_pose12",
+    "position_id": 3,
+    "board_id": 9,
+    "station_id": 9,
+    "split": "train",
+    "q_rad": [
+      0.43375078263433897,
+      -1.2223334502782324,
+      0.38715693964531095,
+      0.06754245563515598
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.82,
+      "pitch_deg": -25.0,
+      "yaw_deg": 3.869897645844042,
+      "elbow": 1
+    },
+    "station": {
+      "id": 9,
+      "distance_axis_m": 2.1,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position3_pose15",
+    "position_id": 3,
+    "board_id": 9,
+    "station_id": 9,
+    "split": "validation",
+    "q_rad": [
+      0.2875961992443212,
+      -0.6495765041562955,
+      -0.039445423086608145,
+      0.06754245563515598
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.62,
+      "pitch_deg": -25.0,
+      "yaw_deg": 3.869897645844042,
+      "elbow": 1
+    },
+    "station": {
+      "id": 9,
+      "distance_axis_m": 2.1,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position3_pose18",
+    "position_id": 3,
+    "board_id": 9,
+    "station_id": 9,
+    "split": "train",
+    "q_rad": [
+      0.4116567734512886,
+      -0.89828016222724,
+      0.08519766077736901,
+      0.24207538083458893
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.72,
+      "pitch_deg": -25.0,
+      "yaw_deg": 13.869897645844041,
+      "elbow": 1
+    },
+    "station": {
+      "id": 9,
+      "distance_axis_m": 2.1,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position3_pose21",
+    "position_id": 3,
+    "board_id": 9,
+    "station_id": 9,
+    "split": "train",
+    "q_rad": [
+      0.5460076202115967,
+      -1.171841276984759,
+      0.22440792877457993,
+      0.24207538083458893
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.82,
+      "pitch_deg": -25.0,
+      "yaw_deg": 13.869897645844041,
+      "elbow": 1
+    },
+    "station": {
+      "id": 9,
+      "distance_axis_m": 2.1,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": -12
+    }
+  },
+  {
+    "id": "rear_floor_position3_pose01",
+    "position_id": 3,
+    "board_id": 10,
+    "station_id": 10,
+    "split": "train",
+    "q_rad": [
+      0.15284728726664687,
+      -1.0437343804713168,
+      0.6639942904055205,
+      -0.49096290500302947
+    ],
+    "ik_reference_target": {
+      "x_m": -0.09,
+      "z_m": 0.72,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": -28.13010235415596,
+      "elbow": 1
+    },
+    "station": {
+      "id": 10,
+      "distance_axis_m": 2.1,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position3_pose04",
+    "position_id": 3,
+    "board_id": 10,
+    "station_id": 10,
+    "split": "train",
+    "q_rad": [
+      0.32980862948318324,
+      -1.3106770397933833,
+      0.7539756075110506,
+      -0.49096290500302947
+    ],
+    "ik_reference_target": {
+      "x_m": -0.09,
+      "z_m": 0.82,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": -28.13010235415596,
+      "elbow": 1
+    },
+    "station": {
+      "id": 10,
+      "distance_axis_m": 2.1,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position3_pose07",
+    "position_id": 3,
+    "board_id": 10,
+    "station_id": 10,
+    "split": "validation",
+    "q_rad": [
+      0.09792143960255473,
+      -0.7095371520576097,
+      0.38472290965590555,
+      -0.31642997980359655
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.62,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": -18.13010235415596,
+      "elbow": 1
+    },
+    "station": {
+      "id": 10,
+      "distance_axis_m": 2.1,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position3_pose10",
+    "position_id": 3,
+    "board_id": 10,
+    "station_id": 10,
+    "split": "train",
+    "q_rad": [
+      0.2556934828504529,
+      -0.9499880867672001,
+      0.4674018011175978,
+      -0.31642997980359655
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.72,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": -18.13010235415596,
+      "elbow": 1
+    },
+    "station": {
+      "id": 10,
+      "distance_axis_m": 2.1,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position3_pose13",
+    "position_id": 3,
+    "board_id": 10,
+    "station_id": 10,
+    "split": "train",
+    "q_rad": [
+      0.414842619098875,
+      -1.219380027117117,
+      0.5776446052190924,
+      -0.14189705460416357
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.82,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": -8.130102354155959,
+      "elbow": 1
+    },
+    "station": {
+      "id": 10,
+      "distance_axis_m": 2.1,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position3_pose16",
+    "position_id": 3,
+    "board_id": 10,
+    "station_id": 10,
+    "split": "train",
+    "q_rad": [
+      0.2602617502055149,
+      -0.6450160633638928,
+      0.15786151035922852,
+      -0.14189705460416357
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.62,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": -8.130102354155959,
+      "elbow": 1
+    },
+    "station": {
+      "id": 10,
+      "distance_axis_m": 2.1,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position3_pose19",
+    "position_id": 3,
+    "board_id": 10,
+    "station_id": 10,
+    "split": "validation",
+    "q_rad": [
+      0.3882642512326462,
+      -0.8923265753770182,
+      0.27716952134522255,
+      0.03263587059526937
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.72,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": 1.8698976458440408,
+      "elbow": 1
+    },
+    "station": {
+      "id": 10,
+      "distance_axis_m": 2.1,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position3_pose22",
+    "position_id": 3,
+    "board_id": 10,
+    "station_id": 10,
+    "split": "train",
+    "q_rad": [
+      0.5250876925389951,
+      -1.164387190553555,
+      0.4124066952154104,
+      0.03263587059526937
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.82,
+      "pitch_deg": -14.999999999999998,
+      "yaw_deg": 1.8698976458440408,
+      "elbow": 1
+    },
+    "station": {
+      "id": 10,
+      "distance_axis_m": 2.1,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 0
+    }
+  },
+  {
+    "id": "rear_floor_position3_pose02",
+    "position_id": 3,
+    "board_id": 11,
+    "station_id": 11,
+    "split": "train",
+    "q_rad": [
+      0.13822849144349503,
+      -1.053375268361879,
+      0.8627868993186674,
+      -0.700402415242349
+    ],
+    "ik_reference_target": {
+      "x_m": -0.09,
+      "z_m": 0.72,
+      "pitch_deg": -5.0,
+      "yaw_deg": -40.13010235415596,
+      "elbow": 1
+    },
+    "station": {
+      "id": 11,
+      "distance_axis_m": 2.1,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position3_pose05",
+    "position_id": 3,
+    "board_id": 11,
+    "station_id": 11,
+    "split": "train",
+    "q_rad": [
+      0.3170577920474593,
+      -1.3192726014384812,
+      0.9498549317913054,
+      -0.700402415242349
+    ],
+    "ik_reference_target": {
+      "x_m": -0.09,
+      "z_m": 0.82,
+      "pitch_deg": -5.0,
+      "yaw_deg": -40.13010235415596,
+      "elbow": 1
+    },
+    "station": {
+      "id": 11,
+      "distance_axis_m": 2.1,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position3_pose08",
+    "position_id": 3,
+    "board_id": 11,
+    "station_id": 11,
+    "split": "train",
+    "q_rad": [
+      0.07624335373880298,
+      -0.7160941425628304,
+      0.587490911224311,
+      -0.5258694900429162
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.62,
+      "pitch_deg": -5.0,
+      "yaw_deg": -30.130102354155966,
+      "elbow": 1
+    },
+    "station": {
+      "id": 11,
+      "distance_axis_m": 2.1,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position3_pose11",
+    "position_id": 3,
+    "board_id": 11,
+    "station_id": 11,
+    "split": "validation",
+    "q_rad": [
+      0.23729938087553704,
+      -0.9549588779554128,
+      0.6652996194801593,
+      -0.5258694900429162
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.72,
+      "pitch_deg": -5.0,
+      "yaw_deg": -30.130102354155966,
+      "elbow": 1
+    },
+    "station": {
+      "id": 11,
+      "distance_axis_m": 2.1,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position3_pose14",
+    "position_id": 3,
+    "board_id": 11,
+    "station_id": 11,
+    "split": "train",
+    "q_rad": [
+      0.39889284741611375,
+      -1.2232411961322354,
+      0.7719884711164051,
+      -0.35133656484348313
+    ],
+    "ik_reference_target": {
+      "x_m": 0.0,
+      "z_m": 0.82,
+      "pitch_deg": -5.0,
+      "yaw_deg": -20.13010235415596,
+      "elbow": 1
+    },
+    "station": {
+      "id": 11,
+      "distance_axis_m": 2.1,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position3_pose17",
+    "position_id": 3,
+    "board_id": 11,
+    "station_id": 11,
+    "split": "train",
+    "q_rad": [
+      0.2345486456773913,
+      -0.6462154062142687,
+      0.35930688293716084,
+      -0.35133656484348313
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.62,
+      "pitch_deg": -5.0,
+      "yaw_deg": -20.13010235415596,
+      "elbow": 1
+    },
+    "station": {
+      "id": 11,
+      "distance_axis_m": 2.1,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position3_pose20",
+    "position_id": 3,
+    "board_id": 11,
+    "station_id": 11,
+    "split": "train",
+    "q_rad": [
+      0.36680298451685367,
+      -0.8924111909664152,
+      0.473248328849845,
+      -0.1768036396440502
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.72,
+      "pitch_deg": -5.0,
+      "yaw_deg": -10.13010235415596,
+      "elbow": 1
+    },
+    "station": {
+      "id": 11,
+      "distance_axis_m": 2.1,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 12
+    }
+  },
+  {
+    "id": "rear_floor_position3_pose23",
+    "position_id": 3,
+    "board_id": 11,
+    "station_id": 11,
+    "split": "validation",
+    "q_rad": [
+      0.5065043306618042,
+      -1.1635439930157523,
+      0.6046797847542316,
+      -0.002270714444617239
+    ],
+    "ik_reference_target": {
+      "x_m": 0.09,
+      "z_m": 0.82,
+      "pitch_deg": -5.0,
+      "yaw_deg": -0.1301023541559605,
+      "elbow": 1
+    },
+    "station": {
+      "id": 11,
+      "distance_axis_m": 2.1,
+      "lateral_m": 0.3,
+      "yaw_offset_deg": 12
+    }
+  }
+]

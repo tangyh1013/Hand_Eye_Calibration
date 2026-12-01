@@ -2,6 +2,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 *.py[cod]
+*.egg-info/
 artifacts/urdf_preview/*.png
 sim/Wrist_calibration/artifacts/
 real/Wrist_calibration/artifacts/

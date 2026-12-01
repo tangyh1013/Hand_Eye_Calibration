@@ -1,0 +1,10 @@
+The calibration application, configs, deterministic simulation inputs and
+reference tests were migrated from the sibling eno-navigation-cpp repository,
+camera_calibration directory, revision bb59d19. Source hashes and intentional
+changes are recorded in PROVENANCE.json.
+
+Shared navigation, localization, runtime, camera transport and native algorithms
+remain in eno-navigation-cpp and retain its NOTICE and dependency licenses.
+The Stark SDK and robot descriptors remain external dependencies. No robot
+model meshes, native client binaries or recorded camera datasets are included
+in this package.

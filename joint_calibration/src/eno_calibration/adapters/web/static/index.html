@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>四相机联合标定</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<body>
+<header><a class="brand" href="/">ENO <span>CALIBRATION</span></a><span class="mode"><i></i>仿真模式</span></header>
+<main>
+<div class="heading"><div><p class="eyebrow">CAMERA CALIBRATION</p><h1>四相机联合标定</h1><p class="intro"><strong id="group">连接中</strong><span class="dot">·</span>固定标定板，完成同侧四相机外参标定</p></div><div class="target">QP12 <span>800 × 600 mm</span><small>图案 720 × 540 mm · 格宽 60 mm</small></div></div>
+<ol class="steps"><li class="active" data-step="0"><b>1</b>放置标定板</li><li data-step="1"><b>2</b>采集姿态</li><li data-step="2"><b>3</b>计算外参</li><li data-step="3"><b>4</b>导出配置</li></ol>
+<div class="workspace">
+<div class="visuals">
+<section id="scene-card" class="video-card" hidden><div class="video-header"><strong>机器人采集过程</strong><span id="scene-phase">准备场景</span></div><img id="scene-video" alt="固定标定板与移动采样的机器人"><div class="video-footer">板固定 · 底盘换站位 · 腰部与头部调整 · 到位采样</div></section>
+<section class="video-card"><div class="video-header"><div><span class="live-dot"></span><strong>相机预览</strong><span id="fresh" class="muted">等待画面</span></div><select id="camera" aria-label="选择预览相机"></select></div>
+<div class="video-wrap"><img id="video" alt="所选相机的标定板实时预览"><div id="placeholder"><span class="spinner"></span><p>正在准备四路相机画面</p></div><div class="video-tag">SIMULATION</div></div>
+<div class="video-footer"><span class="legend"><i></i>引导框</span><span class="legend board"><i></i>检测到的板边界</span><span>可切换查看四路相机</span></div>
+</section>
+</div>
+<aside>
+<section class="action-card"><div class="card-kicker">当前步骤</div><h2 id="title">准备预览</h2><p id="instruction">正在连接仿真相机，请稍候。</p><div id="ready-banner" class="notice">只有四路画面均满足条件，才可以开始。</div>
+<div id="progress-area" hidden><div class="progress-label"><span id="progress-label">采集进度</span><strong id="progress-text">0 / —</strong></div><progress id="progress" max="1" value="0"></progress></div>
+<button id="start" class="primary" disabled>开始标定 <span>→</span></button><button id="stop" class="secondary" hidden>停止本次标定</button><a id="download" class="primary download" href="/config.json" hidden>下载标定配置 ↓</a><p id="feedback" role="status" aria-live="polite"></p></section>
+<section id="manual-card" class="camera-card" hidden><h3>键盘遥控 <span>0.15 m/s · 0.3 rad/s</span></h3>
+<button id="manual-enable" class="secondary">启用键盘遥控</button>
+<div class="keyboard"><button data-key="q">Q<br>左移</button><button data-key="w">W<br>前进</button><button data-key="e">E<br>右移</button><button data-key="a">A<br>左转</button><button data-key="s">S<br>后退</button><button data-key="d">D<br>右转</button></div>
+<button id="space-stop" class="secondary">Space · 停止</button><p id="manual-status">按住移动，可组合；松键或切走页面停止。</p>
+</section>
+<section class="camera-card"><h3>四路相机检查 <span id="ready-count">0 / 4</span></h3><div id="camera-list"></div></section>
+<p class="simulation-note">本页为仿真验证。标定板已固定在场景中；开始前为构图预览；开始后使用 SDK 驱动轮子与关节，停稳后采集。场景显示实际模拟运动，相机画面低频刷新，不控制真实机器人。只更新终端选定相机组的配置。</p>
+</aside></div>
+<footer><span id="session">等待会话</span><span>配置：<code id="filename">—</code></span></footer>
+</main>
+</body></html>

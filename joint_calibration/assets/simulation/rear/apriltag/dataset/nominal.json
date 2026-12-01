@@ -1,0 +1,519 @@
+{
+  "cameras": {
+    "chassis_left": [
+      [
+        -9.957992501029599e-17,
+        -2.220446049250313e-16,
+        -1.0,
+        -0.297869703403
+      ],
+      [
+        1.0,
+        2.719262146893782e-32,
+        -9.957992501029599e-17,
+        -0.03
+      ],
+      [
+        0.0,
+        -1.0,
+        2.220446049250313e-16,
+        -0.075500006057
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "head_rear_left": [
+      [
+        5.3589793170057245e-08,
+        0.24192189532875488,
+        -0.9702957263435412,
+        0.019473999999999998
+      ],
+      [
+        0.9999999999999987,
+        -1.296454433397623e-08,
+        5.199794728854091e-08,
+        0.03
+      ],
+      [
+        0.0,
+        -0.9702957263435426,
+        -0.24192189532875522,
+        0.459835
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "chassis_right": [
+      [
+        -9.957992501029599e-17,
+        -2.220446049250313e-16,
+        -1.0,
+        -0.297869703403
+      ],
+      [
+        1.0,
+        2.719262146893782e-32,
+        -9.957992501029599e-17,
+        0.03
+      ],
+      [
+        0.0,
+        -1.0,
+        2.220446049250313e-16,
+        -0.075500006057
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "head_rear_right": [
+      [
+        5.3589793170057245e-08,
+        0.24192189532875488,
+        -0.9702957263435412,
+        0.019473999999999998
+      ],
+      [
+        0.9999999999999987,
+        -1.296454433397623e-08,
+        5.199794728854091e-08,
+        -0.03
+      ],
+      [
+        0.0,
+        -0.9702957263435426,
+        -0.24192189532875522,
+        0.459835
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ]
+  },
+  "chain": [
+    {
+      "name": "waist_joint1",
+      "parent_from_body_zero": [
+        [
+          -2.0510354525882235e-10,
+          -0.0,
+          -1.0,
+          0.199000007004801
+        ],
+        [
+          0.0,
+          1.0,
+          -0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          -2.0510354525882235e-10,
+          0.1105
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "limits_rad": [
+        0.0,
+        1.396263
+      ],
+      "reference_qpos": 0.0
+    },
+    {
+      "name": "waist_joint2",
+      "parent_from_body_zero": [
+        [
+          -0.9993908270348036,
+          0.0,
+          0.034899496252681586,
+          0.083249966546429
+        ],
+        [
+          0.0,
+          0.9999999999999999,
+          0.0,
+          0.0
+        ],
+        [
+          -0.034899496252681586,
+          0.0,
+          -0.9993908270348036,
+          0.501500667998159
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "limits_rad": [
+        -2.26892802759263,
+        0.0
+      ],
+      "reference_qpos": 0.0
+    },
+    {
+      "name": "waist_joint3",
+      "parent_from_body_zero": [
+        [
+          -2.0510354525882235e-10,
+          -0.0,
+          -1.0,
+          -0.0625
+        ],
+        [
+          0.0,
+          1.0,
+          -0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          -2.0510354525882235e-10,
+          0.435
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "limits_rad": [
+        -1.396263,
+        1.396263
+      ],
+      "reference_qpos": 0.0
+    },
+    {
+      "name": "body_face_joint",
+      "parent_from_body_zero": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.068
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "limits_rad": [
+        -2.44346095279206,
+        2.44346095279206
+      ],
+      "reference_qpos": 0.0
+    }
+  ],
+  "board": {
+    "type": "apriltag_grid",
+    "family": "tag36h11",
+    "columns": 4,
+    "rows": 3,
+    "tag_side_m": 0.16,
+    "board_width_m": 0.8,
+    "board_height_m": 0.6,
+    "pattern_width_m": 0.72,
+    "pattern_height_m": 0.54,
+    "markers": [
+      {
+        "id": 0,
+        "board_position_m": [
+          -0.28,
+          0.19,
+          0.0
+        ]
+      },
+      {
+        "id": 1,
+        "board_position_m": [
+          -0.09333333333333335,
+          0.19,
+          0.0
+        ]
+      },
+      {
+        "id": 2,
+        "board_position_m": [
+          0.09333333333333332,
+          0.19,
+          0.0
+        ]
+      },
+      {
+        "id": 3,
+        "board_position_m": [
+          0.28,
+          0.19,
+          0.0
+        ]
+      },
+      {
+        "id": 4,
+        "board_position_m": [
+          -0.28,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "id": 5,
+        "board_position_m": [
+          -0.09333333333333335,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "id": 6,
+        "board_position_m": [
+          0.09333333333333332,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "id": 7,
+        "board_position_m": [
+          0.28,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "id": 8,
+        "board_position_m": [
+          -0.28,
+          -0.19,
+          0.0
+        ]
+      },
+      {
+        "id": 9,
+        "board_position_m": [
+          -0.09333333333333335,
+          -0.19,
+          0.0
+        ]
+      },
+      {
+        "id": 10,
+        "board_position_m": [
+          0.09333333333333332,
+          -0.19,
+          0.0
+        ]
+      },
+      {
+        "id": 11,
+        "board_position_m": [
+          0.28,
+          -0.19,
+          0.0
+        ]
+      }
+    ]
+  },
+  "rectified_K": [
+    [
+      816.0,
+      0.0,
+      1023.5
+    ],
+    [
+      0.0,
+      816.0,
+      631.5
+    ],
+    [
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "detector": {
+    "width": 1632,
+    "height": 1264,
+    "calibrated": true,
+    "model": "mei",
+    "K": [
+      [
+        1343.68005,
+        0,
+        812.279114
+      ],
+      [
+        0,
+        1343.78381,
+        630.882507
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "D": [
+      -0.0212086383,
+      0.235952944,
+      0.000954123738,
+      -0.00134280662
+    ],
+    "xi": 1.51943159,
+    "tag_size_m": 0.16,
+    "tag_center_spacing_m": 0.21,
+    "max_reprojection_error_px": 2,
+    "ambiguity_gap_px": 0.15,
+    "rectified_size": [
+      2048,
+      1264
+    ]
+  },
+  "fixed_joint_offsets_rad": [
+    0,
+    null,
+    null,
+    0
+  ],
+  "source_hashes": {
+    "/home/yuhong/Documents/ChatGPT/agentic navigation/outputs/camera_joint_calibration_20261126/head_rear_urdf_pose_comparison/sources/chassis_mounts.urdf": "b0b62c7366d6ccb8020d259a7ce43494addc4d788e9f425dfb1cdf6c53effd70",
+    "/home/yuhong/Documents/ChatGPT/agentic navigation/outputs/camera_joint_calibration_20261126/head_rear_urdf_pose_comparison/sources/robot_v2.urdf": "92d4f8525be009451ea577f128c36526dc99c769640d30d6fd8022a9d79529ed",
+    "/home/yuhong/Documents/ChatGPT/agentic navigation/outputs/camera_joint_calibration_20261126/head_rear_urdf_pose_comparison/sources/feishu_intrinsics_excerpt.json": "6e1c30aec656cb209414e0b36cbcb70f25e91c092bcb273582e0a026343aec1c"
+  },
+  "initialization_source": {
+    "head_urdf": "sources/robot_v2.urdf",
+    "chassis_urdf": "sources/chassis_mounts.urdf",
+    "head_chain": "body_face -> shoulder_base_link -> left/right_rear_camera_link -> optical",
+    "camera_initial_perturbation": "none",
+    "joint_offset_initial_rad": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "sdk_stream_ids": {
+      "head_rear_left": "head_backward_left",
+      "head_rear_right": "head_backward_right"
+    }
+  },
+  "experiment": {
+    "condition": "shell_free",
+    "board_stationary": true,
+    "base_stationary_during_calibration": true,
+    "render_face_size": 2048,
+    "render_shell_mask": [
+      {
+        "id": 28,
+        "body": "body_face",
+        "mesh": "body_face",
+        "original_group": 1,
+        "contype": 0,
+        "conaffinity": 0
+      },
+      {
+        "id": 29,
+        "body": "body_face",
+        "mesh": "body_face",
+        "original_group": 0,
+        "contype": 1,
+        "conaffinity": 1
+      }
+    ]
+  },
+  "camera_parents": {
+    "chassis_left": "chassis_base",
+    "head_rear_left": "body_face",
+    "chassis_right": "chassis_base",
+    "head_rear_right": "body_face"
+  },
+  "camera_chain_depths": {
+    "chassis_left": 0,
+    "head_rear_left": 4,
+    "chassis_right": 0,
+    "head_rear_right": 4
+  },
+  "camera_order": [
+    "chassis_left",
+    "chassis_right",
+    "head_rear_left",
+    "head_rear_right"
+  ]
+}

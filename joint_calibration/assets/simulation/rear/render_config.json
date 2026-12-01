@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "enabled": true,
+  "model": "mei",
+  "width": 1632,
+  "height": 1264,
+  "fps": 30,
+  "render_face_size": 2048,
+  "jpeg_quality": 90,
+  "near_m": 0.025,
+  "far_m": 30.0,
+  "parent_body": "chassis_base",
+  "calibrated": false,
+  "simulation_only": true,
+  "baseline_m": 0.06,
+  "sources": {
+    "intrinsics": "https://stark-industries.feishu.cn/wiki/DQ47wxIBdiddb9kuHnkc2naenVg",
+    "module": "https://stark-industries.feishu.cn/wiki/W7ipwJs5ji7fmfkWmU6cBNEMnGf",
+    "mount": "000_sw_chassis_asm_asm.stp / SW1_B_CAMERA_ASSY_ASM"
+  },
+  "assumptions": [
+    "Both eyes share documentation EXAMPLE intrinsics; not measured rear-camera calibration.",
+    "Nominal parallel optical axes, 60 mm baseline.",
+    "CAD chassis Z offset -129.5 mm; nominal lens-axis/CMOS-plane intersection, not measured optical principal point.",
+    "Table resolution 1632x1264 chosen; source prose has inconsistent 1632x1624.",
+    "25 mm render near clip clears legacy chassis shell without camera aperture; sensor cosmetic mesh excluded only in image renderer. Not validated optical occlusion."
+  ],
+  "cameras": {
+    "chassis_left": {
+      "intrinsics": {
+        "fx": 1343.68005,
+        "fy": 1343.78381,
+        "cx": 812.279114,
+        "cy": 630.882507,
+        "xi": 1.51943159,
+        "k1": -0.0212086383,
+        "k2": 0.235952944,
+        "p1": 0.000954123738,
+        "p2": -0.00134280662
+      },
+      "parent_from_optical": {
+        "position_m": [
+          -0.2978697034035,
+          -0.03,
+          -0.07550000605719
+        ],
+        "rotation": [
+          [
+            0,
+            0,
+            -1
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            -1,
+            0
+          ]
+        ]
+      }
+    },
+    "chassis_right": {
+      "intrinsics": {
+        "fx": 1343.68005,
+        "fy": 1343.78381,
+        "cx": 812.279114,
+        "cy": 630.882507,
+        "xi": 1.51943159,
+        "k1": -0.0212086383,
+        "k2": 0.235952944,
+        "p1": 0.000954123738,
+        "p2": -0.00134280662
+      },
+      "parent_from_optical": {
+        "position_m": [
+          -0.2978697034035,
+          0.03,
+          -0.07550000605719
+        ],
+        "rotation": [
+          [
+            0,
+            0,
+            -1
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            -1,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "calibration_width": 1632,
+  "calibration_height": 1264,
+  "apriltag": {
+    "enabled": true,
+    "family": "tag36h11",
+    "id": 0,
+    "size_m": 0.08,
+    "white_border_m": 0.01,
+    "surface_offset_m": 0.0016179175873874,
+    "surface_lateral_m": 0.0,
+    "height_m": 0.16225538808796,
+    "rectified_width": 816,
+    "rectified_height": 632,
+    "rectified_fx": 320.0,
+    "max_reprojection_error_px": 2.0,
+    "ambiguity_gap_px": 0.15,
+    "stale_after_s": 0.5,
+    "align_odometry": true,
+    "max_update_translation_m": 0.1,
+    "max_update_yaw_rad": 0.2,
+    "markers": [
+      {
+        "id": 0,
+        "board_position_m": [
+          -0.0525,
+          0,
+          0
+        ]
+      },
+      {
+        "id": 1,
+        "board_position_m": [
+          0.0525,
+          0,
+          0
+        ]
+      }
+    ],
+    "base_reference_height_m": 0.1284,
+    "rear_gap_m": 0.006,
+    "quality": {
+      "pixel_sigma_floor_px": 0.5,
+      "max_xy_sigma_m": 0.015,
+      "max_yaw_sigma_rad": 0.017453292519943295,
+      "confirmation_frames": 3,
+      "consistency_translation_m": 0.005,
+      "consistency_yaw_rad": 0.004363323129985824
+    }
+  },
+  "hidden_shell_geoms": [
+    {
+      "id": 28,
+      "body": "body_face",
+      "mesh": "body_face",
+      "original_group": 1,
+      "contype": 0,
+      "conaffinity": 0
+    },
+    {
+      "id": 29,
+      "body": "body_face",
+      "mesh": "body_face",
+      "original_group": 0,
+      "contype": 1,
+      "conaffinity": 1
+    }
+  ]
+}

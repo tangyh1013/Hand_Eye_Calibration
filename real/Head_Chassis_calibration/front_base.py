@@ -46,9 +46,14 @@ class Parking:
     """Reference radial X parking, nearest equivalent angle inside SDK limits."""
 
     def __init__(self, config, limits):
+        from stark_sdk_py.control.mobile_base_control.mobile_base_post_processor import (
+            MobileBasePostProcessConfig,
+        )
+
+        geometry = MobileBasePostProcessConfig.from_controller_config(config)
         self.limits = np.asarray(limits)
         self.angle = np.arctan2(
-            config["track_width"] / 2 - config["y_offset"], config["wheel_base"] / 2
+            geometry.track_width / 2 - geometry.y_offset, geometry.wheel_base / 2
         )
         self.radial = np.array([1, -1, -1, 1]) * self.angle
         self.before = None
