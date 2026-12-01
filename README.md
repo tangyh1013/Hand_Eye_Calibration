@@ -33,17 +33,20 @@ bash real/Head_Chassis_calibration/run.sh --group front
 ```
 
 网页默认端口 8088；启动时打印地址，可用 `--web-host` / `--web-port` 指定。
-省略 `--group` 会在终端选择 front/rear。程序不会在打开网页时自动开始标定运动；
+省略 `--group` 会在终端选择 front/rear。程序不会在打开网页时自动开始标定运动。
+真机预览与正式采集共用四路相机连接，点击开始后先确认遥控退出，再用新同步画面复核完整棋盘。
 可选遥控也必须由用户在界面启用。
 
 `real/Head_Chassis_calibration/head_chassis_sim_to_real.py` 转入同一个新入口，使用
 `--group front --check` 等参数。旧的 `eth0 --execute --speed` 参数不再用于此入口。
 网卡配置在 `joint_calibration/configs/<group>/hardware.json`，默认 `eth0`。
 
-**前向底盘物理通道尚未绑定。** 参考工程及当前 SDK 的 `chassis_left/right` 是后向，
-不能替代 `chassis_front_left/right`。这两个 null 配置会明确阻止前向真机运行；需要
-在设备 SDK 提供前向相机 ID 后填写真实绑定。后向已有四路 SDK ID，仍须在实际机器
-通过相机库、EEPROM、模型和控制依赖检查。本机测试不会连接 107。
+**当前真机配置对应 186 的前向四目。** 2026-12-01 按 SDK 相机 demo 核对，
+实拍确认 `head_forward_left/right` 和 `chassis_left/right` 同向朝前；前向逻辑
+`chassis_front_left/right` 因此绑定到 SDK 的 `chassis_left/right`。
+SDK 名称没有注明底盘朝向，不能将参考工程的旧安装位置套用到另一台机器。
+186 未发现独立后向底盘双目，后向两路保持 null 并阻止真机运行；仿真两组均保留。
+换机器需核对安装朝向。部署信息见 [186 部署说明](docs/DEPLOYMENT_186.md)。
 
 ## 数据与算法
 
@@ -52,8 +55,11 @@ bash real/Head_Chassis_calibration/run.sh --group front
 11×8 内角点，竖直固定、下边缘着地。底盘和四轴腰部均按参考方案运动。
 这不是之前“固定底盘、只动腰”的旧流程。
 
-采集使用原生 1632×1264、30 Hz。真机启动通过 SDK 读取每路 EEPROM 内参
-（含 CRC 检验、序列号、Mei xi/K/D），统一矫正后检测棋盘。原始图像、矫正图像、
+采集使用原生 1632×1264、30 Hz。首次使用真机相机组时通过 SDK 读取并校验各路 EEPROM 内参，
+保存在 `output/joint_calibration/intrinsics_cache/<group>.json`。预检、预览和采集共用同一个文件，
+每次会话记录内参来自缓存还是当次 EEPROM 读取。主机、相机绑定或采集规格变化时会重读 EEPROM。
+同一端口换了相机模组或重新写入 EEPROM 时，在下次运行前移走相机组对应的 JSON 文件，
+再启动一次以生成新缓存。统一矫正后检测棋盘。原始图像、矫正图像、
 曝光时间、对应实测四轴 position、时钟状态、相机映射、内参证据与实际配置保存于：
 
 ```text
