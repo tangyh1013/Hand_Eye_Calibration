@@ -22,7 +22,7 @@ from real.common.paths import PROJECT_ROOT
 from Offline_calibration.head_chassis_extrinsics.images import Rectifier
 from .front_scene import build, corners, optics, projected, set_pose
 from .scene import camera_pose, optical_groups, save_scene
-from .render import Renderer, camera_panel
+from .render import Renderer, camera_panel, overview_options
 
 DEFAULT_OUTPUT = (
     PROJECT_ROOT / "output/sim/Head_Chassis_calibration/front_joint_extrinsics"
@@ -258,11 +258,12 @@ def live(plan, timeline, model, data, output, speed, show_coverage=False):
     completed = 0
     try:
         with viewer.launch_passive(model, data) as window:
-            window.cam.lookat[:] = [1.0, 0, 0.6]
-            window.cam.distance = 3.6
-            window.cam.azimuth = 70
-            window.cam.elevation = -20
-            window.opt.geomgroup[4] = 0
+            with window.lock():
+                window.cam.lookat[:] = [1.0, 0, 0.6]
+                window.cam.distance = 3.6
+                window.cam.azimuth = 70
+                window.cam.elevation = -20
+                overview_options(window.opt)
             while window.is_running():
                 now = time.monotonic()
                 t = min(
@@ -375,7 +376,7 @@ def main(argv=None):
     camera.azimuth = 70
     camera.elevation = -20
     with mujoco.Renderer(model, 800, 1280) as r:
-        r.update_scene(data, camera=camera)
+        r.update_scene(data, camera=camera, scene_option=overview_options())
         save(output / "overview.png", r.render())
     print(
         f"[sim] 96 stops / 12 stations; {report['path_samples']} path checks; output={output}",

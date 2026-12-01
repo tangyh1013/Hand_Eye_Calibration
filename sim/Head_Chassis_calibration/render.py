@@ -62,10 +62,24 @@ def camera_panel(images,metrics=None,title='SIMULATION | fixed base / moving upp
     return np.vstack([banner,canvas])
 
 
+def overview_options(option=None):
+    """Show the complete robot in external views, including shell groups 3/5.
+
+    MuJoCo defaults to hiding groups 3-5. Camera views selectively hide their
+    own solid CAD shell through optical_groups(); external views must show it.
+    """
+    if option is None:
+        option=mujoco.MjvOption()
+    option.geomgroup[:]=1
+    option.geomgroup[4]=0
+    option.sitegroup[:]=0
+    return option
+
+
 def overview(model,data,width=1280,height=800):
     camera=mujoco.MjvCamera();camera.lookat[:]=[.55,0,.60]
     camera.distance=2.6;camera.azimuth=70;camera.elevation=-20
-    option=mujoco.MjvOption();option.geomgroup[:]=1;option.geomgroup[4]=0;option.sitegroup[:]=0
+    option=overview_options()
     with mujoco.Renderer(model,width=width,height=height) as renderer:
         renderer.update_scene(data,camera=camera,scene_option=option)
         return renderer.render()
