@@ -1,17 +1,18 @@
 """Run with python -m unittest sim.Head_Chassis_calibration.test_scene."""
 
 import unittest
+import tempfile
 import mujoco
 import numpy as np
 
 from sim.common.robot_model import load_fixed_robot
-from .scene import HOME, JOINTS, board_transform, build_scene, camera_pose, set_joints
+from .scene import HOME, JOINTS, board_transform, build_scene, camera_pose, save_scene, set_joints
 
 
 class SceneTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        _, cls.model, cls.data = build_scene()
+        cls.spec, cls.model, cls.data = build_scene()
         _, cls.original, cls.reference = load_fixed_robot()
 
     def test_upper_waist_matches_original_urdf_and_bottom_stays_fixed(self):
@@ -39,6 +40,16 @@ class SceneTests(unittest.TestCase):
             lower_rear=p+R@np.array([0,.3,.012])
             self.assertAlmostEqual(lower_rear[2],0.,places=12)
             self.assertLess((-R[:,2])[0],-.9)
+
+    def test_saved_scene_preserves_all_poses_without_xml_rounding(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=save_scene(self.spec,self.model,tmp)
+            loaded=mujoco.MjModel.from_binary_path(str(path))
+        replay=mujoco.MjData(loaded)
+        for q in [HOME,[-.8,.2,.2],[-.4,-.3,-.3]]:
+            set_joints(self.model,self.data,q);set_joints(loaded,replay,q)
+            for field in ('xpos','xmat','cam_xpos','cam_xmat'):
+                np.testing.assert_allclose(getattr(self.data,field),getattr(replay,field),atol=1e-12,rtol=0)
 
 
 if __name__=='__main__':

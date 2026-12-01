@@ -60,6 +60,11 @@ def add_camera(body,name,position,rotation):
 def build_scene(edge_x=1.25,tilt_deg=80.,lateral=0.):
     spec,original,reference=load_fixed_robot()
     spec.modelname='SW1_head_chassis_fixed_base_waist_calibration'
+    expected={'waist_joint1':.6,**dict(zip(JOINTS,HOME))}
+    expected.update({f'arm_j{i}_{side}':0. for i in range(1,8) for side in ('l','r')})
+    for name,value in expected.items():
+        if abs(reference.qpos[original.joint(name).qposadr[0]]-value)>1e-10:
+            raise ValueError(f'SDK pose2 changed: {name}; revalidate the fixed-camera scene')
     # The loader baked pose2 into body transforms. Retained hinges use delta q.
     for name,home in zip(JOINTS,HOME):
         jid=original.joint(name).id;body=spec.body(original.body(original.jnt_bodyid[jid]).name)
@@ -128,6 +133,20 @@ def build_scene(edge_x=1.25,tilt_deg=80.,lateral=0.):
 def set_joints(model,data,absolute):
     data.qpos[:]=np.asarray(absolute)-HOME
     mujoco.mj_fwdPosition(model,data)
+
+
+def save_scene(spec,model,output):
+    """Keep XML for inspection; replay the exact compiled binary model.
+
+    MuJoCo 3.3.7's XML writer rounds real numbers. Binary saving preserves
+    the optics/kinematics used to plan and validate every capture.
+    https://mujoco.readthedocs.io/en/3.3.7/modeling.html#saving-models
+    """
+    output=Path(output);output.mkdir(parents=True,exist_ok=True)
+    spec.to_file(str(output/'scene.xml'))
+    path=output/'scene.mjb'
+    mujoco.mj_saveModel(model,str(path))
+    return path
 
 
 def camera_pose(data,name):
