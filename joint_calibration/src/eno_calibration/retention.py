@@ -32,7 +32,7 @@ def finish_session(directory, *, state=None):
     if state != 'complete':
         return  # Failure/cancel/unknown: retain original evidence, never guess success.
     keep={'dataset':{'nominal.json','observations.json','images','raw','hardware.json','factory_intrinsics.json','plan.json','sdk_control_config.json','telemetry','odometry_configuration.json','station_controller.json','move_geometry.json','initial_alignment.json','deadline_diagnostics.json','shutdown.json','move_final_status.json','move_reports.json'},
-          'fit':{'calibration.json','fit_summary.json'},
+          'fit':{'calibration.json','fit_summary.json','waist_scale_candidates.json'},
           'config':{'front_calibration.json','rear_calibration.json'}}
     for path in directory.iterdir():
         if path.name not in keep or not path.is_dir() or path.is_symlink():

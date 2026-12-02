@@ -40,13 +40,15 @@ def test_trimmed_inputs_preserve_complete_solver_problem(tmp_path):
 def test_cleanup_only_current_session_and_never_follows_asset_symlinks(tmp_path):
     s=tmp_path/'current';s.mkdir();assets=tmp_path/'assets';assets.mkdir();(assets/'model').write_text('unchanged')
     old=tmp_path/'old_failure';old.mkdir();(old/'log').write_text('keep')
-    for p in ['dataset/observations.json','fit/calibration.json','fit/fit_summary.json','config/front_calibration.json']:
+    retained = {'dataset/observations.json', 'fit/calibration.json', 'fit/fit_summary.json',
+                'fit/waist_scale_candidates.json', 'config/front_calibration.json'}
+    for p in retained:
         write_json(s/p,{})
     for p in ['dataset/feedback.json','dataset/images/a.png','fit/trial_0.json','capture.log','preview/front.jpg']:
         f=s/p;f.parent.mkdir(exist_ok=True,parents=True);f.write_text('temporary')
     (s/'preview_scene').symlink_to(assets,target_is_directory=True)
     finish_session(s, state="complete");finish_session(s, state="complete")
-    assert {str(p.relative_to(s)) for p in s.rglob('*') if p.is_file()}=={'dataset/observations.json','fit/calibration.json','fit/fit_summary.json','config/front_calibration.json'}
+    assert {str(p.relative_to(s)) for p in s.rglob('*') if p.is_file()}==retained
     assert (assets/'model').read_text()=='unchanged' and (old/'log').read_text()=='keep'
 
 
