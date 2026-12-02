@@ -84,15 +84,13 @@ def test_missing_board_times_out_without_motion():
 
 
 def test_rejected_stereo_reports_both_cameras_and_never_moves(monkeypatch):
-    from eno_calibration import initial_alignment as module
+    from eno_localization.sources import planar_board
 
     nom,K,station,cfg,_,pose,record=scene('front')
     cfg=dict(cfg,timeout_s=1.)
     now=[0.]
     alignment=InitialAlignment(nom,K,'front',station,cfg,clock=lambda:now[0])
-    def reject(*_,**__):
-        raise module.PlanarBoardPoseRejected('Chassis board pose rejected')
-    monkeypatch.setattr(module,'estimate_pose',reject)
+    monkeypatch.setattr(planar_board,'pose_candidates',lambda *_:[])
     def observe(_):
         now[0]+=.2
         return record(pose),pose
@@ -127,6 +125,13 @@ def test_front_smoke_threshold_only_relaxes_reprojection(monkeypatch):
     views['cameras']['chassis_front_right']=other['cameras']['chassis_front_right']
     with pytest.raises(planar_board.PlanarBoardPoseRejected,match='不一致'):
         configured.estimate(views,pose)
+
+    def ambiguous(sample,matrix):
+        transform=candidates(sample,matrix)[0][1]
+        return [(2.3,transform),(2.32,transform)]
+    monkeypatch.setattr(planar_board,'pose_candidates',ambiguous)
+    with pytest.raises(planar_board.PlanarBoardPoseRejected,match='ambiguous'):
+        configured.estimate(record(pose),pose)
 
 
 def test_disagreeing_stereo_does_not_authorize_motion():

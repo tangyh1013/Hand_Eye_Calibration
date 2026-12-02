@@ -101,11 +101,10 @@ bash sim/Head_Chassis_calibration/run.sh --group front --batch
 
 准备 Python 3.11 SDK 环境和 descriptor/dds_msg 依赖按 SDK README 及
 `scripts/install.sh` 执行。切换 SDK 或消息版本后须重建配套 SHM/Bridge。
-本项目还需要 OpenCV 4.x（测试版本 4.12.0.88）、MuJoCo 3.3.7、numpy、scipy、pytest；
-可用 `uv pip install --python ../stark_sdk_py/.venv/bin/python -e './joint_calibration[simulation,test]'`
-安装。OpenCV 5 移除了参考渲染使用的旧接口，不能直接替换。
-务必先安装 SDK，再安装本项目依赖；重新运行 SDK 安装器后，应重新执行上述
-`uv pip install`，使其恢复标定所需的 OpenCV 4.x 约束。入口会检查版本。
+联合标定要求 Python OpenCV 5.x、numpy 和 scipy。仿真另需 MuJoCo 3.3.7，测试另需 pytest。
+SDK 环境已包含这些运行依赖时，可直接运行对应入口，也可用 `SDK_PYTHON` 指定 Python 3.11 环境。
+准备新环境时，可在完成 SDK 安装后使用
+`uv pip install --python ../stark_sdk_py/.venv/bin/python -e './joint_calibration[simulation,test]'` 安装所需依赖。
 
 `feature/odom_estimator` 还需要带 `record_odometry` 的 TLM 客户端，本机使用
 `stark_telemetry feature/odom` 的 `d0085339`。旧 master 客户端即使关闭录制也不满足

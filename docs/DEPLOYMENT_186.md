@@ -27,7 +27,7 @@ SDK ID 的底盘部分没有朝向标记；参考工程旧配置中的“后向�
 - SDK：`feature/odom_estimator_tyh`，提交 `63bc7262`，包含 EEPROM 接口及里程计分支代码。
 - 导航工程：`codex/sync-camera-calibration-107`，初次部署提交 `bb59d191`；回收 186 的运行修正后，本地同步到 `1751eb46`。
 - 标定工程：`codex/standalone-joint-calibration`，基础提交 `38ff6ff`，附本次设备绑定更新。
-- Python：SDK 自身 `.venv/bin/python`，3.11；Python OpenCV 固定 4.12.0.88。
+- 该次部署使用 SDK 自身 `.venv/bin/python`（Python 3.11）和 OpenCV 4.12.0.88。当前入口要求 OpenCV 5.x，见[项目说明](../README.md)。
 - 配套 TLM 客户端：`feature/odom` 的 `d0085339`，在 Thor 原生编译并通过 SDK 官方安装器安装。
 - DDS 消息：`b6e524d7`，使用 SDK `.venv/src/calibration-workspace/dds_msg` 私有依赖目录。
 - 原生导航库：在 Thor 构建；C++ OpenCV 使用与现有 Ubuntu 库一致的 4.6.0 开发包。
@@ -38,8 +38,8 @@ SDK 官方安装使用 `--no-realtime`，保留已有主机实时配置。
 
 ### 回收运行修正后的依赖
 
-当前起点对齐代码使用导航工程 `1751eb46` 中新增的可配置 PnP 重投影阈值接口，
-不能只使用初次部署的 `bb59d191`。SDK 还需包含从 186 同步的 DDS 时间戳兼容修改：
+起点对齐由标定工程管理 PnP 重投影阈值和选解检查，复用导航工程的
+`pose_candidates`。SDK 还需包含从 186 同步的 DDS 时间戳兼容修改：
 当固件只提供 32 位设备 tick 时，使用 DDS publication source timestamp；提供完整
 Unix 毫秒时间戳时保留原处理方式。修改位于 `dds_transport.cpp`，更换源码后须重建 DDS bridge。
 

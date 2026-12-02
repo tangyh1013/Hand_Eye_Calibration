@@ -62,7 +62,7 @@ def load_config(path):
     if tag.get('enabled'):
         import importlib.util
         if not hasattr(cv2, 'aruco') or importlib.util.find_spec('scipy') is None:
-            raise ValueError('AprilTag needs OpenCV >=4.7 with aruco and scipy in SDK_PYTHON')
+            raise ValueError('AprilTag needs cv2.aruco and scipy in SDK_PYTHON')
         if tag.get('family') != 'tag36h11' or type(tag.get('id')) is not int or not 0 <= tag['id'] < 587:
             raise ValueError('Invalid AprilTag family/id')
         for key in ('size_m','white_border_m','surface_offset_m','height_m','rectified_fx','max_reprojection_error_px','stale_after_s'):
@@ -104,8 +104,9 @@ def effective_intrinsics(cfg, intrinsics):
 def unproject(pixels, k):
     K=np.array([[k['fx'],0,k['cx']],[0,k['fy'],k['cy']],[0,0,1]],dtype=np.float64)
     D=np.array([k[n] for n in ('k1','k2','p1','p2')])
-    xy=cv2.undistortPointsIter(np.asarray(pixels,dtype=np.float64).reshape(-1,1,2),K,D,None,None,
-                              (cv2.TERM_CRITERIA_COUNT|cv2.TERM_CRITERIA_EPS,100,1e-12)).reshape(-1,2)
+    observed = np.asarray(pixels, dtype=np.float64).reshape(-1, 1, 2)
+    criteria = (cv2.TERM_CRITERIA_COUNT | cv2.TERM_CRITERIA_EPS, 100, 1e-12)
+    xy = cv2.undistortPoints(observed, K, D, criteria=criteria).reshape(-1, 2)
     r2=np.sum(xy*xy,axis=1);disc=1+(1-k['xi']**2)*r2
     valid=np.isfinite(xy).all(axis=1)&(disc>=0)
     lam=(k['xi']+np.sqrt(np.maximum(disc,0)))/(1+r2)

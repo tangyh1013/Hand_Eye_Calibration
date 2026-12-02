@@ -24,11 +24,11 @@ def main():
     if version!='3.11':
         raise SystemExit(f'当前Python为{version}，SDK要求3.11。请先在 {sdk} 按README运行 scripts/install.sh；启动不会自动安装或切入容器。')
     opencv=subprocess.check_output([str(python),'-I','-c',
-        'import cv2; print(cv2.__version__.split(".")[0])'],text=True,timeout=5).strip()
-    if opencv!='4':
-        raise SystemExit(f'标定需要OpenCV 4.x，当前主版本为{opencv}。请在SDK安装完成后执行：'
-                         f' uv pip install --python {python} -e "{ROOT}[simulation,test]"')
-    print(f'Calibration Python: {python}',flush=True)
+        'import cv2; print(cv2.__version__)'],text=True,timeout=5).strip()
+    if opencv.split('.',1)[0]!='5':
+        raise SystemExit(f'标定需要 OpenCV 5.x，当前版本为 {opencv}。'
+                         '请用 SDK_PYTHON 指定安装了 OpenCV 5.x 的 Python 3.11 环境。')
+    print(f'Calibration Python: {python} (OpenCV {opencv})',flush=True)
     env=dict(os.environ,SDK_ROOT=str(sdk),ENO_NAVIGATION_ROOT=str(core),ENO_CALIBRATION_ROOT=str(ROOT),OPENBLAS_NUM_THREADS='1')
     env['PYTHONPATH']=os.pathsep.join([str(ROOT/'src'),str(core/'src/localization/python'),str(core/'src/runtime/python'),str(sdk/'src'),str(core/'adapters/web'),str(core/'adapters/mujoco'),str(core/'adapters/sdkpy'),str(sdk),env.get('PYTHONPATH','')])
     if mode=='simulation':env['MUJOCO_GL']='egl'

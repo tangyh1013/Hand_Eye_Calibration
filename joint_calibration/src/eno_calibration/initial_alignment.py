@@ -8,10 +8,22 @@ from typing import Callable
 import time
 import numpy as np
 from scipy.spatial.transform import Rotation
-from eno_localization.sources.planar_board import (
-    DEFAULT_MAX_REPROJECTION_ERROR_PX, PlanarBoardPoseRejected, estimate_pose,
-)
+from eno_localization.sources import planar_board
+from eno_localization.sources.planar_board import PlanarBoardPoseRejected
 from .geometry import camera_order
+
+
+DEFAULT_MAX_REPROJECTION_ERROR_PX = 1.0
+
+
+def _select_camera_from_board(sample, K, max_reprojection_error_px):
+    candidates = planar_board.pose_candidates(sample, K)
+    if (not candidates or not np.isfinite(candidates[0][0])
+            or candidates[0][0] > max_reprojection_error_px):
+        raise PlanarBoardPoseRejected('Chassis board pose rejected')
+    if len(candidates) > 1 and candidates[1][0] - candidates[0][0] < .05:
+        raise PlanarBoardPoseRejected('Chassis board pose ambiguous')
+    return candidates[0][1]
 
 
 def planar_transform(pose):
@@ -66,7 +78,7 @@ class InitialAlignment:
                 rejected.append(f'{name} 未检测到完整棋盘')
                 continue
             try:
-                camera_from_board=estimate_pose(sample,self.K,max_reprojection_error_px=self.max_reprojection_error_px)
+                camera_from_board=_select_camera_from_board(sample,self.K,self.max_reprojection_error_px)
                 estimates.append(self.mounts[name]@camera_from_board)
             except PlanarBoardPoseRejected as exc:
                 rejected.append(f'{name} {exc}')

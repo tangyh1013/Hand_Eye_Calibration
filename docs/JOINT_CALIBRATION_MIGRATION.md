@@ -53,10 +53,9 @@ SDK 基线为 `origin/feature/odom_estimator` 的 `7629ae23`。获取到的
   `--render-only` 对完整计划实际渲染并检测，再拟合及留出验证；显式标记无动力学。
 - `head_chassis_sim_to_real.py` 主入口转入新流程。旧辅助模块保留供旧数据及测试，
   新流程不调用其 Python 轮速积分/简化换站实现。
-- Python OpenCV 限定 4.x。参考的 cubemap unprojection 使用 undistortPointsIter，
-  OpenCV 5 已不提供该接口。未通过减少检测角点或更换投影模型掩盖版本问题。
-- Python OpenCV 固定为本次验证的 4.12.0.88；SDK 安装完成后再装本模块依赖。
-  SDK 里程计所需 TLM 客户端来自 `feature/odom` 的 d0085339，仅构建客户端并
+- 联合标定入口使用 Python OpenCV 5.x。仿真 Mei 逆投影通过
+  `undistortPoints` 的 `criteria` 参数执行原有迭代，保留原有投影模型和收敛条件。
+- SDK 里程计所需 TLM 客户端来自 `feature/odom` 的 d0085339，仅构建客户端并
   通过 SDK 官方安装器装入本地虚拟环境；系统 TLM 服务、107 均未修改。
 - 旧 `front_base.Parking` 改用 SDK 公共配置解析器取得当前 URDF 轮距，保持历史
   数据辅助代码在新 SDK 分支可测；新运行入口仍不调用旧 Python 底盘控制器。
