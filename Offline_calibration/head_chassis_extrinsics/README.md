@@ -32,3 +32,16 @@ OPENBLAS_NUM_THREADS=1 /home/tang/Project/Stark/stark_sdk_py/.venv/bin/python \
 参考方案中的共享 Mei 参数状态为 `shared_intrinsics_assumed_by_user_20261127_same_camera_module`。结果原样记录此来源，不将其标记为四路实测正式内参。正式内参必须对应原生输出模式；若参数改变，应重做原图矫正/检测，不能把旧矫正像素配上新 K。
 
 求解器和图像工具均不依赖 MuJoCo，也不需要完整导航工程或仿真模型压缩包。
+
+## 腰部比例和头部投影修正
+
+使用同一数据集的常规求解结果作为初值。候选模型保留名义 URDF 链，在原有参数上加入四轴比例和两路头部整流域投影修正。拟合仅使用原训练集，输出同时记录训练和留出重投影误差、数值秩与边界命中情况。
+
+```bash
+OPENBLAS_NUM_THREADS=1 python -m Offline_calibration.head_chassis_extrinsics.waist_optics \
+  --dataset "$DATASET" \
+  --initial-fit "$FIT_DIR/calibration.json" \
+  --output "$RESULT_DIR/scale_plus_head_optics.json"
+```
+
+头部修正系数作用于整流域投影。外参、关节修正和投影公式共同定义该候选模型。留出姿态来自同一批采集。
