@@ -29,8 +29,9 @@ def collect(scene, *, variant='checkerboard', batch_size=None, fresh=False,
         samples=json.loads((HERE/('fresh_poses.json' if args.fresh else 'shared_poses.json')).read_text())
         from .mei import MeiCubemap
         from ...rectification import BoardPose
-        rectifier=BoardPose(nom['detector'])
-        params=rectifier.detector.getDetectorParameters();params.minDistanceToBorder=6;rectifier.detector.setDetectorParameters(params)
+        rectifiers = {n: BoardPose(nom.get('native_intrinsics', {}).get(n, nom['detector'])) for n in CAMERAS}
+        for rectifier in rectifiers.values():
+            params=rectifier.detector.getDetectorParameters();params.minDistanceToBorder=6;rectifier.detector.setDetectorParameters(params)
         model=mujoco.MjModel.from_binary_path(str(SCENE/args.variant/'inspection_model.mjb'));data=mujoco.MjData(model)
         data.qpos[:]=np.load(SCENE/args.variant/'default_qpos.npy')
         reference=mujoco.MjModel.from_binary_path(str(SCENE/('apriltag' if args.variant=='checkerboard' else 'checkerboard')/'inspection_model.mjb'))
@@ -66,7 +67,7 @@ def collect(scene, *, variant='checkerboard', batch_size=None, fresh=False,
             if model.geom_type[g]==mujoco.mjtGeom.mjGEOM_MESH and model.geom_dataid[g]==sensor:model.geom_group[g]=5
         option.geomgroup[5]=0
         # Resolution-specific rendering config was frozen before collection.
-        maps={n:MeiCubemap(cfg,cfg['cameras']['chassis_left']['intrinsics']) for n in CAMERAS}
+        maps={n:MeiCubemap(cfg,cfg.get('optics_by_camera', {}).get(n,cfg['cameras']['chassis_left']['intrinsics'])) for n in CAMERAS}
         adr=[model.joint(n).qposadr[0] for n in JOINTS];base=model.body('chassis_base').id;head=model.body('body_face').id;board=model.body('docking_apriltag' if args.variant=='apriltag' else 'calibration_checkerboard').id
         rows=existing['frames'];done={r['id'] for r in rows};new_count=0;maximum_fk_error=0.;start=time.monotonic()
         renderer=mujoco.Renderer(model,height=size,width=size)
@@ -114,6 +115,7 @@ def collect(scene, *, variant='checkerboard', batch_size=None, fresh=False,
                 record=dict(sample,cameras={}); images={}
                 for name in CAMERAS:
                     if cancelled(): break
+                    rectifier = rectifiers[name]
                     def face(i):
                         renderer.update_scene(data,camera=f'eno_{name}_face_{i}',scene_option=option)
                         return renderer.render()

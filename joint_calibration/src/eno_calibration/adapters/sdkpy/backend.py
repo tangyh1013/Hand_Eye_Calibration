@@ -32,7 +32,7 @@ class HardwareBackend:
             raise ValueError('当前相机组的四路物理通道未完整绑定')
         if not plan or len({r['id'] for r in plan})!=len(plan):raise ValueError('Invalid capture plan')
         self.spec=CaptureSpec(group,tuple(camera_order(nominal)),len(plan),False,
-            bool(hardware.get('initial_alignment',{}).get('enabled',False)))
+            bool(hardware.get('initial_alignment',{}).get('enabled',False)),requires_start_checks=True)
 
     def preview(self,directory,publish):
         from .manual_preview import ManualPreview

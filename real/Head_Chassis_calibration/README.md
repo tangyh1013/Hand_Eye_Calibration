@@ -25,3 +25,31 @@ bash real/Head_Chassis_calibration/run.sh --group rear
 结果在 `output/joint_calibration/sessions/` 及 `output/joint_calibration/config/`。
 所有运行命令、依赖和数据说明见[工程 README](../../README.md)。
 此目录其余旧控制/格式辅助模块仅保留供历史数据及旧测试使用，新入口不调用它们。
+
+## 头部前双目逐组采集
+
+终端菜单选择 `3`，也可以直接指定组别：
+
+```bash
+bash real/Head_Chassis_calibration/run.sh --group head-front --web-host 0.0.0.0 --web-port 8088
+```
+
+使用落地的 800 × 600 mm 标定板，格宽 60 mm。两路预览均检测到完整棋盘后，
+点击「保存一组」。每组包含原生 PNG、88 个角点、每路曝光时间和可用的只读电机反馈，
+写入 `output/joint_calibration/head_front/`。在网页点击「结束采集」释放相机。
+
+采集会把当前机器的 `output/joint_calibration/intrinsics_cache/head_front.json`
+附到会话目录。该文件记录左右 Mei 内参、原始 CRC 检查结果，以及
+`T_left_from_right` 双目变换。
+
+## 头部前双目单站自动拍摄
+
+```bash
+bash real/Head_Chassis_calibration/run.sh --group head-front --auto-capture --web-host 0.0.0.0 --web-port 8088
+```
+
+将机器人置于 pose2，双臂保持 pose2，固定底盘和大板。摆板可参考轨迹的
+`board` 配置，板底印刷边在机器人前方约 1.25 m，板面与地面约 80°。
+两路都识别完整棋盘且腰部反馈有效时，可在网页点击「开始自动拍摄」。
+采集使用已有的 48 点固定底盘轨迹，每个点连续停稳后自动保存左右原图和实测姿态。
+正常完成后腰部回到 pose2。数据写入 `output/joint_calibration/head_front/`。

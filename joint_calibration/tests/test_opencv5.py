@@ -24,7 +24,7 @@ def test_hardware_entry_opens_help_with_opencv_5():
         timeout=20,
     )
     assert result.returncode == 0, result.stderr
-    assert '--group {front,rear}' in result.stdout
+    assert '--group {front,rear,head-front}' in result.stdout
 
 
 def test_capture_worker_opens_help_with_legacy_navigation_pnp():

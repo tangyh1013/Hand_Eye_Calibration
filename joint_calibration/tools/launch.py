@@ -30,7 +30,7 @@ def main():
                          '请用 SDK_PYTHON 指定安装了 OpenCV 5.x 的 Python 3.11 环境。')
     print(f'Calibration Python: {python} (OpenCV {opencv})',flush=True)
     env=dict(os.environ,SDK_ROOT=str(sdk),ENO_NAVIGATION_ROOT=str(core),ENO_CALIBRATION_ROOT=str(ROOT),OPENBLAS_NUM_THREADS='1')
-    env['PYTHONPATH']=os.pathsep.join([str(ROOT/'src'),str(core/'src/localization/python'),str(core/'src/runtime/python'),str(sdk/'src'),str(core/'adapters/web'),str(core/'adapters/mujoco'),str(core/'adapters/sdkpy'),str(sdk),env.get('PYTHONPATH','')])
+    env['PYTHONPATH']=os.pathsep.join([str(ROOT/'src'),str(ROOT.parent),str(core/'src/localization/python'),str(core/'src/runtime/python'),str(sdk/'src'),str(core/'adapters/web'),str(core/'adapters/mujoco'),str(core/'adapters/sdkpy'),str(sdk),env.get('PYTHONPATH','')])
     if mode=='simulation':env['MUJOCO_GL']='egl'
     os.execve(str(python),[str(python),str(ROOT/'tools/entry.py'),mode,*sys.argv[2:]],env)
 if __name__=='__main__':main()

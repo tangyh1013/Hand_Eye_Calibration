@@ -1,6 +1,6 @@
 """Automatic physical calibration: SDK feedback gates capture, never scene truth."""
 from ...frame_contract import annotate
-import argparse,gc,fcntl,json,signal,subprocess,sys,time
+import argparse,gc,fcntl,json,os,signal,subprocess,sys,time
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 import cv2,numpy as np
@@ -8,14 +8,17 @@ from ...storage import write_json,save_images
 from ...retention import observation
 from ...preview import Publisher
 from ...rectification import BoardPose
-from ...checkerboard import detect,object_points
+from ...checkerboard import (MIN_CORNER_SPACING_P10_PX, MIN_INNER_CORNER_MARGIN_PX, detect,
+                             grid_image_quality, native_corners, object_points)
 from ..sdkpy.motion import MotionService,station_targets,wrap
 from .visual_station import VisualStation,VisualStationError
+from .intrinsics import detector_intrinsics, render_intrinsics
 from eno_sdkpy.cameras import ServiceFrameReader
 from ...geometry import camera_order
 
 class PhysicalCapture:
-    def __init__(self,root,group,folder,publish,plan=None,experimental_fast=False,physics_dt=.001):
+    def __init__(self,root,group,folder,publish,plan=None,experimental_fast=False,physics_dt=.001,
+                 front_intrinsics=None):
         self.root=root;self.group=group;self.folder=folder;self.publish=publish;folder.mkdir()
         self.plan=plan or json.loads((root/'configs'/group/'plan.json').read_text());self.stop=False;self.motion=None;self.simulator=None
         self.experimental_fast=experimental_fast
@@ -31,16 +34,27 @@ class PhysicalCapture:
         self.publisher=Publisher(publish,json.loads((root/'configs/web.json').read_text()),False)
         sim_config=json.loads((root/'configs/simulation.json').read_text())
         self.nominal['detector']['rectified_size']=sim_config.get('rectified_size',[self.nominal['detector']['width'],self.nominal['detector']['height']])
-        self.rectifier=BoardPose(self.nominal['detector']);self.nominal['rectified_K']=self.rectifier.K.tolist();self.last_sequence=-1
+        self.last_sequence=-1
         asset=root/'assets/simulation'/group;truth=json.loads((asset/'checkerboard/dataset/truth.json').read_text())
-        cfg=json.loads((asset/'render_config.json').read_text());intrinsics=cfg['cameras']['chassis_left']['intrinsics']
+        cfg=json.loads((asset/'render_config.json').read_text())
+        names = camera_order(self.nominal)
+        optics = render_intrinsics(root, names, cfg, front_intrinsics)
+        self.nominal['native_intrinsics'] = {
+            name: detector_intrinsics(self.nominal['detector'], lens) for name, lens in optics.items()
+        }
+        self.rectifiers = {name: BoardPose(intr) for name, intr in self.nominal['native_intrinsics'].items()}
+        self.nominal['rectified_K'] = self.rectifiers[names[0]].K.tolist()
         cfg.update(schema_version=2,fps=30,jpeg_quality=100,render_rate_limit=True,cameras={},kinematics={'joints':self.nominal['chain']},apriltag={'enabled':False})
         cfg['hidden_visual_bodies']=sorted({g['body'] for g in cfg['hidden_shell_geoms']})
         for name,T in truth['cameras'].items():
-            T=np.array(T);cfg['cameras'][name]=dict(parent_body=self.nominal['camera_parents'][name],parent_from_optical=dict(rotation=T[:3,:3].tolist(),position_m=T[:3,3].tolist()),intrinsics=intrinsics)
+            T=np.array(T);cfg['cameras'][name]=dict(parent_body=self.nominal['camera_parents'][name],parent_from_optical=dict(rotation=T[:3,:3].tolist(),position_m=T[:3,3].tolist()),intrinsics=optics[name])
         fixture=dict(physics_dt=physics_dt,world_from_board=truth['world_from_board'],initial_root=truth['world_from_base_root'][self.plan[0]['id']],
                      station_roots=list(truth['world_from_base_root'].values()),publish=str(publish))
         self.camera_config=cfg
+        write_json(folder/'simulation_intrinsics.json', dict(
+            front_factory_intrinsics=None if front_intrinsics is None else str(front_intrinsics.resolve()),
+            resolution=[cfg['width'], cfg['height']], cameras=optics,
+        ))
         for name,value in [('nominal',self.nominal),('plan',self.plan),('camera_config',cfg),('fixture',fixture),('observations',self.observations)]:write_json(folder/(name+'.json'),value)
         self.progress(self.plan[0],'启动物理仿真')
 
@@ -49,7 +63,15 @@ class PhysicalCapture:
 
     def check(self):
         if self.stop:raise InterruptedError('Physical calibration cancelled')
-        if self.simulator is not None and self.simulator.poll() is not None:raise RuntimeError('SDK physics simulator exited; inspect physics.log')
+        if self.simulator is not None:
+            if self.simulator.poll() is not None:
+                raise RuntimeError('SDK physics simulator exited; inspect physics.log')
+            try:
+                status = json.loads((self.folder/'camera/status.json').read_text())
+            except FileNotFoundError:
+                status = {}
+            if status.get('state') == 'failed':
+                raise RuntimeError('Simulation camera renderer failed: ' + status['error'])
         if self.motion is not None:self.motion.check()
 
     def frame(self):
@@ -65,7 +87,7 @@ class PhysicalCapture:
     def close_frames(self):
         if self.frames is not None:self.frames.close();self.frames=None
 
-    def images(self,min_stamp=None):
+    def images(self,min_stamp=None, *, native=False):
         frame=self.frame()
         if frame is None:return None
         _,raw_meta,frames=frame
@@ -76,12 +98,24 @@ class PhysicalCapture:
         if self.image_pool is None:self.image_pool=ThreadPoolExecutor(max_workers=4,thread_name_prefix='calibration-image')
         for name,rect,camera_record in self.image_pool.map(self.process_camera,[(name,frames[name]) for name in self.nominal['cameras']]):
             images[name]=rect;record['cameras'][name]=camera_record
+        if native and all(camera['accepted'] for camera in record['cameras'].values()):
+            for name, camera in record['cameras'].items():
+                rectifier = self.rectifiers[name]
+                quality = grid_image_quality(camera['pixels'], images[name].shape)
+                camera['corner_quality'] = quality
+                if (quality['spacing_p10_px'] < MIN_CORNER_SPACING_P10_PX
+                        or quality['margin_px'] < MIN_INNER_CORNER_MARGIN_PX):
+                    camera.update(accepted=False, reason='insufficient_corner_spacing_or_margin')
+                    continue
+                corners = native_corners(frames[name], np.asarray(camera['pixels']), rectifier.K, rectifier.cfg)
+                if corners is not None:
+                    camera['native_pixels'] = corners.tolist()
         self.publisher.publish(record,images,len(self.observations['frames']),len(self.plan))
         return record,images,meta
 
     def process_camera(self,item):
         name,raw=item
-        rect=cv2.remap(raw,*self.rectifier.maps,cv2.INTER_LINEAR)
+        rect=cv2.remap(raw,*self.rectifiers[name].maps,cv2.INTER_LINEAR)
         points,details=detect(cv2.cvtColor(rect,cv2.COLOR_BGR2GRAY))
         return name,rect,dict(accepted=points is not None,reason=details['reason'],pixels=[] if points is None else points.tolist(),object_points=[] if points is None else object_points().tolist())
 
@@ -101,7 +135,11 @@ class PhysicalCapture:
             for name in ['/tmp/eno-sdkpy-mujoco-docking.lock','/tmp/eno-sdkpy-controller.lock']:
                 lock=open(name,'a');fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB);locks.append(lock)
             with (self.folder/'physics.log').open('w') as log:
-                self.simulator=subprocess.Popen([sys.executable,'-m','eno_calibration.adapters.simulation.physics_sim','--directory',str(self.folder)],stdout=log,stderr=subprocess.STDOUT)
+                env = os.environ.copy()
+                if not hasattr(cv2, 'undistortPointsIter'):
+                    compat = Path(__file__).with_name('renderer_compat')
+                    env['PYTHONPATH'] = os.pathsep.join([str(compat), env.get('PYTHONPATH', '')])
+                self.simulator=subprocess.Popen([sys.executable,'-m','eno_calibration.adapters.simulation.physics_sim','--directory',str(self.folder)],stdout=log,stderr=subprocess.STDOUT,env=env)
                 self.wait(lambda:(self.folder/'physics_ready.json').exists(),self.plan[0],'等待物理场景',60,False)
                 self.nominal=annotate(json.loads((self.folder/'nominal.json').read_text()))
                 write_json(self.folder/'nominal.json',self.nominal)
@@ -155,23 +193,25 @@ class PhysicalCapture:
             self.check();r=self.motion.check();p=np.array(r['pose'])
 
             if self.motion.stationary() is None:
-                waiting=time.monotonic()
-                self.wait(lambda:self.motion.stationary() is not None,row,'采图前等待重新停稳',None,False)
-                deadline+=time.monotonic()-waiting
+                min_stamp = r['source_time_ns']/1e9
+                time.sleep(.02)
                 continue
-            result=self.images(min_stamp)
+            result=self.images(min_stamp, native=True)
             if result is None:time.sleep(.02);continue
             record,images,meta=result
             if meta['source_time_s']<min_stamp:continue
             if not all(c['accepted'] for c in record['cameras'].values()):
                 continue
             if self.motion.stationary() is None:continue
-            try:self.visual_station.check(record)
+            try:
+                drift = self.visual_station.check(record)
             except VisualStationError as exc:
                 self.rejected_count+=1
                 continue
             q=[meta['joint_exposure']['positions_rad'][j['name']] for j in self.nominal['chain']]
             record.update(id=row['id'],board_id=row['board_id'],split=row['split'],q_rad=q)
+            record['capture_quality'] = dict(source_time_s=meta['source_time_s'], frame_sequence=meta['sequence'],
+                                             chassis_board_pose_drift=drift)
             save_images(self.folder,row['id'],images)
             record['source_domain']=self.motion.check()['source_domain']
             self.observations['frames'].append(observation(record));write_json(self.folder/'observations.json',self.observations)
@@ -182,7 +222,8 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--group',required=True);p.add_argument('--dataset',type=Path,required=True);p.add_argument('--publish',type=Path,required=True);p.add_argument('--plan',type=Path)
     p.add_argument('--experimental-fast',action='store_true')
     p.add_argument('--physics-dt',type=float,default=.001)
-    a=p.parse_args();capture=PhysicalCapture(a.root,a.group,a.dataset,a.publish,json.loads(a.plan.read_text()) if a.plan else None,experimental_fast=a.experimental_fast,physics_dt=a.physics_dt)
+    p.add_argument('--front-intrinsics',type=Path)
+    a=p.parse_args();capture=PhysicalCapture(a.root,a.group,a.dataset,a.publish,json.loads(a.plan.read_text()) if a.plan else None,experimental_fast=a.experimental_fast,physics_dt=a.physics_dt,front_intrinsics=a.front_intrinsics)
     def stop(*_):capture.stop=True
     signal.signal(signal.SIGTERM,stop);signal.signal(signal.SIGINT,stop);capture.run()
 if __name__=='__main__':main()

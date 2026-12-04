@@ -20,6 +20,9 @@ def handler(session, token, closing):
     files = {'/': ('index.html', 'text/html; charset=utf-8'),
              '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
              '/style.css': ('style.css', 'text/css; charset=utf-8')}
+    if getattr(session, 'group', None) == 'head-front':
+        files['/'] = ('head_front.html', 'text/html; charset=utf-8')
+        files['/app.js'] = ('head_front.js', 'text/javascript; charset=utf-8')
 
     class Handler(BaseHTTPRequestHandler):
         protocol_version = 'HTTP/1.1'
@@ -60,7 +63,8 @@ def handler(session, token, closing):
                 name, data = session.configuration()
                 self.reply(200, data, 'application/octet-stream', name)
             elif url.path == '/video.mjpg':
-                camera = parse_qs(url.query).get('camera', [session.names[2]])[0]
+                default_camera = session.names[2] if len(session.names) > 2 else session.names[0]
+                camera = parse_qs(url.query).get('camera', [default_camera])[0]
                 if camera not in session.names and not (session.spec.simulation_only and camera=='scene'):
                     self.reply(404, {'error': '不属于当前相机组'})
                     return
@@ -129,7 +133,7 @@ def handler(session, token, closing):
     return Handler
 
 
-def serve(session, config, *, host=None, port=None):
+def serve(session, config, *, host=None, port=None, run_pending=None):
     group = session.group
     cfg = config
     closing = threading.Event()
@@ -149,8 +153,19 @@ def serve(session, config, *, host=None, port=None):
     try:
         server_thread.start()
         session.start_preview()
-        print(f'\n已选择：{"前向" if group=="front" else "后向"}四目 · {"仿真" if session.spec.simulation_only else "真机预览"}\n网页：http://{host}:{server.server_port}/\n网络：{interface}\n先检查标定板位于引导框，再在网页点击「开始标定」。\n结果目录：{session.output}\nCtrl-C 关闭。', flush=True)
+        if group == 'head-front':
+            automatic = session.snapshot().get('automatic', False)
+            label = '头部前双目 · 自动拍摄' if automatic else '头部前双目 · 逐组采集'
+            instruction = ('固定底盘及标定板，到 pose2 后在网页点击「开始自动拍摄」。' if automatic
+                           else '左右画面均看到完整棋盘后，在网页点击「保存一组」。')
+        else:
+            label = f'{"前向" if group == "front" else "后向"}四目 · {"仿真" if session.spec.simulation_only else "真机预览"}'
+            instruction = '先检查标定板位于引导框，再在网页点击「开始标定」。'
+        print(f'\n已选择：{label}\n网页：http://{host}:{server.server_port}/\n网络：{interface}\n'
+              f'{instruction}\n结果目录：{session.output}\nCtrl-C 关闭。', flush=True)
         while True:
+            if run_pending is not None:
+                run_pending()
             time.sleep(.25)
     except KeyboardInterrupt:
         print('\n正在停止本次会话，已采集数据会保留。', flush=True)

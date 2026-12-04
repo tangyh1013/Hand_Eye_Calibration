@@ -43,7 +43,8 @@ def test_wait_can_exceed_old_deadline_and_remains_cancellable(monkeypatch,kind):
         invoke=lambda pred,timeout:c.wait(pred,{},'等待停稳',timeout)
     else:
         from eno_calibration.adapters.sdkpy import capture_worker as module
-        c=module.Capture.__new__(module.Capture);c.last_preview=0;c.read_images=lambda *_:None
+        c=module.Capture.__new__(module.Capture)
+        c.read_images=lambda *_:pytest.fail('Wait must leave image processing to the video stream')
         invoke=lambda pred,timeout:c.wait(None,None,pred,'等待停稳',timeout)
     clock=[0.]
     monkeypatch.setattr(module,'time',SimpleNamespace(monotonic=lambda:clock[0],sleep=lambda _:clock.__setitem__(0,clock[0]+60.)))

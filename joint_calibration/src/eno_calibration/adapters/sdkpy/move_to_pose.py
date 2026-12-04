@@ -9,10 +9,11 @@ from ...paths import navigation_root, calibration_root
 from eno_sdkpy.task_runtime import TaskRuntime
 from eno_sdkpy.bindings import D3
 from ...frame_contract import source_domain
+from ...storage import write_json
 
 
 class MoveToPose:
-    def __init__(self, directory, config):
+    def __init__(self, directory, config, *, arrival_tolerance=None):
         self.directory=Path(directory)
         core=navigation_root()
         library=core/'adapters/sdkpy/build/libautodocking_api.so'
@@ -31,16 +32,35 @@ class MoveToPose:
         self.frame=(C.c_double*40)()
         geometry=self.directory/'move_geometry.json';geometry.write_text(json.dumps(asdict(config)))
         app=calibration_root()/'configs/motion_app.yaml'
+        runtime_root = core
+        docking = core/'configs/docking.json'
+        charging = core/'configs/charging.json'
+        runtime_kwargs = {}
+        if arrival_tolerance is not None:
+            # TaskRuntime resolves MINCO tracking under its root. The chassis
+            # driver still loads its execution profile from the navigation repo.
+            tracking = json.loads((core/'configs/minco_tracking.json').read_text())
+            xy_m, yaw_rad = arrival_tolerance
+            tracking.update(position_tolerance=xy_m, yaw_tolerance=yaw_rad)
+            runtime_root = self.directory/'move_runtime'
+            write_json(runtime_root/'configs/minco_tracking.json', tracking)
+            runtime_kwargs['docking_config'] = docking
         try:
             self.driver=self.lib.sdk_driver_create_configured(*(str(x).encode() for x in
-                (core,geometry,core/'configs/docking.json',core/'configs/charging.json',app)))
+                (core,geometry,docking,charging,app)))
             if not self.driver:raise RuntimeError(self.lib.sdk_driver_error().decode())
-            self.runtime=TaskRuntime(self.lib,core,core/'configs/charging.json',self.driver,app)
+            self.runtime=TaskRuntime(self.lib,runtime_root,charging,self.driver,app,**runtime_kwargs)
+            effective = self.runtime.configuration
+            if arrival_tolerance is not None:
+                effective_move = effective['move_to_pose']
+                if (effective_move['position_tolerance'], effective_move['yaw_tolerance']) != arrival_tolerance:
+                    raise RuntimeError('MoveToPose did not load the calibration tracking tolerances')
+                effective_move['profile_source'] = str(core/'configs/minco.yaml')
             # Resolve/record before starting the real-time owner; no per-tick file I/O.
             from eno_sdkpy.configuration import resolve
             resolved=resolve(core,core/'build','minco')
             (self.directory/'station_controller.json').write_text(json.dumps(dict(
-                implementation='move_to_pose',runtime='cpp_task_runtime',configuration=self.runtime.configuration,
+                implementation='move_to_pose',runtime='cpp_task_runtime',configuration=effective,
                 execution_profile=resolved,collision_aware=False),indent=2))
         except BaseException:
             self.close();raise

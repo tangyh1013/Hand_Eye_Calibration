@@ -4,26 +4,68 @@ Nominal mounts bootstrap coarse placement only. These estimates never enter the
 calibration observations or replace the independently fitted board poses.
 """
 from dataclasses import dataclass
+from itertools import product
 from typing import Callable
 import time
+import cv2
 import numpy as np
 from scipy.spatial.transform import Rotation
 from eno_localization.sources import planar_board
 from eno_localization.sources.planar_board import PlanarBoardPoseRejected
-from .geometry import camera_order
+from .geometry import camera_order, make_transform
 
 
 DEFAULT_MAX_REPROJECTION_ERROR_PX = 1.0
+SAME_POSE_TRANSLATION_M = .001
+SAME_POSE_ROTATION_RAD = np.deg2rad(.1)
 
 
-def _select_camera_from_board(sample, K, max_reprojection_error_px):
-    candidates = planar_board.pose_candidates(sample, K)
-    if (not candidates or not np.isfinite(candidates[0][0])
-            or candidates[0][0] > max_reprojection_error_px):
+def _transform_difference(a, b):
+    translation = float(np.linalg.norm(a[:3, 3] - b[:3, 3]))
+    rotation = float(Rotation.from_matrix(a[:3, :3].T @ b[:3, :3]).magnitude())
+    return translation, rotation
+
+
+def _refined_board_candidates(sample, K):
+    points = np.asarray(sample['object_points'], dtype=np.float64)
+    pixels = np.asarray(sample['pixels'], dtype=np.float64)
+    for _, seed in planar_board.pose_candidates(sample, K):
+        if not np.isfinite(seed).all():
+            continue
+        # IPPE supplies the planar pose seeds, which can be biased near a frontal view.
+        rvec = cv2.Rodrigues(seed[:3, :3])[0]
+        tvec = seed[:3, 3:4].copy()
+        try:
+            rvec, tvec = cv2.solvePnPRefineLM(points, pixels, K, None, rvec, tvec)
+        except cv2.error:
+            continue
+        rotation = cv2.Rodrigues(rvec)[0]
+        translation = tvec.ravel()
+        if (not np.isfinite(rotation).all() or not np.isfinite(translation).all()
+                or np.min((points @ rotation.T + translation)[:, 2]) <= 0
+                or rotation[:, 2] @ translation >= 0):
+            continue
+        projected = cv2.projectPoints(points, rvec, tvec, K, None)[0].reshape(-1, 2)
+        rms = float(np.sqrt(np.mean(np.sum((projected - pixels) ** 2, axis=1))))
+        if np.isfinite(rms):
+            yield rms, make_transform(rotation, translation)
+
+
+def _camera_board_candidates(sample, K, max_reprojection_error_px):
+    refined = sorted(_refined_board_candidates(sample, K), key=lambda candidate: candidate[0])
+    candidates = []
+    for rms, pose in refined:
+        if rms > max_reprojection_error_px:
+            break
+        # Both IPPE seeds can converge to the same pose after refinement.
+        differences = (_transform_difference(pose, known) for _, known in candidates)
+        if not any(t <= SAME_POSE_TRANSLATION_M and r <= SAME_POSE_ROTATION_RAD for t, r in differences):
+            candidates.append((rms, pose))
+    if not candidates:
         raise PlanarBoardPoseRejected('Chassis board pose rejected')
     if len(candidates) > 1 and candidates[1][0] - candidates[0][0] < .05:
         raise PlanarBoardPoseRejected('Chassis board pose ambiguous')
-    return candidates[0][1]
+    return candidates
 
 
 def planar_transform(pose):
@@ -70,7 +112,7 @@ class InitialAlignment:
 
     def estimate(self,record,pose):
         """Reuse the solver's fixed-camera PnP and nominal-mount initialization."""
-        estimates=[]
+        candidates=[]
         rejected=[]
         for name in self.names:
             sample=record['cameras'].get(name,{})
@@ -78,18 +120,34 @@ class InitialAlignment:
                 rejected.append(f'{name} 未检测到完整棋盘')
                 continue
             try:
-                camera_from_board=_select_camera_from_board(sample,self.K,self.max_reprojection_error_px)
-                estimates.append(self.mounts[name]@camera_from_board)
+                poses = _camera_board_candidates(sample, self.K, self.max_reprojection_error_px)
+                candidates.append([(rms, self.mounts[name] @ T) for rms, T in poses])
             except PlanarBoardPoseRejected as exc:
                 rejected.append(f'{name} {exc}')
         if rejected:
             raise PlanarBoardPoseRejected('。'.join(rejected))
-        a,b=estimates
-        translation=float(np.linalg.norm(a[:3,3]-b[:3,3]))
-        rotation=float(Rotation.from_matrix(a[:3,:3].T@b[:3,:3]).magnitude())
         cfg=self.config
-        if translation>cfg['pair_translation_tolerance_m'] or rotation>cfg['pair_rotation_tolerance_rad']:
-            raise PlanarBoardPoseRejected('底盘双目板位姿不一致')
+        def difference(i, j):
+            return _transform_difference(candidates[0][i][1], candidates[1][j][1])
+
+        def consistent(delta):
+            return (delta[0] <= cfg['pair_translation_tolerance_m']
+                    and delta[1] <= cfg['pair_rotation_tolerance_rad'])
+
+        selected = (0, 0)
+        delta = difference(*selected)
+        self.diagnostics['primary_stereo_difference'] = dict(translation_m=delta[0], rotation_rad=delta[1])
+        if not consistent(delta):
+            # A planar target may have two plausible poses in each image. Only
+            # fall back when the stereo constraints identify a unique pairing.
+            pairs = [(i, j) for i, j in product(*(range(len(v)) for v in candidates))
+                     if consistent(difference(i, j))]
+            if len(pairs) != 1:
+                raise PlanarBoardPoseRejected('底盘双目板位姿不一致' if not pairs else '底盘双目标定板备选解不唯一')
+            selected = pairs[0]
+            delta = difference(*selected)
+        translation, rotation = delta
+        estimates = [v[i][1] for v, i in zip(candidates, selected)]
         board=np.eye(4)
         board[:3,3]=np.median([T[:3,3] for T in estimates],axis=0)
         board[:3,:3]=Rotation.from_matrix([T[:3,:3] for T in estimates]).mean().as_matrix()
@@ -104,6 +162,8 @@ class InitialAlignment:
         target=np.r_[goal[:2,3],np.arctan2(goal[1,0],goal[0,0])]
         return target,dict(pair_translation_m=translation,pair_rotation_rad=rotation,
                            max_reprojection_error_px=self.max_reprojection_error_px,
+                           selected_pnp_indices=dict(zip(self.names, selected)),
+                           selected_pnp_rms_px={name: v[i][0] for name, v, i in zip(self.names, candidates, selected)},
                            odom_from_board_nominal=board.tolist())
 
     def run(self,ports):

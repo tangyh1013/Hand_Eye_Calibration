@@ -53,6 +53,12 @@ def inspect(root, group):
     except (ImportError, OSError, RuntimeError) as exc:
         issues.append('SDK相机依赖不可用: '+str(exc))
     calibration_issues=[]
+    if not issues:
+        try:
+            from .exposure import require_exposure_support
+            require_exposure_support()
+        except (ImportError, OSError, RuntimeError) as exc:
+            calibration_issues.append('相机手动曝光不可用: '+str(exc))
     try:
         require_telemetry()
         from .motion import source_config, sdk_root

@@ -9,7 +9,7 @@ import threading
 from pathlib import Path
 
 MAX_MESSAGE=8*1024*1024
-TOPICS={'frame','scene','motion','video'}
+TOPICS={'frame','scene','motion','video','start_checks'}
 
 
 def address(destination):

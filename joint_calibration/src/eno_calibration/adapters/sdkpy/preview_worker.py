@@ -6,6 +6,7 @@ import signal
 import time
 import cv2
 from eno_sdkpy.cameras import SdkCameraGroup
+from .exposure import independent_frame_config
 from .process_signals import camera_cancellation
 from .video_preview import VideoPreview
 from .intrinsics import cache_file, resolve as resolve_intrinsics
@@ -37,12 +38,12 @@ def main():
         stop=True
     for sig in (signal.SIGINT,signal.SIGTERM):signal.signal(sig,cancel)
     last=time.monotonic();count=0
-    with SdkCameraGroup(config) as cameras, camera_cancellation(cancel), VideoPreview(cameras,rectify,args.publish) as video:
+    with SdkCameraGroup(independent_frame_config(config)) as cameras, camera_cancellation(cancel), VideoPreview(cameras,rectify,args.publish) as video:
         while not stop:
             frames=video.read_bundle()
             if frames is None:
                 if time.monotonic()-last>30:
-                    raise TimeoutError('No fresh synchronized four-camera bundle within 30 seconds')
+                    raise TimeoutError('No fresh frame from every camera within 30 seconds')
                 time.sleep(.01)
                 continue
             last=time.monotonic();count+=1

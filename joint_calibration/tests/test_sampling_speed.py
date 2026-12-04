@@ -60,5 +60,7 @@ def test_evaluation_reports_known_one_mm_translation(tmp_path):
     result=evaluate(ROOT,tmp_path,'front')
     np.testing.assert_allclose(result['point_errors_mm'],1.,atol=1e-9)
     assert all(abs(c['mount_error']['translation_mm']-1.)<1e-9 for c in result['cameras'].values())
+    assert result['stereo']['chassis']['truth_baseline_mm'] == 60.
+    assert abs(result['stereo']['head']['baseline_error_mm']) < 1e-9
     (tmp_path/'observations.json').write_text(json.dumps(dict(complete=False,physics_stepped=True,frames=[])))
     with pytest.raises(ValueError,match='complete'):evaluate(ROOT,tmp_path,'front')

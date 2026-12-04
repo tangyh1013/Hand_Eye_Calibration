@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>头部前双目采集</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<main class="head-front">
+  <div class="heading">
+    <div><h1>头部前双目采集</h1><p class="intro">原生 1632 × 1264 · 60 Hz</p></div>
+    <div class="target">Q12-800-60 <span>800 × 600 mm</span><small>格宽 60 mm</small></div>
+  </div>
+  <div class="workspace">
+    <div class="visuals">
+      <section class="video-card">
+        <div class="video-header"><strong>头部前左</strong><span data-camera="head_forward_left">等待画面</span></div>
+        <div class="video-wrap"><img src="/video.mjpg?camera=head_forward_left" alt="头部前左相机画面"></div>
+      </section>
+      <section class="video-card">
+        <div class="video-header"><strong>头部前右</strong><span data-camera="head_forward_right">等待画面</span></div>
+        <div class="video-wrap"><img src="/video.mjpg?camera=head_forward_right" alt="头部前右相机画面"></div>
+      </section>
+    </div>
+    <aside>
+      <section class="action-card">
+        <h2 id="count">已保存 0 组</h2>
+        <p id="instruction">将落地大板摆入两路画面。每调整一次板位或姿态，保存一组。</p>
+        <p id="ready-banner" class="notice" role="status">等待两路相机</p>
+        <button id="save" class="primary" disabled>保存一组</button>
+        <button id="finish" class="secondary" disabled>结束采集</button>
+        <p id="feedback" role="alert"></p>
+      </section>
+    </aside>
+  </div>
+  <footer><code id="output"></code></footer>
+</main>
+</body>
+</html>

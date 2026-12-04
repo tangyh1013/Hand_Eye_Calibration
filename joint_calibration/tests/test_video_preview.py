@@ -108,3 +108,16 @@ def test_video_reader_failure_reaches_capture_and_thread_closes(tmp_path):
         assert not source.closed
     finally:
         source.close()
+
+
+def test_video_tick_refreshes_prechecks_without_a_new_frame(tmp_path):
+    source = CameraSource()
+    ticks = Queue()
+    try:
+        with VideoPreview(source, rectifiers(), tmp_path, fps=100,
+                          on_tick=lambda: ticks.put_nowait(threading.get_ident())) as video:
+            assert ticks.get(timeout=1) == video.thread.ident
+            assert ticks.get(timeout=1) == video.thread.ident
+            assert source.slot.get() is None
+    finally:
+        source.close()

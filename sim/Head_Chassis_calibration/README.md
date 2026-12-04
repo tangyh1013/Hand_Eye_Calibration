@@ -11,12 +11,21 @@ bash sim/Head_Chassis_calibration/run.sh --group rear
 bash sim/Head_Chassis_calibration/run.sh --group front --render-only
 # 完整物理仿真自动采集和求解
 bash sim/Head_Chassis_calibration/run.sh --group front --batch
+# 后向几何，逐路使用前向实拍的原始 Mei 内参
+bash sim/Head_Chassis_calibration/run.sh --group rear --batch \
+  --front-intrinsics /absolute/path/to/front/dataset/factory_intrinsics.json
+# 查看本次物理仿真的基线恢复和留出误差
+"${SDK_PYTHON:-../stark_sdk_py/.venv/bin/python}" \
+  -m eno_calibration.adapters.simulation.evaluation \
+  --group rear --session /absolute/path/to/simulation/session
 ```
 
 新流程在 `joint_calibration/`，从同级 SDK 加载完整模型；无需缺失的旧 MJB 压缩包。
 预览模型在 output 中生成，坐标链从实际模型提取。采集调用参考工程的
 SDK 物理仿真，使用实测关节反馈、曝光时间和同一套 MoveToPose 换站控制。
 光学回归单独标记 `physics_stepped=false`，不能代替物理及真机验收。
+物理验证要求两对基线都落在 60 mm ±0.5 mm 内，且每路联合重投影和每对双向互投
+的留出 RMS 均小于 1 px。报告写入会话中的 `fit/simulation_validation.json`。
 
 板 Q12-800-60，竖直固定，下边缘着地。每侧 12 站/96 个四轴腰姿；采集原图
 1632×1264，检测在 2048×1264 的校正画布进行，原始 FOV 不变。

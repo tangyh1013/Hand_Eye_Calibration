@@ -6,9 +6,10 @@ from ...live_preview import push
 
 
 class VideoPreview(ThreadResident):
-    def __init__(self,cameras,rectifiers,destination,*,fps=30.,width=960):
+    def __init__(self,cameras,rectifiers,destination,*,fps=30.,width=960,on_tick=None):
         super().__init__('calibration-video')
         self.cameras=cameras;self.destination=destination;self.period=1./fps
+        self.on_tick=on_tick
         self.maps={}
         for name,rectifier in rectifiers.items():
             w,h=rectifier.output_size;scale=min(1.,width/w)
@@ -33,6 +34,8 @@ class VideoPreview(ThreadResident):
         while not self.stop_event.is_set():
             tick=time.monotonic();bundle=self.cameras.read_bundle()
             acquired=time.monotonic()
+            if self.on_tick is not None:
+                self.on_tick()
             if bundle is not None:
                 stamps=bundle.metadata['sensor_timestamp_us']
                 identity=tuple(sorted(stamps.items()))

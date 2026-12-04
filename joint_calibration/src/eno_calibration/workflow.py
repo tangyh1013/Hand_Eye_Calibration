@@ -19,6 +19,8 @@ LABELS = {
     'head_rear_left': '头部后左', 'head_rear_right': '头部后右',
 }
 TERMINAL = {'complete', 'cancelled', 'error'}
+START_CHECKS = ('standstill', 'exposure')
+START_CHECK_MAX_AGE_S = 1.
 
 
 class Session:
@@ -87,12 +89,23 @@ class Session:
     def snapshot(self):
         with self.lock:
             frame = self.frame()
-            age = None if 'timestamp' not in frame else max(0., self.clock()-frame['timestamp'])
+            now = self.clock()
+            age = None if 'timestamp' not in frame else max(0., now-frame['timestamp'])
             fresh = age is not None and age <= self.config['freshness_seconds']
             cameras = frame.get('cameras', {})
             four_ready = set(cameras) == set(self.names) and all(c.get('detected') and
                 (self.spec.alignment_before_capture or c.get('in_guide')) for c in cameras.values())
             ready = bool(self.state == 'preview' and fresh and four_ready and frame.get('placement_ready'))
+            start_checks = None
+            start_check_stage = None
+            if self.spec.requires_start_checks:
+                status = self.preview_store.metadata('start_checks')
+                recent = 0 <= now-status.get('timestamp', -float('inf')) <= START_CHECK_MAX_AGE_S
+                checks = status.get('checks', {}) if recent else {}
+                start_checks = {name: checks.get(name, dict(passed=False, reason='等待新的预检反馈'))
+                                for name in START_CHECKS}
+                start_check_stage = status.get('stage') if recent else None
+                ready = ready and all(item['passed'] for item in start_checks.values())
             motion=self.preview_store.metadata('motion')
             scene=self.preview_store.metadata('scene') if self.spec.simulation_only else {}
             placement_guide = None
@@ -103,7 +116,9 @@ class Session:
                         cameras=[dict(id=n, label=LABELS[n], **frame.get('cameras', {}).get(n, {})) for n in self.names],
                         frame_age_seconds=age, fresh=fresh, sequence=frame.get('sequence', 0),
                         captured=frame.get('captured', 0), total=self.spec.total,
-                        stable_frames=frame.get('stable_frames', 0), result=self.result,
+                        stable_frames=frame.get('stable_frames', 0), alignment_check=frame.get('alignment_check'),
+                        start_checks=start_checks, start_check_stage=start_check_stage,
+                        frame_read_timing=frame.get('frame_read_timing'), result=self.result,
                         session_id=self.directory.name,server_time=time.monotonic(),
                         manual=self.process.manual_status() if self.state=='preview' and hasattr(self.process,'manual_status') else dict(available=False,ready=False))
 
@@ -116,7 +131,14 @@ class Session:
 
     def request_start(self):
         with self.lock:
-            if not self.snapshot()['ready']:
+            snapshot = self.snapshot()
+            if not snapshot['ready']:
+                check = snapshot['alignment_check']
+                if snapshot['fresh'] and check and not check['passed']:
+                    raise ValueError('起点预检：'+check['reason'])
+                for check in (snapshot['start_checks'] or {}).values():
+                    if not check['passed']:
+                        raise ValueError('起点预检：'+check['reason'])
                 raise ValueError('请等待四路新画面中完整棋盘连续可见' if self.spec.alignment_before_capture else '请等待四路新画面中的完整标定板稳定进入引导框')
             self.state = 'capturing'
             self._save()
@@ -178,6 +200,11 @@ class Session:
             self._stop_process()  # Verify SDK shutdown receipt before releasing runtime files.
             observations = json.loads((dataset/'observations.json').read_text())
             if not observations['complete'] or len(observations['frames']) != self.spec.total:
+                missing = observations.get('missing_planned_ids')
+                if missing:
+                    count = len(observations['frames'])
+                    raise RuntimeError(f'所有站位已执行，实际采集 {count}/{self.spec.total}，'
+                                       f'仍缺 {len(missing)} 个姿态。数据保存在本次会话')
                 raise RuntimeError('本次采集不完整，保留数据但不输出标定配置')
             if self.cancel_event.is_set():
                 return

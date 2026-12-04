@@ -33,6 +33,23 @@ def test_export_quality_contract_without_historical_logs(tmp_path,group):
     bad=copy.deepcopy(fit);bad['train']['minimum_depth_m']=-.1
     with pytest.raises(ValueError,match='depth'):run(bad)
 
+
+def test_export_selected_corrections_with_kinematic_and_projection_models(tmp_path):
+    nominal = ROOT/'configs/rear/nominal.json'
+    cameras = json.loads(nominal.read_text())['cameras']
+    metric = dict(rms_px=.2, corners=100, minimum_depth_m=.4,
+                  per_camera={n: dict(rms_px=.2, corners=25) for n in cameras})
+    fit = dict(success=True, jacobian_rank=10, parameter_count=10, active_bound_indices=[],
+               camera_transforms=cameras, joint_offsets_rad=[0., .001, -.002, 0.],
+               joint_scales=[.98, 1.02, 1., 1.01], optical_corrections={'head_rear_left': [.01, .02, .1, 0.]},
+               train=metric, validation=metric)
+    path = tmp_path/'fit.json'
+    path.write_text(json.dumps(fit))
+    result = config_for('rear', fit_path=path, nominal_path=nominal, simulation_only=False)
+    assert result['schema_version'] == 2
+    assert result['joint_scales'] == fit['joint_scales']
+    assert result['rectified_projection']['coefficients_by_camera'] == fit['optical_corrections']
+
 @pytest.mark.parametrize('state',[None,'error','cancelled'])
 def test_failed_and_unknown_session_keeps_evidence(tmp_path,state):
     files=['session.json','error.log','dataset/error.json','dataset/deadline_diagnostics.json','dataset/shutdown.json','fit/fit.log']

@@ -8,6 +8,7 @@ import numpy as np
 from eno_sdkpy.clock import JointTimeAligner
 from eno_sdkpy.configuration import SDK_BASE_WAIST_CONFIG, SDK_BASE_WAIST_CONTROLLERS, configure_base_waist
 from eno_sdkpy.session import SdkSession
+from .standstill import measure_standstill, window_rows
 
 
 def sdk_root():
@@ -61,17 +62,20 @@ class JointTrajectory:
 
 class MotionService:
     """One SDK runtime thread; caller handles image work, lifecycle and persistence."""
-    def __init__(self, directory, nominal, plan, *, simulation=False, experimental_fast=False, interface=None):
+    def __init__(self, directory, nominal, plan, *, simulation=False, experimental_fast=False, interface=None,
+                 arrival_tolerance=None):
         if experimental_fast and not simulation:raise ValueError("Fast profile requires simulation")
         self.interface = ('lo' if simulation else 'eth0') if interface is None else interface
         if not isinstance(self.interface,str) or not self.interface.strip():
             raise ValueError('Calibration requires an explicit DDS network interface')
         self.station_controller='move_to_pose'
+        self.arrival_tolerance = arrival_tolerance
         self.native_move=None
         self.odometry_service=None
         self.experimental_fast=experimental_fast
         self.directory=Path(directory);self.nominal=nominal;self.plan=plan;self.simulation=simulation
         self.lock=threading.RLock();self.history=deque(maxlen=12000);self.deadlines=[]
+        self.last_tick_timing = None
         self.aligner=JointTimeAligner();self.error=None;self.session=None;self.robot=None;self.joint=None;self.thread=None
         self.base_target=None;self.trajectory=None;self.q_hold=None;self.trajectory_start=0.
         self.heartbeat=time.monotonic();self.odom_key=None;self.odom_changed=time.monotonic();self.odom_stamp=None
@@ -99,7 +103,7 @@ class MotionService:
         path=self.directory/'sdk_control_config.json';path.write_text(json.dumps(cfg,indent=2))
         try:
             from .move_to_pose import MoveToPose
-            self.native_move=MoveToPose(self.directory,self.processor.config)
+            self.native_move=MoveToPose(self.directory,self.processor.config,arrival_tolerance=self.arrival_tolerance)
             self.session=SdkSession.open(path,interface=self.interface,simulation=self.simulation,
                 controllers=SDK_BASE_WAIST_CONTROLLERS,odometry_network_correction=None)
             self.robot=self.session.robot
@@ -137,16 +141,24 @@ class MotionService:
             if not self.stopping and self.error is None:self.error=RuntimeError('SDK runtime exited unexpectedly')
 
     def _tick(self,loop,base,waist):
-        now=time.monotonic();now_ns=time.monotonic_ns()
+        tick_start_ns = time.monotonic_ns()
+        cpu_start_ns = time.thread_time_ns()
+        now=tick_start_ns/1e9
         if now-self.heartbeat>5:raise TimeoutError('Capture coordinator stopped responding')
         if loop.dt>.05:
             import resource, gc
             counters=resource.getrusage(resource.RUSAGE_THREAD)
-            self.deadlines.append(dict(host_ns=now_ns,interval_s=loop.dt,budget_s=.05,excess_s=loop.dt-.05,
+            event = dict(host_ns=tick_start_ns,interval_s=loop.dt,budget_s=.05,excess_s=loop.dt-.05,
                 decision='fault SDK runtime',thread_cpu_s=time.thread_time(),gc_counts=list(gc.get_count()),
                 voluntary_context_switches=counters.ru_nvcsw,involuntary_context_switches=counters.ru_nivcsw,
                 minor_faults=counters.ru_minflt,major_faults=counters.ru_majflt,
-                cause='unknown; interval alone does not identify blocking source'))
+                cause='unknown; interval alone does not identify blocking source')
+            if self.last_tick_timing is not None:
+                start, finish, cpu = self.last_tick_timing
+                event.update(previous_calibration_callback_wall_ms=(finish-start)/1e6,
+                             previous_calibration_callback_cpu_ms=cpu/1e6,
+                             gap_after_calibration_callback_ms=(tick_start_ns-finish)/1e6)
+            self.deadlines.append(event)
             raise TimeoutError('Control interval exceeded 50 ms')
         joint=waist.get_state();base.refresh_state();raw=base.get_feedback()
         now_ns=time.monotonic_ns()
@@ -213,6 +225,8 @@ class MotionService:
                       task_velocity=None if sample is None else list(sample.velocity),
                       source_domain=self.native_move.source_domain)
         with self.lock:self.history.append(record)
+        self.last_tick_timing = (tick_start_ns, time.monotonic_ns(),
+                                 time.thread_time_ns()-cpu_start_ns)
 
     def check(self):
         self.heartbeat=time.monotonic()
@@ -280,26 +294,17 @@ class MotionService:
         return trajectory.duration
 
     def stationary(self,seconds=1.):
+        return self.stationary_status(seconds)[0]
+
+    def stationary_status(self, seconds=1., *, since_ns=None):
         latest=self.check()
-        if latest is None:return None
+        if latest is None:return None, '等待 SDK 电机反馈'
         now=latest['host_ns'];begin=now-int(seconds*1e9)
-        with self.lock:rows=[r for r in self.history if r['host_ns']>=begin]
-        if len(rows)<2 or rows[0]['host_ns']>begin+30_000_000 or any(r['pose'] is None for r in rows):return None
-        if max(np.diff([r['host_ns'] for r in rows]))>50_000_000:return None
-        if all('steer_position' in r for r in rows):
-            steer=np.asarray([r['steer_position'] for r in rows]);sv=np.asarray([r['steer_velocity'] for r in rows]);wv=np.asarray([r['wheel_velocity'] for r in rows])
-            if np.max(np.ptp(steer,axis=0))>.002 or np.max(abs(np.mean(sv,axis=0)))>.01 or np.max(abs(wv))>.01:return None
-            if any(r['parking_phase'] in ('parking','releasing') for r in rows):return None
-            if any(r['parking_phase']=='parked' and max(abs(np.asarray(r['steer_position'])-r['requested_steer']))>=.01 for r in rows):return None
-        q=np.array([r['position'] for r in rows]);dq=np.array([r['velocity'] for r in rows]);tw=np.array([r['twist'] for r in rows]);p=np.array([r['pose'] for r in rows])
-        if self.simulation:
-            joint_motion=np.max(abs(np.mean(dq,axis=0)))>.003 or np.max(np.ptp(q,axis=0))>.002
-        else:
-            joint_motion=np.max(abs(dq))>.01 or np.max(np.ptp(q,axis=0))>.0005
-        if (joint_motion or
-            np.max(np.linalg.norm(tw[:,:2],axis=1))>.003 or (abs(np.mean(tw[:,2])) if self.simulation else np.max(abs(tw[:,2])))>.005 or
-            np.max(np.ptp(p[:,:2],axis=0))>.001 or np.max(abs(wrap(p[:,2]-p[0,2])))>.001):return None
-        return rows[0]['host_ns'],now
+        if since_ns is not None:
+            begin = min(begin, since_ns)
+        with self.lock:
+            rows = window_rows(self.history, begin, now)
+        return measure_standstill(rows, begin, odometry=True, simulation=self.simulation)
 
     def close(self):
         if self.closed:return

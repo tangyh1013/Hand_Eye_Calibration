@@ -2,7 +2,7 @@ const $ = id => document.getElementById(id);
 let token = '', busy = false, first = true;
 let cameraPreview = 'waiting';
 let currentState=null, serverTime=0, clockReceipt=0;
-const reasons = {ready:'已在框内',board_not_detected:'未检测到完整板',move_into_guide:'请移入框内',board_too_small:'标定板偏小',board_projection_failed:'等待完整画面'};
+const reasons = {ready:'已在框内',board_not_detected:'未检测到完整板',move_into_guide:'请移入框内',board_too_small:'棋盘角点间距偏小',corner_margin_too_small:'棋盘角点过于靠近画面边缘',board_projection_failed:'等待完整画面'};
 const stages = {
  starting:[0,'准备预览','正在准备四路相机画面。'],
  preview:[0,'将标定板放入框内','完整板面应位于引导框内，保持清晰、无遮挡。请切换查看四路画面。'],
@@ -50,7 +50,10 @@ function showCameraStatus(s){
   }
  }else if(cameraPreview==='waiting'){$('fresh').textContent='等待所选相机画面';}
  else if(cameraPreview==='error'){$('fresh').textContent='所选相机画面连接失败';}
- else $('fresh').textContent=s.fresh?'画面已更新':s.state==='fitting'||s.state==='complete'?'最后采集画面':'等待新画面';
+ else{
+  const liveVideo=s.state==='capturing'&&Number.isFinite(s.video?.timestamp)&&s.server_time-s.video.timestamp<=2;
+  $('fresh').textContent=s.fresh||liveVideo?'画面已更新':s.state==='fitting'||s.state==='complete'?'最后采集画面':'等待新画面';
+ }
 }
 function changeCamera(){
  const option=$('camera').selectedOptions[0];
@@ -131,10 +134,25 @@ function draw(s){
  $('camera-list').replaceChildren(...s.cameras.map(c=>{
   const row=document.createElement('div');row.className='camera-row'+(readyCamera(c)&&s.fresh?' good':'');
   const name=document.createElement('span');name.className='name';name.append(document.createElement('i'),document.createTextNode(c.label));
-  const check=document.createElement('span');check.className='check';check.textContent=s.fresh?(placing&&!s.alignment_before_capture?(reasons[c.reason]||'等待画面'):(c.detected?'已检测到完整板':'本帧未检测完整板')):(['fitting','complete'].includes(s.state)?'采集已结束':'等待新画面');row.append(name,check);return row;
+  const check=document.createElement('span');check.className='check';check.textContent=s.fresh?(placing&&!s.alignment_before_capture?(reasons[c.reason]||'等待画面'):(c.detected?'已检测到完整板':reasons[c.reason]||'本帧未检测完整板')):(['fitting','complete'].includes(s.state)?'采集已结束':'等待新画面');row.append(name,check);return row;
  }));
- const banner=$('ready-banner');banner.className='notice'+(s.ready||s.state==='complete'?' ready':s.state==='error'?' error':'');
- banner.textContent=s.calibration_blocker|| (s.state==='preview'?(s.ready?'四路检查通过，可以开始标定。':!s.fresh?'等待四路新画面，暂不能开始。':good===4?'完整棋盘可见，正在确认画面稳定。':(s.alignment_before_capture?'请让完整棋盘在四路画面中连续可见。':'请让完整板面进入四路画面的引导框。')):s.state==='complete'?'已导出 '+s.result.filename:s.state==='error'?s.error:s.state==='fitting'?'正在计算，请稍候。':s.state==='capturing'?'仅采集所选相机组，标定板保持固定。':s.state==='cancelled'?'已停止，没有覆盖已有配置。':'只有四路画面均满足条件，才可以开始。');
+ const checks=$('start-checks');
+ const showChecks=s.start_checks&&(placing||s.start_check_stage==='before_motion'&&s.state==='capturing');
+ checks.hidden=!showChecks;
+ if(showChecks){
+  const labels={standstill:'底盘与腰部停稳',exposure:'各路曝光与增益'};
+  checks.replaceChildren(...Object.entries(s.start_checks).filter(([key])=>key in labels).map(([key,check])=>{
+   const row=document.createElement('li');row.className=check.passed?'passed':'pending';
+   const label=document.createElement('strong');label.textContent=labels[key];
+   const detail=document.createElement('span');detail.textContent=check.reason;
+   row.append(label,detail);return row;
+  }));
+ }
+ const failedAlignment=s.state==='preview'&&s.fresh&&s.alignment_check?.passed===false;
+ const banner=$('ready-banner');banner.className='notice'+(s.ready||s.state==='complete'?' ready':s.state==='error'||failedAlignment?' error':'');
+ const readyNotice=s.start_checks?'停稳、手动曝光和棋盘检查通过。':s.alignment_check?.passed?'四路棋盘可见，底盘双目位姿检查通过。':'四路检查通过，可以开始标定。';
+ const pendingCheck=s.start_checks&&Object.values(s.start_checks).some(check=>!check.passed);
+ banner.textContent=s.calibration_blocker|| (s.state==='preview'?(s.ready?readyNotice:!s.fresh?'等待四路新画面，暂不能开始。':failedAlignment?'起点预检未通过 · '+s.alignment_check.reason:pendingCheck?'正在等待下方启动条件通过。':good===4?'完整棋盘可见，正在连续验证。':(s.alignment_before_capture?'请让完整棋盘在四路画面中连续可见。':'请让完整板面进入四路画面的引导框。')):s.state==='complete'?'已导出 '+s.result.filename:s.state==='error'?s.error:s.state==='fitting'?'正在计算，请稍候。':s.state==='capturing'?'仅采集所选相机组，标定板保持固定。':s.state==='cancelled'?'已停止，没有覆盖已有配置。':'只有四路画面均满足条件，才可以开始。');
 }
 async function refresh(){
  try{const r=await fetch('/api/state',{cache:'no-store'});if(!r.ok)throw new Error('连接失败');draw(await r.json());}

@@ -13,7 +13,10 @@ from .live_preview import push
 def board_status(record, shape, config):
     height, width = shape[:2]
     if not record['accepted']:
-        return dict(detected=False, in_guide=False, reason='board_not_detected'), None
+        reason = record.get('reason')
+        if reason not in ('board_too_small', 'corner_margin_too_small'):
+            reason = 'board_not_detected'
+        return dict(detected=False, in_guide=False, reason=reason), None
     obj = np.asarray(record['object_points'], np.float64)
     pixels = np.asarray(record['pixels'], np.float64)
     H, _ = cv2.findHomography(obj[:, :2], pixels, 0)
@@ -38,6 +41,7 @@ class Publisher:
         self.preview = preview
         self.streak = 0
         self.sequence = 0
+        self.start_check = None
 
     def publish(self, record, images, count, total):
         status = {};encoded_images = {}
@@ -64,11 +68,16 @@ class Publisher:
             encoded_images[name]=encoded.tobytes()
         readiness='detected' if self.config.get('alignment_before_capture',False) else 'in_guide'
         all_ready = len(status) == 4 and all(s[readiness] for s in status.values())
+        alignment_check = None
+        if self.preview and self.start_check is not None and all_ready:
+            alignment_check = self.start_check(record)
+            all_ready = alignment_check['passed']
         self.streak = self.streak+1 if all_ready else 0
         self.sequence += 1
         push(self.destination,'frame',dict(
             timestamp=time.monotonic(), sequence=self.sequence, cameras=status,
             placement_ready=self.streak >= self.config['stable_frames'],
             stable_frames=self.streak, captured=0 if self.preview else count,
-            total=total, preview=self.preview, frame_id=record['id'],
+            total=total, preview=self.preview, frame_id=record['id'], alignment_check=alignment_check,
+            frame_read_timing=record.get('frame_read_timing'),
         ),encoded_images)

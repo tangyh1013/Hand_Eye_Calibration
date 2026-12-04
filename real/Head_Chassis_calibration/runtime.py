@@ -9,8 +9,9 @@ from .plan import CAPTURE_TOLERANCE, FIXED_JOINT_TOLERANCE
 
 
 class WaistReplay:
-    def __init__(self, plan, writer, observer):
+    def __init__(self, plan, writer, observer, *, cancelled=lambda: False):
         self.plan, self.writer, self.observer = plan, writer, observer
+        self.cancelled = cancelled
         self.replay = SettledReplay(plan.segments, position_tolerance=CAPTURE_TOLERANCE)
         self.guard = FeedbackGuard(plan)
         self.elapsed = 0.0
@@ -23,6 +24,9 @@ class WaistReplay:
         self.feedback_checks = 0
 
     def __call__(self, loop, waist):
+        if self.cancelled():
+            loop.stop()
+            return
         state = waist.get_state()
         now_ns = time.monotonic_ns()
         now = now_ns / 1e9
@@ -59,7 +63,7 @@ class WaistReplay:
         elif self.pending_count is not None:
             # Do not start the next move until all four PNGs and matched FK are saved.
             if now - self.pending_since > 10:
-                raise TimeoutError("Four-camera capture did not finish within 10 s")
+                raise TimeoutError("Capture did not finish within 10 s")
             if self.writer.count >= self.pending_count:
                 self.pending_count = None
             q, dq, ddq = self.last_command, np.zeros(4), np.zeros(4)
@@ -123,7 +127,7 @@ class WaistReplay:
             loop.stop()
 
 
-def execute(plan, output, network_interface, writer, observer):
+def execute(plan, output, network_interface, writer, observer, *, cancelled=lambda: False):
     """Called only after --execute; Robot owns the waist channel and its teardown."""
     import stark_telemetry as tlm
     from stark_sdk_py.robot import Robot
@@ -131,6 +135,8 @@ def execute(plan, output, network_interface, writer, observer):
     robot = None
     tlm.configure(False)
     try:
+        if cancelled():
+            raise InterruptedError("Waist replay cancelled before opening control")
         observer.check()
         robot = Robot.load_from_config(
             file_path=str(output / "robot_config.json"),
@@ -148,9 +154,11 @@ def execute(plan, output, network_interface, writer, observer):
         observed = waist.get_state().position
         if np.max(np.abs(observed - plan.segments[0].origin)) > 0.005:
             raise RuntimeError("Waist changed since read-only startup preflight")
-        driver = WaistReplay(plan, writer, observer)
+        driver = WaistReplay(plan, writer, observer, cancelled=cancelled)
         robot.add_control_loop(driver, waist)
         robot.run_control_loops()
+        if cancelled():
+            raise InterruptedError("Waist replay cancelled")
         if not driver.replay.done:
             raise RuntimeError("Waist replay stopped before the return to pose2")
         return {

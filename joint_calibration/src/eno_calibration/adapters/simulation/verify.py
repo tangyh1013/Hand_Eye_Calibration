@@ -13,11 +13,11 @@ from .generated_scene import generate
 from .collector import collect
 
 
-def run(root,group):
+def run(root,group, *, front_intrinsics=None):
     root=Path(root)
     directory=output_root()/'optical_validation'/(datetime.now().strftime('%Y%m%d-%H%M%S')+'-'+group)
     plan=json.loads((root/'configs'/group/'plan.json').read_text())
-    scene=generate(root,group,directory/'scene',plan)
+    scene=generate(root,group,directory/'scene',plan,front_intrinsics=front_intrinsics)
     collect(scene)
     dataset=scene/'checkerboard/dataset'
     observations=json.loads((dataset/'observations.json').read_text())

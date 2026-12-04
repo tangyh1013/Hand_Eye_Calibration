@@ -50,6 +50,31 @@ def test_simulation_capture_uses_physical_worker_and_selected_plan(tmp_path, mon
         assert receipt == dataset/'shutdown.json'
 
 
+def test_physical_capture_uses_corresponding_front_intrinsics_for_each_eye(tmp_path):
+    from eno_calibration.adapters.simulation.physics_worker import PhysicalCapture
+
+    front = json.loads((ROOT/'configs/front/hardware.json').read_text())
+    names = ('chassis_front_left', 'chassis_front_right', 'head_front_left', 'head_front_right')
+    captured = {}
+    for i, name in enumerate(names):
+        captured[front['camera_ids'][name]] = dict(
+            intrinsics=dict(fx=1300.+i, fy=1310.+i, cx=810.+i, cy=631., xi=1.5,
+                            k1=.01*i, k2=.2, p1=.001, p2=.002, width=1632, height=1264),
+            translation_m=[9., 0., 0.],
+        )
+    source = tmp_path/'front.json'
+    source.write_text(json.dumps(dict(camera_ids=front['camera_ids'], captured=captured)))
+    dataset = tmp_path/'dataset'
+    capture = PhysicalCapture(ROOT, 'rear', dataset, tmp_path/'preview', front_intrinsics=source)
+    for i, name in enumerate(('chassis_left', 'chassis_right', 'head_rear_left', 'head_rear_right')):
+        renderer = capture.camera_config['cameras'][name]
+        assert renderer['intrinsics']['fx'] == 1300.+i
+        assert capture.rectifiers[name].cfg['K'][0][0] == 1300.+i
+        assert capture.nominal['native_intrinsics'][name]['D'][0] == .01*i
+        assert np.linalg.norm(renderer['parent_from_optical']['position_m']) < 1
+    assert json.loads((dataset/'simulation_intrinsics.json').read_text())['front_factory_intrinsics'] == str(source)
+
+
 def test_forced_simulator_kill_is_not_successful_shutdown(tmp_path, monkeypatch):
     import subprocess
     from types import SimpleNamespace
@@ -101,8 +126,8 @@ def test_parallel_image_processing_matches_sequential_and_keeps_order():
         for col in range(12):
             if (row+col)%2==0:image[30+row*60:30+(row+1)*60,40+col*60:40+(col+1)*60]=0
     u,v=np.meshgrid(np.arange(800,dtype=np.float32),np.arange(600,dtype=np.float32))
-    c.rectifier=SimpleNamespace(maps=(u,v))
     items=[(str(i),image.copy()) for i in range(4)]
+    c.rectifiers={name: SimpleNamespace(maps=(u,v)) for name, _ in items}
     reference=[c.process_camera(x) for x in items]
     original=cv2.getNumThreads()
     try:
@@ -131,10 +156,11 @@ def test_visual_rejection_retries_without_resetting_anchor(tmp_path,monkeypatch,
     def now():clock[0]+=10.;return clock[0]
     monkeypatch.setattr(worker.time,'monotonic',now)
     calls=[0]
-    def images(_):
+    def images(_, *, native=False):
+        assert native
         calls[0]+=1
         current=bad if persistent or calls[0]==1 else good
-        return copy.deepcopy(current),{n:np.zeros((8,8,3),np.uint8) for n in ('left','right')},dict(simulation_time_s=2.,source_time_s=1_800_000_002.,joint_exposure=dict(positions_rad={}))
+        return copy.deepcopy(current),{n:np.zeros((8,8,3),np.uint8) for n in ('left','right')},dict(sequence=calls[0],simulation_time_s=2.,source_time_s=1_800_000_002.,joint_exposure=dict(positions_rad={}))
     c.images=images
     if persistent:
         with pytest.raises(TimeoutError):c.capture(row,np.zeros(3))

@@ -10,13 +10,13 @@ from .jobs import SolverProcess
 from .paths import output_root
 
 
-def create_session(root, group, *, mode='simulation', output=None, sessions=None):
+def create_session(root, group, *, mode='simulation', output=None, sessions=None, front_intrinsics=None):
     root = Path(root)
     config = json.loads((root/'configs/web.json').read_text())
     plan = json.loads((root/'configs'/group/'plan.json').read_text())
     if mode == 'simulation':
         from .adapters.simulation.backend import SimulationBackend
-        backend = SimulationBackend(root/'assets/simulation', group, config, plan)
+        backend = SimulationBackend(root/'assets/simulation', group, config, plan, front_intrinsics=front_intrinsics)
     elif mode == 'hardware':
         from .adapters.sdkpy.backend import HardwareBackend
         backend = HardwareBackend(root, group, config, plan)
@@ -65,18 +65,34 @@ def run_batch(session):
 
 
 def main(root, mode='simulation'):
-    parser = argparse.ArgumentParser(description='同侧四相机联合标定')
-    parser.add_argument('--group', choices=['front','rear'])
+    parser = argparse.ArgumentParser(description='相机标定与采集')
+    groups = ['front', 'rear', 'head-front'] if mode == 'hardware' else ['front', 'rear']
+    parser.add_argument('--group', choices=groups)
+    if mode == 'hardware':
+        parser.add_argument('--auto-capture', action='store_true', help='head-front 单站位腰部轨迹自动采集')
     parser.add_argument('--batch', action='store_true', help='Explicit unattended simulation validation')
     parser.add_argument('--check', action='store_true', help='Read-only deployment preflight; does not open cameras')
     parser.add_argument('--render-only', action='store_true', help='Simulation only: full-plan MuJoCo optical regression, no dynamics')
+    if mode == 'simulation':
+        parser.add_argument('--front-intrinsics', type=Path, help='factory_intrinsics.json from a front four-camera capture')
     parser.add_argument('--session-root',type=Path,help='Runtime records directory outside the Git checkout')
     parser.add_argument('--web-host')
     parser.add_argument('--web-port',type=int)
     args = parser.parse_args()
-    group = args.group or select_group()
+    group = args.group or select_group(head_front=mode == 'hardware')
     if group is None:
         return
+    auto = getattr(args, 'auto_capture', False)
+    if auto and group != 'head-front':
+        parser.error('--auto-capture 仅用于 --group head-front')
+    if group == 'head-front':
+        if args.batch or args.render_only:
+            parser.error('头部前双目使用网页逐组采集')
+        from .adapters.sdkpy.head_front_capture import run
+        try:
+            return run(root, check=args.check, sessions=args.session_root, host=args.web_host, port=args.web_port, auto=auto)
+        except (ImportError, OSError, RuntimeError, ValueError) as exc:
+            raise SystemExit(f'头部前双目启动失败（{exc}）') from exc
     if mode == 'hardware':
         if args.render_only:raise ValueError('--render-only is for simulation')
         from .adapters.sdkpy.preflight import inspect
@@ -98,8 +114,8 @@ def main(root, mode='simulation'):
         raise SystemExit('真机相机预览前置条件未满足，详情见上方检查结果。没有连接控制器或发送运动命令。')
     if args.render_only:
         from .adapters.simulation.verify import run
-        return run(root,group)
-    session = create_session(root, group,sessions=args.session_root)
+        return run(root,group,front_intrinsics=args.front_intrinsics)
+    session = create_session(root, group,sessions=args.session_root,front_intrinsics=args.front_intrinsics)
     if args.check:
         print(json.dumps(dict(group=group,cameras=session.names,total=session.spec.total,mode=mode)))
         return

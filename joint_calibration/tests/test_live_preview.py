@@ -104,3 +104,24 @@ def test_publisher_encodes_and_pushes_four_views_without_files(tmp_path):
             assert cv2.imdecode(np.frombuffer(jpeg,np.uint8),cv2.IMREAD_COLOR).shape==(24,32,3)
         assert not list(tmp_path.iterdir())
     finally:receiver.close()
+
+
+def test_alignment_precheck_requires_consecutive_passing_previews(monkeypatch, tmp_path):
+    from eno_calibration import preview
+
+    monkeypatch.setattr(preview, 'board_status', lambda *args: (dict(detected=True, in_guide=False), None))
+    frames = []
+    monkeypatch.setattr(preview, 'push', lambda _, topic, metadata, images: frames.append(metadata))
+    config = dict(guide_bounds=[0, 0, 1, 1], alignment_before_capture=True,
+                  separate_live_video=True, stable_frames=3)
+    publisher = preview.Publisher(tmp_path, config, True)
+    passed = iter([True, True, False, True, True, True])
+    publisher.start_check = lambda _: dict(passed=next(passed), reason='底盘双目板位姿不一致')
+    names = ('chassis_left', 'chassis_right', 'head_left', 'head_right')
+    images = {n: np.zeros((24,32,3), dtype=np.uint8) for n in names}
+    record = dict(id='live', cameras={n: dict(accepted=True) for n in names})
+    for _ in range(6):
+        publisher.publish(record, images, 0, 96)
+    assert [f['placement_ready'] for f in frames] == [False, False, False, False, False, True]
+    assert frames[2]['stable_frames'] == 0
+    assert not frames[2]['alignment_check']['passed']

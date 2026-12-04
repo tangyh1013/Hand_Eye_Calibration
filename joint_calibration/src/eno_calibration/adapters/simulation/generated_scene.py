@@ -9,13 +9,14 @@ from pathlib import Path
 import mujoco
 import numpy as np
 from eno_mujoco.stereo_camera import add_cameras
-from ...geometry import JOINTS, make_transform
+from ...geometry import JOINTS, camera_order, make_transform
 from ...storage import write_json
 from .board import add_checkerboard
 from .april_pattern import add_aprilboard
+from .intrinsics import detector_intrinsics, render_intrinsics
 
 
-def generate(root, group, scene, plan, *, face_size=2048):
+def generate(root, group, scene, plan, *, face_size=2048, front_intrinsics=None):
     from example.sim import se1_mujoco_sim as sdk_sim
     root=Path(root);scene=Path(scene);scene.mkdir(parents=True)
     assets=root/'assets/simulation'/group
@@ -27,6 +28,11 @@ def generate(root, group, scene, plan, *, face_size=2048):
         destination=scene/variant
         (destination/'dataset').mkdir(parents=True)
         nominal=json.loads((assets/variant/'dataset/nominal.json').read_text())
+        cfg['optics_by_camera'] = render_intrinsics(root, camera_order(nominal), cfg, front_intrinsics)
+        nominal['native_intrinsics'] = {
+            name: detector_intrinsics(nominal['detector'], lens)
+            for name, lens in cfg['optics_by_camera'].items()
+        }
         actual=json.loads((assets/variant/'dataset/truth.json').read_text())
         camera_cfg=dict(parent_body='chassis_base',cameras={})
         for name,T in actual['cameras'].items():

@@ -69,7 +69,8 @@ def test_hardware_construction_is_read_only_and_rejects_unbound_cameras(tmp_path
     status=session.snapshot()
     assert status['placement_guide']==dict(bounds=session.config['guide_bounds'],
                                           station=session.backend.plan[0]['station'])
-    assert status['ready']
+    assert not status['ready']
+    assert set(status['start_checks']) == {'standstill', 'exposure'}
     session._set('capturing')
     assert session.snapshot()['placement_guide'] is None
     session.close()
@@ -90,7 +91,7 @@ def test_stationary_gate_uses_measured_history(tmp_path):
     assert motion.stationary() is not None
     motion.history[-1]['velocity'][0]=.01
     assert motion.stationary() is not None
-    motion.history[-1]['velocity'][0]=.0101
+    motion.history[-1]['velocity'][0]=.0201
     assert motion.stationary() is None
     motion.history[-1]['velocity'][0]=0
     motion.history[-1]['pose'][0]=.002
@@ -121,8 +122,10 @@ def test_hardware_stop_signals_owner_and_requires_receipt(tmp_path):
 class FakeMotion:
     """Instant ideal feedback, explicitly not physics/hardware validation."""
     instances=[]
-    def __init__(self,directory,nominal,plan,*,interface):
+    def __init__(self,directory,nominal,plan,*,interface,arrival_tolerance=None):
         assert interface == "eth0"
+        self.checked_plan = plan
+        self.arrival_tolerance = arrival_tolerance
         self.lock=threading.RLock();self.history=[];self.q=np.array(plan[0]['q_rad']);self.pose=np.zeros(3);self.closed=False;self.base_target=None
         self.aligner=SimpleNamespace(status=lambda:dict(ready=True),at_exposure=lambda *a,**k:(self.q,dict(method='one_way_estimate',mapping_verified=False)))
         self.instances.append(self)
@@ -139,7 +142,35 @@ class FakeMotion:
     def move_joints(self,q):self.q=np.array(q);return 0
 
 
-def test_complete_96_capture_orchestration_and_cancel(tmp_path,monkeypatch):
+@pytest.fixture
+def preview_feedback(monkeypatch):
+    from eno_calibration.adapters.sdkpy import capture_worker as module
+
+    class Feedback:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            self.close()
+
+        def stationary_status(self):
+            now = time.monotonic_ns()
+            return (now-1_000_000_000, now), '底盘和腰部已连续停稳'
+
+        def request_stop(self):
+            pass
+
+        def close(self):
+            self.closed = True
+
+    feedback = Feedback()
+    monkeypatch.setattr(module, 'PreviewFeedback', lambda *_: feedback)
+    monkeypatch.setattr(module, 'PREVIEW_EXPOSURE_WARMUP_S', 0.)
+    return feedback
+
+
+@pytest.mark.parametrize('timed_out_poses', [0, 1, 6])
+def test_complete_96_capture_orchestration_and_cancel(tmp_path,monkeypatch,timed_out_poses,preview_feedback):
     from eno_calibration.adapters.sdkpy import capture_worker as module
     import stark_telemetry
     recordings=[]
@@ -153,8 +184,9 @@ def test_complete_96_capture_orchestration_and_cancel(tmp_path,monkeypatch):
         def __exit__(self,*a):pass
     monkeypatch.setattr(module,'SdkCameraGroup',Cameras)
     # This test replaces image acquisition; video ownership is tested separately.
-    monkeypatch.setattr(module,'VideoPreview',lambda cameras,*args:nullcontext(cameras))
+    monkeypatch.setattr(module,'VideoPreview',lambda cameras,*args,**kw:nullcontext(cameras))
     capture=Capture(ROOT,'rear',tmp_path/'preview',tmp_path/'dataset')
+    monkeypatch.setattr(capture,'lock_camera_exposure',lambda *_:time.monotonic_ns()-150_000_000)
     alignment=[]
     monkeypatch.setattr(capture,'align_first_station',lambda *args:alignment.append('before_capture'))
     # Only movement timing and camera/detector boundaries are faked. Acquisition,
@@ -163,9 +195,29 @@ def test_complete_96_capture_orchestration_and_cancel(tmp_path,monkeypatch):
     def wait(m,c,predicate,phase,timeout=90):capture.check(m,phase);phases.append(phase)
     monkeypatch.setattr(capture,'wait',wait)
     monkeypatch.setattr(capture.publisher,'publish',lambda *a:None)
+    original = {r['id']: r for r in capture.plan}
+    timeout_ids = [r['id'] for r in capture.plan[:8]][8-timed_out_poses:]
+    capture_one = capture.capture_one
+
+    def capture_with_timeouts(motion, cameras, row, anchor):
+        if row['id'] in timeout_ids:
+            raise module.SampleCaptureTimeout('injected image timeout')
+        return capture_one(motion, cameras, row, anchor)
+
+    monkeypatch.setattr(capture, 'capture_one', capture_with_timeouts)
+    corner_grid = [[100 + col * 20, 100 + row * 20] for row in range(8) for col in range(11)]
+    image_calls = []
     def images(c):
-        stamp=time.monotonic_ns()-100_000_000
-        return dict(id='test',cameras={n:dict(accepted=True,pixels=[],object_points=[],exposure_monotonic_ns=stamp,sensor_timestamp_us=0) for n in capture.config['camera_ids']}),{}
+        first=time.monotonic_ns()-80_000_000
+        stamps=[first+i*20_000_000 for i in range(4)]
+        image_calls.append(stamps)
+        shift = len(capture.observations['frames']) * .1
+        points = [[x+shift, y] for x, y in corner_grid]
+        timing = dict(exposure_to_read_ms=dict(zip(capture.config['camera_ids'], [80., 60., 40., 20.])))
+        return dict(id='test',frame_read_timing=timing,cameras={n:dict(accepted=True,pixels=points,object_points=[],
+                    exposure_monotonic_ns=stamp,sensor_timestamp_us=stamp//1000,
+                    corner_quality=dict(spacing_p10_px=20., margin_px=100.))
+                    for n,stamp in zip(capture.config['camera_ids'],stamps)}),{}
     monkeypatch.setattr(capture,'read_images',images)
     start=tmp_path/'start_capture.json'
     start.write_text(json.dumps(dict(after_monotonic_ns=time.monotonic_ns()-200_000_000)))
@@ -173,10 +225,32 @@ def test_complete_96_capture_orchestration_and_cancel(tmp_path,monkeypatch):
     assert recordings==[capture.dataset/'telemetry']
     saved=json.loads((capture.dataset/'observations.json').read_text())
     assert alignment==['before_capture']
-    assert saved['complete'] and len(saved['frames'])==96
+    expected_missing = timeout_ids[5:]
+    assert saved['complete'] is (not expected_missing)
+    assert len(saved['frames']) == 96-len(expected_missing)
+    assert len(image_calls) == module.PREVIEW_STARTUP_BUNDLES + 3 + len(saved['frames'])
+    assert saved['missing_planned_ids'] == expected_missing
+    assert [v['pose_id'] for v in saved['skipped_attempts']] == timeout_ids
+    replacements = [r for r in saved['frames'] if 'replaces_planned_id' in r]
+    assert [r['replaces_planned_id'] for r in replacements] == timeout_ids[:5]
+    assert all(r['split'] == original[r['replaces_planned_id']]['split'] for r in replacements)
+    reserve_plan = json.loads((capture.dataset/'reserve_plan.json').read_text())
+    assert len(reserve_plan) == 12 and all(len(rows) == 5 for rows in reserve_plan.values())
+    assert len(FakeMotion.instances[-1].checked_plan) == 96+60
+    assert FakeMotion.instances[-1].arrival_tolerance == module.STATION_ARRIVAL_TOLERANCE
     assert len({r['board_id'] for r in saved['frames']})==12
     assert sum(p.startswith('底盘移动') for p in phases)==12
     assert all({'accepted','pixels','object_points','exposure_monotonic_ns','sensor_timestamp_us'} <= set(c) for f in saved['frames'] for c in f['cameras'].values())
+    for station_id in range(12):
+        station = [f for f in saved['frames'] if f['board_id'] == station_id]
+        for index, rec in enumerate(station):
+            quality = rec['capture_quality']
+            assert quality['station_reference_id'] == station[0]['id']
+            assert quality['exposure_skew_ms'] == 60.
+            assert list(quality['exposure_to_read_ms'].values()) == [80., 60., 40., 20.]
+            assert quality['joint_span_rad'] == [0.] * 4
+            assert quality['chassis_corner_drift']['chassis_left']['rms_px'] == pytest.approx(index * .1)
+            assert rec['cameras']['chassis_left']['corner_quality']['spacing_p10_px'] == 20
     assert not (capture.dataset/'images').exists()
     assert not (capture.dataset/'joint_feedback.jsonl').exists()
     assert json.loads((capture.dataset/'shutdown.json').read_text())['closed']
@@ -187,7 +261,8 @@ def test_complete_96_capture_orchestration_and_cancel(tmp_path,monkeypatch):
     assert json.loads((cancelled.dataset/'shutdown.json').read_text())['closed']
 
 
-def test_preview_handoff_keeps_one_camera_owner_and_waits_for_new_exposures(tmp_path,monkeypatch):
+@pytest.mark.parametrize('lock_succeeds', [True, False])
+def test_preview_handoff_keeps_one_camera_owner_and_waits_for_new_exposures(tmp_path,monkeypatch,lock_succeeds,preview_feedback):
     import stark_telemetry
     from eno_calibration.adapters.sdkpy import capture_worker as module
 
@@ -197,38 +272,65 @@ def test_preview_handoff_keeps_one_camera_owner_and_waits_for_new_exposures(tmp_
     monkeypatch.setattr(capture,'prepare_intrinsics',lambda:None)
     monkeypatch.setattr(stark_telemetry,'configure_default',lambda *a,**kw:None)
     class Cameras:
+        group=object()
         def __enter__(self):order.append('camera opened');return self
         def __exit__(self,*a):order.append('camera closed')
     cameras=Cameras()
     monkeypatch.setattr(module,'SdkCameraGroup',lambda *args:cameras)
-    monkeypatch.setattr(module,'VideoPreview',lambda device,*args:nullcontext(device))
-    after=time.monotonic_ns()-1_000_000
-    exposures=iter([after-1,after-1,after+1,after+1,after+2,after+3])
+    monkeypatch.setattr(module,'VideoPreview',lambda device,*args,**kw:nullcontext(device))
+    after=time.monotonic_ns()-10_000_000
+    verified=after-10_000_000
+    exposures=iter([verified-3,verified-2,verified-1,verified+1,after-1,after+1,after+1,after+2,after+3])
+
+    def lock(device, camera_ids, *, cancelled):
+        assert device is cameras.group and order==['camera opened']
+        assert camera_ids==capture.config['camera_ids'] and not cancelled()
+        assert capture.publisher.preview and not start.exists()
+        order.append('exposure lock')
+        if not lock_succeeds:
+            raise TimeoutError('manual exposure not confirmed')
+        return dict(mode='manual', verified_monotonic_ns=verified, cameras={})
 
     def frames(device):
-        assert device is cameras and order==['camera opened']
+        assert device is cameras
         stamp=next(exposures)
         if capture.publisher.preview:
             assert not start.exists()
-            start.write_text(json.dumps(dict(after_monotonic_ns=after)))
+            if capture.locked_after_ns is not None:
+                assert order==['camera opened','exposure lock']
+                start.write_text(json.dumps(dict(after_monotonic_ns=after)))
+                order.append('start requested')
+            else:
+                assert order==['camera opened']
+        else:
+            assert order==['camera opened','exposure lock','start requested']
         return dict(cameras={name:dict(accepted=True,exposure_monotonic_ns=stamp)
                             for name in capture.config['camera_ids']}),{}
     def before_motion(*args,**kwargs):
         assert next(exposures,None) is None
         assert not capture.publisher.preview
+        assert preview_feedback.closed
         order.append('motion boundary')
         raise RuntimeError('stop before control')
     monkeypatch.setattr(capture,'read_images',frames)
+    monkeypatch.setattr(module,'lock_exposure',lock)
     monkeypatch.setattr(module,'MotionService',before_motion)
-    with pytest.raises(RuntimeError,match='stop before control'):
-        capture.run(start)
-    assert order==['camera opened','motion boundary','camera closed']
+    if lock_succeeds:
+        with pytest.raises(RuntimeError,match='stop before control'):
+            capture.run(start)
+        assert order==['camera opened','exposure lock','start requested','motion boundary','camera closed']
+        assert json.loads((capture.dataset/'camera_exposure.json').read_text())['verified_monotonic_ns']==verified
+    else:
+        with pytest.raises(TimeoutError,match='manual exposure not confirmed'):
+            capture.run(start)
+        assert order==['camera opened','exposure lock','camera closed']
+        assert not (capture.dataset/'camera_exposure.json').exists()
     assert json.loads((capture.dataset/'shutdown.json').read_text())['closed']
     assert not capture.observations['frames']
 
 
 @pytest.mark.parametrize("recover", [True, False])
-def test_preview_startup_retries_unsynchronized_stream(tmp_path, monkeypatch, recover):
+def test_preview_startup_retries_incomplete_stream(tmp_path, monkeypatch, recover):
     from eno_calibration.adapters.sdkpy import capture_worker as module
 
     capture = Capture(ROOT, 'front', tmp_path/'preview', tmp_path/'dataset')
@@ -244,7 +346,7 @@ def test_preview_startup_retries_unsynchronized_stream(tmp_path, monkeypatch, re
 
     monkeypatch.setattr(module, 'time', SimpleNamespace(
         monotonic=lambda: now, monotonic_ns=lambda: now*1_000_000_000, sleep=advance))
-    monkeypatch.setattr(module, 'VideoPreview', lambda device, *args: nullcontext(device))
+    monkeypatch.setattr(module, 'VideoPreview', lambda device, *args, **kw: nullcontext(device))
 
     class Cameras:
         def __init__(self, _):
@@ -277,6 +379,7 @@ def test_preview_startup_retries_unsynchronized_stream(tmp_path, monkeypatch, re
 
     monkeypatch.setattr(module, 'SdkCameraGroup', Cameras)
     monkeypatch.setattr(capture, 'read_images', frames)
+    monkeypatch.setattr(capture, 'lock_camera_exposure', lambda *_: now*1_000_000_000)
     if recover:
         with capture.open_preview(start, lambda *_: None) as (device, requested_after):
             assert events == [('opened', 1), ('closed', 1), ('opened', 2)]
@@ -285,9 +388,9 @@ def test_preview_startup_retries_unsynchronized_stream(tmp_path, monkeypatch, re
             assert not capture.publisher.preview
         assert events[-1] == ('closed', 2)
     else:
-        with pytest.raises(TimeoutError, match=r'相机已尝试开流 3 次.*仅收到 1 组.*12[.]5 ms') as failure:
+        with pytest.raises(TimeoutError, match=r'相机已尝试开流 3 次.*收到 1 组完整画面') as failure:
             with capture.open_preview(start, lambda *_: None):
-                pytest.fail('An unsynchronized preview cannot enter capture')
+                pytest.fail('A preview missing camera frames cannot enter capture')
         assert events == [(event, attempt) for attempt in (1, 2, 3) for event in ('opened', 'closed')]
         assert failure.value.__suppress_context__
         assert failure.value.__context__.__context__ is None
@@ -308,6 +411,163 @@ def test_station_drift_is_record_only(tmp_path,monkeypatch):
     assert report['yaw_rad']==pytest.approx(.003)
     assert report['enforced'] is False
     assert not c.observations['frames']
+
+
+def test_unstable_pose_has_bounded_sampling_wait(tmp_path, monkeypatch):
+    from eno_calibration.adapters.sdkpy import capture_worker as module
+
+    c = Capture(ROOT,'front',tmp_path/'preview',tmp_path/'dataset')
+    motion = FakeMotion(tmp_path,{},c.plan,interface='eth0')
+    monkeypatch.setattr(motion, 'stationary', lambda: None)
+    monkeypatch.setattr(c, 'check', lambda *_: None)
+    monkeypatch.setattr(c, 'read_images', lambda *_: pytest.fail('Unstable pose requested images'))
+    clock = [0.]
+    monkeypatch.setattr(module, 'time', SimpleNamespace(
+        monotonic=lambda: clock[0], sleep=lambda dt: clock.__setitem__(0,clock[0]+dt)))
+
+    with pytest.raises(module.SampleCaptureTimeout, match='等待实测停稳'):
+        c.capture_one(motion, None, c.plan[0], np.zeros(3))
+    assert clock[0] == pytest.approx(module.POSE_CAPTURE_TIMEOUT_S, abs=.021)
+
+
+@pytest.mark.parametrize('settled', [True, False])
+def test_sampling_timeout_continues_only_after_measured_standstill(tmp_path, monkeypatch, settled):
+    from eno_calibration.adapters.sdkpy import capture_worker as module
+
+    capture = Capture(ROOT, 'rear', tmp_path/'preview', tmp_path/'dataset')
+    rows = capture.plan[:8]
+    timed_out = {row['id'] for row in rows[-3:-1]}
+    motion = FakeMotion(tmp_path, {}, rows, interface='eth0')
+    clock = [0.]
+    monkeypatch.setattr(module, 'time', SimpleNamespace(
+        monotonic=lambda: clock[0], sleep=lambda dt: clock.__setitem__(0, clock[0]+dt)))
+    monkeypatch.setattr(capture, 'check', lambda m, phase: m.check())
+    moved = []
+
+    def move(m, cameras, row):
+        moved.append(row['id'])
+        m.move_joints(row['q_rad'])
+        if row['id'] in timed_out:
+            m.q[3] -= .025
+
+    measured_standstill = motion.stationary
+    monkeypatch.setattr(motion, 'stationary',
+                        lambda: measured_standstill() if settled else None)
+    collected = []
+    capture_one = capture.capture_one
+
+    def sample(m, cameras, row, anchor):
+        if row['id'] in timed_out:
+            capture_one(m, cameras, row, anchor)
+        collected.append(row['id'])
+
+    monkeypatch.setattr(capture, 'move_waist', move)
+    monkeypatch.setattr(capture, 'capture_one', sample)
+    monkeypatch.setattr(capture, 'read_images', lambda *_: pytest.fail('Off-target pose requested images'))
+    reserves = capture.reserve_plan[rows[0]['board_id']]
+    if not settled:
+        with pytest.raises(TimeoutError, match='跳过超时姿态前确认停稳'):
+            capture.capture_station(motion, None, rows, reserves, np.zeros(3))
+        assert moved == [r['id'] for r in rows[:6]]
+        return
+
+    capture.capture_station(motion, None, rows, reserves, np.zeros(3))
+    assert moved[:8] == [r['id'] for r in rows]
+    assert collected[-3:] == [rows[-1]['id'], reserves[0]['id'], reserves[1]['id']]
+    skipped = capture.observations['skipped_attempts']
+    assert {sample['pose_id'] for sample in skipped} == timed_out
+    assert all(sample['max_joint_error_rad'] == pytest.approx(.025) for sample in skipped)
+
+
+@pytest.mark.parametrize('follows_correction', [True, False])
+def test_small_stationary_tracking_error_uses_one_bounded_correction(tmp_path, monkeypatch, follows_correction):
+    from eno_calibration.adapters.sdkpy import capture_worker as module
+
+    capture = Capture(ROOT, 'rear', tmp_path/'preview', tmp_path/'dataset')
+    row = capture.plan[0]
+    motion = FakeMotion(tmp_path, {}, [row], interface='eth0')
+    target = np.asarray(row['q_rad'])
+    bias = np.array([0., 0., 0., -.012])
+    motion.q = target + bias
+    clock = [100.]
+    started = clock[0]
+
+    def now_ns():
+        return round(clock[0]*1e9)
+
+    monkeypatch.setattr(module, 'time', SimpleNamespace(
+        monotonic=lambda: clock[0], monotonic_ns=now_ns,
+        sleep=lambda dt: clock.__setitem__(0, clock[0]+dt)))
+    monkeypatch.setattr(capture, 'check', lambda *_: None)
+    monkeypatch.setattr(capture.publisher, 'publish', lambda *_: None)
+    monkeypatch.setattr(motion, 'stationary', lambda seconds=1.: (now_ns()-round(seconds*1e9), now_ns()))
+    commands = []
+
+    def move(q):
+        commands.append(q)
+        if follows_correction:
+            motion.q = q + bias
+        return 2.
+
+    def images(_):
+        assert follows_correction and now_ns() >= round((started + 3.)*1e9)
+        stamp = now_ns() - 50_000_000
+        return dict(cameras={name: dict(accepted=True, pixels=[[100., 100.]], object_points=[],
+                                       exposure_monotonic_ns=stamp, sensor_timestamp_us=stamp//1000)
+                             for name in capture.config['camera_ids']}), {}
+
+    monkeypatch.setattr(motion, 'validate_q', lambda _: None, raising=False)
+    monkeypatch.setattr(motion, 'move_joints', move)
+    monkeypatch.setattr(capture, 'read_images', images)
+    if follows_correction:
+        capture.capture_one(motion, None, row, np.zeros(3))
+        saved, = capture.observations['frames']
+        assert saved['capture_quality']['max_joint_target_error_rad'] == pytest.approx(.003)
+        np.testing.assert_allclose(saved['q_rad'], target + [0., 0., 0., -.003])
+    else:
+        with pytest.raises(module.SampleCaptureTimeout, match='腰部实测位置未进入目标容差'):
+            capture.capture_one(motion, None, row, np.zeros(3))
+        assert clock[0] - started == pytest.approx(module.POSE_CAPTURE_TIMEOUT_S, abs=.021)
+    command, = commands
+    np.testing.assert_allclose(command, target + [0., 0., 0., .009])
+    correction, = capture.observations['waist_corrections']
+    assert correction['pose_id'] == row['id']
+
+
+def test_capture_attempt_propagates_control_timeout(tmp_path, monkeypatch):
+    c = Capture(ROOT,'front',tmp_path/'preview',tmp_path/'dataset')
+    monkeypatch.setattr(c, 'move_waist', lambda *_: None)
+    monkeypatch.setattr(c, 'capture_one', Mock(side_effect=TimeoutError('Control interval exceeded 50 ms')))
+
+    with pytest.raises(TimeoutError, match='Control interval exceeded'):
+        c.attempt_pose(None, None, c.plan[0], np.zeros(3))
+    assert not c.observations['skipped_attempts']
+
+
+def test_capture_retries_one_reused_sensor_frame_without_saving_it(tmp_path, monkeypatch):
+    c = Capture(ROOT, 'front', tmp_path/'preview', tmp_path/'dataset')
+    motion = FakeMotion(tmp_path, {}, c.plan, interface='eth0')
+    monkeypatch.setattr(c.publisher, 'publish', lambda *args: None)
+    points = [[100+col*20, 100+row*20] for row in range(8) for col in range(11)]
+    sensor_stamps = [(100,100,100,100), (101,100,101,101), (102,102,102,102)]
+    attempts = iter(sensor_stamps)
+
+    def read_images(_):
+        stamp = time.monotonic_ns() - 100_000_000
+        return dict(cameras={
+            name: dict(accepted=True, pixels=points, object_points=[],
+                       exposure_monotonic_ns=stamp, sensor_timestamp_us=sensor_stamp)
+            for name, sensor_stamp in zip(c.config['camera_ids'], next(attempts))
+        }), {}
+
+    monkeypatch.setattr(c, 'read_images', read_images)
+    for row in c.plan[:2]:
+        motion.move_joints(row['q_rad'])
+        c.capture_one(motion, None, row, np.zeros(3))
+    saved = json.loads((c.dataset/'observations.json').read_text())['frames']
+    assert len(saved) == 2
+    assert [tuple(v['sensor_timestamp_us'] for v in row['cameras'].values())
+            for row in saved] == [sensor_stamps[0], sensor_stamps[2]]
 
 
 def test_adapter_motor_commands_match_shared_move_task(tmp_path):
@@ -385,7 +645,7 @@ def patch_loader(monkeypatch,loads):
     from eno_calibration.adapters.sdkpy import move_to_pose
     # SDK configuration/cleanup must not require a compiled motion task.
     # The real native path is exercised by the separate command-equivalence test.
-    monkeypatch.setattr(move_to_pose,'MoveToPose',lambda *args:Mock())
+    monkeypatch.setattr(move_to_pose,'MoveToPose',lambda *args,**kwargs:Mock())
     robots=[]
     def load(file_path,*args,**kwargs):
         loads.append((args,kwargs,json.loads(Path(file_path).read_text())))
@@ -416,6 +676,17 @@ def test_motion_close_stops_before_closing_session_once(tmp_path,monkeypatch):
     motion=MotionService(tmp_path,{},[])
     with pytest.raises(RuntimeError):motion.__enter__()
     motion.close();assert robots[0].order==['stop','close']
+
+def test_control_deadline_retains_previous_callback_and_gap(tmp_path):
+    motion = MotionService(tmp_path, {}, [])
+    now = time.monotonic_ns()
+    motion.last_tick_timing = (now - 55_000_000, now - 54_000_000, 400_000)
+    with pytest.raises(TimeoutError, match='Control interval exceeded 50 ms'):
+        motion._tick(SimpleNamespace(dt=.057), None, None)
+    event, = motion.deadlines
+    assert event['previous_calibration_callback_wall_ms'] == 1.
+    assert event['previous_calibration_callback_cpu_ms'] == .4
+    assert event['gap_after_calibration_callback_ms'] >= 54.
 
 
 def test_preflight_uses_same_sdk_sensor_discovery_as_capture(monkeypatch,bound_group):
@@ -501,8 +772,37 @@ def test_expired_camera_bundle_is_dropped_without_detection(tmp_path,monkeypatch
     assert not c.observations['frames']
 
 
+@pytest.mark.parametrize(('spacing','left','reason'), [
+    (20., 100., 'accepted'),
+    (10., 100., 'board_too_small'),
+    (20., 5., 'corner_margin_too_small'),
+])
+def test_native_image_corner_quality_controls_acceptance(tmp_path, monkeypatch, spacing, left, reason):
+    from eno_calibration.adapters.sdkpy import capture_worker as worker
+
+    c = Capture(ROOT, 'front', tmp_path/'preview', tmp_path/'dataset')
+    names = list(c.config['camera_ids'])
+    image = np.zeros((480,640,3), dtype=np.uint8)
+    bundle = SimpleNamespace(images={name: image for name in names},
+                             metadata={'sensor_timestamp_us': dict.fromkeys(names, 1)})
+    cameras = SimpleNamespace(read_bundle=lambda: bundle)
+    c.rectify = {name: SimpleNamespace(size=(640,480), maps=(None,None)) for name in names}
+    c.bridge = SimpleNamespace(sample=lambda: None, convert=lambda stamp: stamp * 1000)
+    monkeypatch.setattr(c.publisher, 'publish', lambda *args: None)
+    monkeypatch.setattr(worker.cv2, 'remap', lambda raw, *args: raw)
+    corners = np.array([[left + spacing * col, 100 + spacing * row] for row in range(8) for col in range(11)])
+    monkeypatch.setattr(worker, 'detect', lambda gray: (corners, {'reason':'accepted'}))
+
+    record, _ = c.read_images(cameras)
+    for sample in record['cameras'].values():
+        assert sample['reason'] == reason
+        assert sample['accepted'] is (reason == 'accepted')
+        assert sample['corner_quality']['spacing_p10_px'] == spacing
+        assert len(sample['pixels']) == (88 if reason == 'accepted' else 0)
+
+
 @pytest.mark.parametrize('initially_enabled',[True,False])
-def test_capture_gc_scope_restored_after_control_start_failure(tmp_path,monkeypatch,initially_enabled):
+def test_capture_gc_scope_restored_after_control_start_failure(tmp_path,monkeypatch,initially_enabled,preview_feedback):
     import gc
     import stark_telemetry
     monkeypatch.setattr(stark_telemetry,'configure_default',lambda *a,**k:None)
@@ -512,9 +812,10 @@ def test_capture_gc_scope_restored_after_control_start_failure(tmp_path,monkeypa
         (gc.enable if initially_enabled else gc.disable)()
         cameras=Mock();cameras.__enter__=Mock(return_value=cameras);cameras.__exit__=Mock(return_value=False)
         monkeypatch.setattr(worker,'SdkCameraGroup',lambda *a:cameras)
-        monkeypatch.setattr(worker,'VideoPreview',lambda cameras,*args:nullcontext(cameras))
+        monkeypatch.setattr(worker,'VideoPreview',lambda cameras,*args,**kw:nullcontext(cameras))
         c=Capture(ROOT,'rear',tmp_path/'preview',tmp_path/'dataset')
         monkeypatch.setattr(c,'prepare_intrinsics',lambda:None)
+        monkeypatch.setattr(c,'lock_camera_exposure',lambda *_:time.monotonic_ns())
         monkeypatch.setattr(c,'read_images',lambda *a:(
             {'cameras':{name:dict(accepted=True,exposure_monotonic_ns=time.monotonic_ns())
                         for name in c.config['camera_ids']}},{}))

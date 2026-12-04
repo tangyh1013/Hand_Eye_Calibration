@@ -3,6 +3,17 @@ import cv2
 import numpy as np
 
 
+def mei_project(rays, K, D, xi):
+    """Project 3-D optical coordinates into native Mei image pixels."""
+    x, y = np.moveaxis(rays[..., :2], -1, 0) / (rays[..., 2] + xi*np.linalg.norm(rays, axis=-1))
+    k1, k2, p1, p2 = D
+    r2 = x*x + y*y
+    radial = 1 + k1*r2 + k2*r2*r2
+    xd = x*radial + 2*p1*x*y + p2*(r2 + 2*x*x)
+    yd = y*radial + p1*(r2 + 2*y*y) + 2*p2*x*y
+    return np.stack((K[0,0]*xd + K[0,1]*yd + K[0,2], K[1,1]*yd + K[1,2]), axis=-1)
+
+
 class BoardPose:
     def __init__(self, config):
         self.cfg = config
@@ -44,15 +55,8 @@ class BoardPose:
             # Same inverse remap as existing docking mei_project; no omnidir build required.
             u, v = np.meshgrid(np.arange(w), np.arange(h))
             rays = np.stack(((u-self.K[0,2])/self.K[0,0], (v-self.K[1,2])/self.K[1,1], np.ones_like(u)), axis=-1)
-            den = 1+xi*np.linalg.norm(rays, axis=-1)
-            x, y = rays[:,:,0]/den, rays[:,:,1]/den
-            k1, k2, p1, p2 = D
-            r2 = x*x+y*y
-            radial = 1+k1*r2+k2*r2*r2
-            xd = x*radial+2*p1*x*y+p2*(r2+2*x*x)
-            yd = y*radial+p1*(r2+2*y*y)+2*p2*x*y
-            self.maps = ((K[0,0]*xd+K[0,1]*yd+K[0,2]).astype('float32'),
-                         (K[1,1]*yd+K[1,2]).astype('float32'))
+            uv = mei_project(rays, K, D, xi)
+            self.maps = (uv[..., 0].astype('float32'), uv[..., 1].astype('float32'))
         else:
             raise ValueError('Unsupported calibration model: '+str(model))
 

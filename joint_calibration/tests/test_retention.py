@@ -54,7 +54,7 @@ def test_cleanup_only_current_session_and_never_follows_asset_symlinks(tmp_path)
 
 def test_success_retains_raw_images_intrinsics_and_control_evidence(tmp_path):
     session=tmp_path/'session'
-    for name in ('factory_intrinsics.json','hardware.json','plan.json',
+    for name in ('factory_intrinsics.json','camera_exposure.json','hardware.json','plan.json',
                  'sdk_control_config.json','odometry_configuration.json',
                  'station_controller.json','move_geometry.json','shutdown.json'):
         write_json(session/'dataset'/name,{'evidence':name})

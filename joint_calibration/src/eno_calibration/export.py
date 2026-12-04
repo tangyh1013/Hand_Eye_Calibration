@@ -1,4 +1,4 @@
-"""Export each independent four-camera fit using the existing calibration schema."""
+"""Validate and export the fitted four-camera model, including any corrections."""
 import hashlib
 import json
 import os
@@ -10,36 +10,48 @@ import numpy as np
 from .frame_contract import resolve, static_mounts
 
 
+def acceptance_policy(acceptance_path=None):
+    policy_path = Path(acceptance_path) if acceptance_path else Path(__file__).resolve().parents[2]/'configs/acceptance.json'
+    policy = json.loads(policy_path.read_text())
+    limit = policy['max_reprojection_rms_px']
+    if isinstance(limit, bool) or not isinstance(limit, (int, float)) or not np.isfinite(limit) or limit <= 0:
+        raise ValueError('Invalid calibration acceptance limit')
+    return policy
+
+
+def check_fit_quality(fit, names, policy, splits=('train', 'validation')):
+    if not fit['success'] or fit['jacobian_rank'] != fit['parameter_count'] or fit['active_bound_indices']:
+        raise ValueError('Fit did not pass convergence/rank/bounds checks')
+    limit = policy['max_reprojection_rms_px']
+    for split in splits:
+        metrics = fit[split]
+        per_camera = metrics.get('per_camera', {})
+        if set(per_camera) != set(names):
+            raise ValueError(f'{split} requires metrics for every camera')
+        for label, item in [('all', metrics), *per_camera.items()]:
+            error = item.get('rms_px')
+            if (isinstance(error, bool) or not isinstance(error, (int, float)) or
+                    not np.isfinite(error) or error < 0 or error >= limit or item.get('corners', 0) <= 0):
+                raise ValueError(f'{split}/{label} failed calibration quality acceptance')
+        if not np.isfinite(metrics.get('minimum_depth_m', float('nan'))) or metrics['minimum_depth_m'] <= 0:
+            raise ValueError(f'{split} has invalid calibration depth')
+
 
 def config_for(direction, *, fit_path, nominal_path, simulation_only, acceptance_path=None):
     source = Path(fit_path)
     fit = json.loads(source.read_text())
     nominal = json.loads(Path(nominal_path).read_text())
-    if not fit['success'] or fit['jacobian_rank'] != fit['parameter_count'] or fit['active_bound_indices']:
-        raise ValueError(f'{direction}: fit did not pass convergence/rank/bounds checks')
     contract=resolve(nominal)
     if 'frame_contract' in fit and fit['frame_contract']!=contract:
         raise ValueError('Fit and nominal frame contracts differ')
     names = list(nominal['camera_parents'])
     if len(names) != 4 or set(fit['camera_transforms']) != set(names):
         raise ValueError(f'{direction}: expected this group’s four camera transforms')
-    policy_path = Path(acceptance_path) if acceptance_path else Path(__file__).resolve().parents[2]/'configs/acceptance.json'
-    policy = json.loads(policy_path.read_text())
-    limit = policy['max_reprojection_rms_px']
-    if isinstance(limit, bool) or not isinstance(limit, (int, float)) or not np.isfinite(limit) or limit <= 0:
-        raise ValueError('Invalid calibration acceptance limit')
-    for split in ('train', 'validation'):
-        metrics = fit[split]
-        per_camera = metrics.get('per_camera', {})
-        if set(per_camera) != set(names):
-            raise ValueError(f'{direction}: {split} requires metrics for every camera')
-        for label, item in [('all', metrics), *per_camera.items()]:
-            error = item.get('rms_px')
-            if (isinstance(error, bool) or not isinstance(error, (int, float)) or
-                    not np.isfinite(error) or error < 0 or error > limit or item.get('corners', 0) <= 0):
-                raise ValueError(f'{direction}: {split}/{label} failed calibration quality acceptance')
-        if not np.isfinite(metrics.get('minimum_depth_m', float('nan'))) or metrics['minimum_depth_m'] <= 0:
-            raise ValueError(f'{direction}: {split} has invalid calibration depth')
+    policy = acceptance_policy(acceptance_path)
+    try:
+        check_fit_quality(fit, names, policy)
+    except ValueError as exc:
+        raise ValueError(f'{direction}: {exc}') from exc
     offsets = np.asarray(fit['joint_offsets_rad'], dtype=float)
     if offsets.shape != (4,) or not np.isfinite(offsets).all() or np.any(offsets[[0, 3]] != 0):
         raise ValueError(f'{direction}: invalid joint offsets')
@@ -54,7 +66,7 @@ def config_for(direction, *, fit_path, nominal_path, simulation_only, acceptance
         cameras[name] = dict(parent=nominal['camera_parents'][name],
                              chain_depth=nominal['camera_chain_depths'][name],
                              parent_from_optical=transform.tolist())
-    return dict(
+    config = dict(
         schema_version=1, simulation_only=simulation_only, hardware_validated=False,
         frame_contract=contract, static_transforms=static_mounts(contract,cameras),
         calibration_scope='independent_four_camera', camera_group=direction,
@@ -69,6 +81,29 @@ def config_for(direction, *, fit_path, nominal_path, simulation_only, acceptance
         validation=dict(train_reprojection_rms_px=fit['train']['rms_px'],
                         held_out_reprojection_rms_px=fit['validation']['rms_px']),
     )
+    if 'model' in fit:
+        config['fit_model'] = fit['model']
+    if 'stereo_baselines_mm' in fit:
+        config['stereo_baselines_mm'] = fit['stereo_baselines_mm']
+    if 'joint_scales' in fit:
+        scales = np.asarray(fit['joint_scales'], dtype=float)
+        if scales.shape != (4,) or not np.isfinite(scales).all() or np.any(scales <= 0):
+            raise ValueError(f'{direction}: invalid joint scales')
+        config.update(schema_version=2, joint_scales=scales.tolist(),
+                      joint_reference_rad=[joint['reference_qpos'] for joint in nominal['chain']],
+                      joint_correction='q_corrected = q_ref + joint_scales * (q_measured - q_ref) + joint_offsets_rad')
+    optics = fit.get('optical_corrections', {})
+    if optics:
+        for name, coefficients in optics.items():
+            values = np.asarray(coefficients, dtype=float)
+            if name not in names or values.shape != (4,) or not np.isfinite(values).all():
+                raise ValueError(f'{direction}: invalid rectified projection correction for {name}')
+        config.update(schema_version=2, rectified_projection=dict(
+            K=nominal['rectified_K'], coefficient_order=['dfx', 'dfy', 'k1', 'k2'],
+            coefficients_by_camera=optics,
+            model='u=[X/Z,Y/Z]; r2=dot(u,u); u_corrected=u*[1+dfx,1+dfy]*(1+k1*r2+k2*r2**2)',
+        ))
+    return config
 
 
 def write_configs(configs, output):

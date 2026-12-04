@@ -7,13 +7,13 @@ from .frame_contract import resolve, station_id
 def observation(record):
     return dict({k:record[k] for k in ('id','board_id','split','q_rad')},
                 station_id=station_id(record),
-                **{k:record[k] for k in ('source_domain','stationary_window_ns','station_odometry_diagnostic') if k in record},
-                cameras={name:{k:camera[k] for k in ('accepted','object_points','pixels','sensor_timestamp_us','exposure_monotonic_ns','q_rad','joint_clock') if k in camera}
+                **{k:record[k] for k in ('source_domain','stationary_window_ns','station_odometry_diagnostic','capture_quality','replaces_planned_id') if k in record},
+                cameras={name:{k:camera[k] for k in ('accepted','object_points','pixels','native_pixels','sensor_timestamp_us','exposure_monotonic_ns','q_rad','joint_clock','corner_quality') if k in camera}
                          for name,camera in record['cameras'].items()})
 
 
 def nominal(record):
-    keys=('rectified_K','cameras','camera_parents','camera_chain_depths','chain','camera_order')
+    keys=('rectified_K','native_intrinsics','cameras','camera_parents','camera_chain_depths','chain','camera_order')
     return dict({key:record[key] for key in keys if key in record},frame_contract=resolve(record))
 
 
@@ -31,7 +31,7 @@ def finish_session(directory, *, state=None):
     directory=Path(directory)
     if state != 'complete':
         return  # Failure/cancel/unknown: retain original evidence, never guess success.
-    keep={'dataset':{'nominal.json','observations.json','images','raw','hardware.json','factory_intrinsics.json','plan.json','sdk_control_config.json','telemetry','odometry_configuration.json','station_controller.json','move_geometry.json','initial_alignment.json','deadline_diagnostics.json','shutdown.json','move_final_status.json','move_reports.json'},
+    keep={'dataset':{'nominal.json','observations.json','images','raw','hardware.json','factory_intrinsics.json','camera_exposure.json','plan.json','reserve_plan.json','sdk_control_config.json','telemetry','odometry_configuration.json','station_controller.json','move_runtime','move_geometry.json','initial_alignment.json','deadline_diagnostics.json','shutdown.json','move_final_status.json','move_reports.json','physics_ready.json','simulation_intrinsics.json'},
           'fit':{'calibration.json','fit_summary.json','waist_scale_candidates.json'},
           'config':{'front_calibration.json','rear_calibration.json'}}
     for path in directory.iterdir():

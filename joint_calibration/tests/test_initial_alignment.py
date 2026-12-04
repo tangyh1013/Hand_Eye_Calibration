@@ -4,7 +4,10 @@ from pathlib import Path
 import cv2
 import numpy as np
 import pytest
+from scipy.spatial.transform import Rotation
+from eno_calibration import initial_alignment
 from eno_calibration.checkerboard import object_points
+from eno_calibration.geometry import make_transform
 from eno_calibration.initial_alignment import InitialAlignment,AlignmentPorts,planar_transform,pose_difference
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -50,6 +53,31 @@ def test_first_station_from_board_is_invariant_to_odom_frame(group,yaw,mount):
     error=pose_difference(target,goal)
     assert error[0]<.001 and error[1]<.001
     assert quality['pair_translation_m']<.001
+
+
+def test_near_frontal_board_uses_refined_stereo_poses():
+    nominal, K, station, config, *_ = scene('front')
+    alignment = InitialAlignment(nominal, K, 'front', station, config)
+    mounts = [np.asarray(nominal['cameras'][name]) for name in alignment.names]
+    board_rotation = Rotation.from_euler('yx', [1., -4.], degrees=True).as_matrix()
+    board = mounts[0] @ make_transform(board_rotation @ np.diag([1., -1., -1.]), [-.055, .09, 2.03])
+    corners = object_points()
+    noise = np.random.default_rng(19)
+    views = {}
+    for name, mount, stretch in zip(alignment.names, mounts, (.003, -.003)):
+        camera_from_board = np.linalg.inv(mount) @ board
+        rotation = cv2.Rodrigues(camera_from_board[:3, :3])[0]
+        pixels = cv2.projectPoints(corners, rotation, camera_from_board[:3, 3], K, None)[0].reshape(-1, 2)
+        # Mild rectification residuals on a nearly frontal board bias the IPPE seeds.
+        center = pixels.mean(axis=0)
+        pixels = center + (pixels - center) * [1 + stretch, 1 - stretch] + noise.normal(0, .12, pixels.shape)
+        views[name] = dict(accepted=True, object_points=corners, pixels=pixels)
+
+    _, quality = alignment.estimate(dict(cameras=views), [0., 0., 0.])
+
+    assert quality['pair_rotation_rad'] < np.deg2rad(3.)
+    assert quality['pair_translation_m'] < .01
+    assert max(quality['selected_pnp_rms_px'].values()) < 1.
 
 
 def test_task_moves_then_requires_fresh_stationary_confirmation():
@@ -112,7 +140,7 @@ def test_front_smoke_threshold_only_relaxes_reprojection(monkeypatch):
     candidates=planar_board.pose_candidates
     def with_error(sample,matrix):
         return [(2.3,candidates(sample,matrix)[0][1])]
-    monkeypatch.setattr(planar_board,'pose_candidates',with_error)
+    monkeypatch.setattr(initial_alignment,'_refined_board_candidates',with_error)
     target,quality=configured.estimate(views,pose)
     assert quality['max_reprojection_error_px']==10.0
     assert all(error<.001 for error in pose_difference(target,goal))
@@ -128,8 +156,10 @@ def test_front_smoke_threshold_only_relaxes_reprojection(monkeypatch):
 
     def ambiguous(sample,matrix):
         transform=candidates(sample,matrix)[0][1]
-        return [(2.3,transform),(2.32,transform)]
-    monkeypatch.setattr(planar_board,'pose_candidates',ambiguous)
+        other=transform.copy()
+        other[2,3]+=.02
+        return [(2.3,transform),(2.32,other)]
+    monkeypatch.setattr(initial_alignment,'_refined_board_candidates',ambiguous)
     with pytest.raises(planar_board.PlanarBoardPoseRejected,match='ambiguous'):
         configured.estimate(record(pose),pose)
 
@@ -140,6 +170,39 @@ def test_disagreeing_stereo_does_not_authorize_motion():
     bad=record(pose);shifted=record(pose+[.2,0,0]);bad['cameras']['chassis_right']=shifted['cameras']['chassis_right']
     with pytest.raises(PlanarBoardPoseRejected,match='不一致'):
         InitialAlignment(nom,K,'rear',station,cfg).estimate(bad,pose)
+
+
+@pytest.mark.parametrize('fallback', ['unique', 'ambiguous', 'over_limit'])
+def test_stereo_alternative_requires_one_consistent_pair(monkeypatch, fallback):
+    from eno_localization.sources import planar_board
+
+    nom,K,station,cfg,goal,pose,record=scene('front')
+    alignment = InitialAlignment(nom,K,'front',station,cfg)
+    original = planar_board.pose_candidates
+    views = record(pose)
+    left = views['cameras']['chassis_front_left']
+
+    def candidates(sample, matrix):
+        _, T = original(sample, matrix)[0]
+        if sample is not left:
+            return [(1., T)]
+        wrong = T.copy()
+        wrong[2,3] += .2
+        alternatives = [(1., wrong), (11. if fallback == 'over_limit' else 2., T)]
+        if fallback == 'ambiguous':
+            other = T.copy()
+            other[2,3] += .02
+            alternatives.append((3., other))
+        return alternatives
+
+    monkeypatch.setattr(initial_alignment, '_refined_board_candidates', candidates)
+    if fallback != 'unique':
+        with pytest.raises(planar_board.PlanarBoardPoseRejected):
+            alignment.estimate(views, pose)
+        return
+    target, quality = alignment.estimate(views, pose)
+    assert quality['selected_pnp_indices'] == {'chassis_front_left': 1, 'chassis_front_right': 0}
+    assert max(pose_difference(target, goal)) < .001
 
 
 def test_unsuccessful_motion_is_bounded_and_never_accepts_old_goal():
@@ -179,7 +242,7 @@ def test_capture_rejects_old_exposure_before_issuing_goal(tmp_path,monkeypatch):
     from eno_calibration.adapters.sdkpy import capture_worker as module
     capture=module.Capture(ROOT,'rear',tmp_path/'preview',tmp_path/'dataset')
     motion=SimpleNamespace(check=lambda:{'pose':[0.,0.,0.]},
-        stationary=lambda seconds=1:(time.monotonic_ns()-int(seconds*1e9),time.monotonic_ns()))
+        stationary_status=lambda **kw:((time.monotonic_ns()-1_000_000_000,time.monotonic_ns()),'停稳'))
     record=dict(cameras={n:dict(exposure_monotonic_ns=1) for n in capture.config['camera_ids']})
     monkeypatch.setattr(capture,'read_images',lambda _: (record,{}))
     class Probe:
@@ -190,7 +253,40 @@ def test_capture_rejects_old_exposure_before_issuing_goal(tmp_path,monkeypatch):
     monkeypatch.setattr(module,'InitialAlignment',Probe)
     with pytest.raises(TimeoutError,match='没有停稳曝光'):
         capture.align_first_station(motion,None)
-    assert not json.loads((capture.dataset/'initial_alignment.json').read_text())['aligned']
+    report = json.loads((capture.dataset/'initial_alignment.json').read_text())
+    assert not report['aligned']
+    assert report['last_observation_rejection']['check'] == 'exposure_window'
+
+
+def test_alignment_accepts_new_exposures_independently_per_camera(tmp_path, monkeypatch):
+    import time
+    from types import SimpleNamespace
+    from eno_calibration.adapters.sdkpy import capture_worker as module
+
+    capture=module.Capture(ROOT,'rear',tmp_path/'preview',tmp_path/'dataset')
+    now=time.monotonic_ns()
+    motion=SimpleNamespace(check=lambda:{'pose':[0.,0.,0.]},
+        stationary_status=lambda **kw:((now-1_000_000_000,now),'停稳'))
+    names=('chassis_left','chassis_right')
+    stamps=[(now-90_000_000,now-20_000_000),(now-60_000_000,now-10_000_000)]
+    frames=iter([dict(cameras={n:dict(exposure_monotonic_ns=t) for n,t in zip(names,pair)}) for pair in stamps])
+    monkeypatch.setattr(capture,'read_images',lambda _: (next(frames),{}))
+
+    class Probe:
+        def __init__(self,*_):
+            self.names=names
+            self.diagnostics={}
+
+        def run(self,ports):
+            recorded=[]
+            for _ in stamps:
+                record,_=ports.observe(.1)
+                recorded.append(tuple(record['cameras'][name]['exposure_monotonic_ns'] for name in names))
+            assert recorded == stamps
+            return dict(aligned=True)
+
+    monkeypatch.setattr(module,'InitialAlignment',Probe)
+    capture.align_first_station(motion,None)
 
 
 @pytest.mark.parametrize('align',[False,True])

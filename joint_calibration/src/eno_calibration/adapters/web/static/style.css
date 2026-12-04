@@ -7,3 +7,14 @@
 #placement-guide{position:absolute;pointer-events:none;border:2px solid #e8ae3d;border-radius:3px;box-shadow:0 0 0 1px #162923a6}
 #placement-help{margin:0 0 14px;padding:12px;border:1px solid #e2e9df;border-radius:7px;background:#f7f9f5;font-size:12px;line-height:1.6}
 #placement-help p{margin:5px 0 0;color:#586f63}
+
+#start-checks{list-style:none;margin:0 0 16px;padding:0;font-size:12px;line-height:1.5}
+#start-checks li{display:grid;gap:2px;padding:7px 0;border-bottom:1px solid #e5ebe2}
+#start-checks li:last-child{border-bottom:0}
+#start-checks .passed span{color:#256148}
+#start-checks .pending span{color:#87513b}
+
+.head-front .visuals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.head-front #instruction,.head-front #ready-banner{min-height:0}
+.head-front #output{overflow-wrap:anywhere}
+@media(max-width:520px){.head-front .visuals{grid-template-columns:1fr}}

@@ -11,6 +11,7 @@ class CaptureSpec:
     total: int
     simulation_only: bool
     alignment_before_capture: bool = False
+    requires_start_checks: bool = False
 
 
 class Job(Protocol):

@@ -19,7 +19,9 @@ def capture(folder):
     det = c.nominal['detector']
     c.camera_config = dict(cameras={n: {} for n in reversed(list(c.nominal['cameras']))}, width=det['width'], height=det['height'])
     c.image_pool = None
-    c.rectifier = BoardPose(det); c.last_sequence = -1; c.frames = None
+    rectifier = BoardPose(det)
+    c.rectifiers = {name: rectifier for name in c.nominal['cameras']}
+    c.last_sequence = -1; c.frames = None
     c.observations = dict(frames=[]); c.plan = [None]*3; c.published = []
     c.publisher = type('P', (), {'publish': lambda self, *a: c.published.append(a)})()
     return c
@@ -39,7 +41,7 @@ def test_images_reads_raw_frames_on_demand(tmp_path):
         record, images, got = c.images()
         assert got == meta and list(images) == list(c.nominal['cameras'])
         for name in c.nominal['cameras']:
-            rect = cv2.remap(raw[name], *c.rectifier.maps, cv2.INTER_LINEAR)
+            rect = cv2.remap(raw[name], *c.rectifiers[name].maps, cv2.INTER_LINEAR)
             np.testing.assert_array_equal(images[name], rect)
             points, details = detect(cv2.cvtColor(rect, cv2.COLOR_BGR2GRAY))
             assert record['cameras'][name]['accepted'] is (points is not None)

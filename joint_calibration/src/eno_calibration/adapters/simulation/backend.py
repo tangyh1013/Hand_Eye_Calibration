@@ -8,12 +8,13 @@ from ...geometry import camera_order
 
 
 class SimulationBackend:
-    def __init__(self, assets, group, config, plan):
+    def __init__(self, assets, group, config, plan, *, front_intrinsics=None):
         self.assets = Path(assets)/group
         self.root = Path(assets).resolve().parents[1]
         self.config = dict(config)
         self.physics = json.loads((self.root/'configs/simulation.json').read_text())
         self.plan = list(plan)
+        self.front_intrinsics = Path(front_intrinsics).resolve(strict=True) if front_intrinsics else None
         nominal = json.loads((self.assets/'checkerboard/dataset/nominal.json').read_text())
         self.spec = CaptureSpec(group, tuple(camera_order(nominal)), len(plan), True)
         if not plan or len({x['id'] for x in plan}) != len(plan):
@@ -23,7 +24,8 @@ class SimulationBackend:
         from .generated_scene import generate
         return generate(self.root,self.spec.group,
                         directory/('preview_scene' if preview else 'capture_scene'),
-                        self.plan,face_size=self.config['preview_face_size'] if preview else 2048)
+                        self.plan,face_size=self.config['preview_face_size'] if preview else 2048,
+                        front_intrinsics=self.front_intrinsics)
 
     def _start(self, directory, publish, preview):
         scene = self._scene(directory, preview)
@@ -49,5 +51,7 @@ class SimulationBackend:
                    '--dataset', str(dataset), '--publish', str(publish),
                    '--physics-dt', str(self.physics['physics_dt_s'])]
         if self.physics['fast_motion']:command.append('--experimental-fast')
+        if self.front_intrinsics is not None:
+            command += ['--front-intrinsics', str(self.front_intrinsics)]
         command += ['--plan', str(plan)]
         return HardwareJob(command, directory/'capture.log', dataset/'shutdown.json'), dataset
