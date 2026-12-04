@@ -23,7 +23,9 @@ def test_capture_persists_actual_rectified_intrinsics(tmp_path):
 
 def test_capture_rejects_mismatched_virtual_cameras(tmp_path):
     root=config(tmp_path);p=root/'configs/front/hardware.json';value=json.loads(p.read_text())
-    next(iter(value['intrinsics'].values()))['rectified_size']=[2048,1264]
+    camera = next(iter(value['intrinsics'].values()))
+    width, height = camera.get('rectified_size', (camera['width'], camera['height']))
+    camera['rectified_size'] = [width + 32, height]
     p.write_text(json.dumps(value))
     with pytest.raises(ValueError,match='identical rectified'):
         Capture(root,'front',tmp_path/'preview',tmp_path/'dataset')

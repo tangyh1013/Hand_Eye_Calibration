@@ -1,8 +1,10 @@
 import copy
 import json
 from pathlib import Path
+import numpy as np
 import pytest
 from eno_calibration.export import config_for
+from eno_calibration.rectification import correct_rectified_rays
 from eno_calibration.retention import finish_session
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -49,6 +51,36 @@ def test_export_selected_corrections_with_kinematic_and_projection_models(tmp_pa
     assert result['schema_version'] == 2
     assert result['joint_scales'] == fit['joint_scales']
     assert result['rectified_projection']['coefficients_by_camera'] == fit['optical_corrections']
+
+
+def test_asymmetric_projection_and_export_keep_radial_camera_compatible(tmp_path):
+    nominal_path = ROOT/'configs/front/nominal.json'
+    cameras = json.loads(nominal_path.read_text())['cameras']
+    metric = dict(rms_px=.7, corners=40, minimum_depth_m=.4,
+                  per_camera={n:dict(rms_px=.7,corners=10) for n in cameras})
+    coefficients = [0.] * 16
+    coefficients[1] = .02
+    coefficients[7] = .04  # dx includes x^2*y.
+    coefficients[11] = .03  # dy includes x*y.
+    radial = [.01, .02, .03, .04]
+    fit = dict(success=True, jacobian_rank=130, parameter_count=130, active_bound_indices=[],
+               camera_transforms=cameras, joint_offsets_rad=[0.]*4, joint_scales=[1.]*4,
+               optical_corrections={'chassis_front_left': coefficients, 'head_front_left': radial},
+               train=metric, validation=metric)
+    path = tmp_path/'fit.json'
+    path.write_text(json.dumps(fit))
+    config = config_for('front', fit_path=path, nominal_path=nominal_path, simulation_only=False)
+    projection = config['rectified_projection']
+    assert config['schema_version'] == 3
+    assert projection['coefficient_order'][7] == 'dx_x2y'
+    assert projection['coefficient_order'][11] == 'dy_xy'
+    padded = projection['coefficients_by_camera']['head_front_left']
+    assert padded == radial + [0.] * 12
+    rays = np.array([[.5, -.2], [-.5, -.2]])
+    expected = [[.5 - .04*.05, (-.2 - .03*.1)*1.02], [-.5 - .04*.05, (-.2 + .03*.1)*1.02]]
+    np.testing.assert_allclose(correct_rectified_rays(rays, coefficients), expected)
+    np.testing.assert_allclose(correct_rectified_rays(rays, padded), correct_rectified_rays(rays, radial))
+
 
 @pytest.mark.parametrize('state',[None,'error','cancelled'])
 def test_failed_and_unknown_session_keeps_evidence(tmp_path,state):

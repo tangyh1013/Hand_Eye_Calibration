@@ -8,6 +8,7 @@ import argparse
 
 import numpy as np
 from .frame_contract import resolve, static_mounts
+from .rectification import ASYMMETRIC_TERMS, RADIAL_TERMS
 
 
 def acceptance_policy(acceptance_path=None):
@@ -19,8 +20,12 @@ def acceptance_policy(acceptance_path=None):
     return policy
 
 
+def fit_is_well_constrained(fit):
+    return fit['success'] and fit['jacobian_rank'] == fit['parameter_count'] and not fit['active_bound_indices']
+
+
 def check_fit_quality(fit, names, policy, splits=('train', 'validation')):
-    if not fit['success'] or fit['jacobian_rank'] != fit['parameter_count'] or fit['active_bound_indices']:
+    if not fit_is_well_constrained(fit):
         raise ValueError('Fit did not pass convergence/rank/bounds checks')
     limit = policy['max_reprojection_rms_px']
     for split in splits:
@@ -94,14 +99,23 @@ def config_for(direction, *, fit_path, nominal_path, simulation_only, acceptance
                       joint_correction='q_corrected = q_ref + joint_scales * (q_measured - q_ref) + joint_offsets_rad')
     optics = fit.get('optical_corrections', {})
     if optics:
+        radial_size, asymmetric_size = len(RADIAL_TERMS), len(ASYMMETRIC_TERMS)
         for name, coefficients in optics.items():
             values = np.asarray(coefficients, dtype=float)
-            if name not in names or values.shape != (4,) or not np.isfinite(values).all():
+            if name not in names or values.shape not in ((radial_size,), (asymmetric_size,)) or not np.isfinite(values).all():
                 raise ValueError(f'{direction}: invalid rectified projection correction for {name}')
-        config.update(schema_version=2, rectified_projection=dict(
-            K=nominal['rectified_K'], coefficient_order=['dfx', 'dfy', 'k1', 'k2'],
-            coefficients_by_camera=optics,
-            model='u=[X/Z,Y/Z]; r2=dot(u,u); u_corrected=u*[1+dfx,1+dfy]*(1+k1*r2+k2*r2**2)',
+        asymmetric = any(len(values) == asymmetric_size for values in optics.values())
+        terms = ASYMMETRIC_TERMS if asymmetric else RADIAL_TERMS
+        formula = ('u=[X/Z,Y/Z], r2=dot(u,u), radial=1+k1*r2+k2*r2**2, '
+                   'u_corrected=(u*radial + [dx,dy])*[1+dfx,1+dfy]')
+        if asymmetric:
+            formula += ', dx and dy are sums of the named monomials in x=X/Z and y=Y/Z'
+        else:
+            formula += ', dx=dy=0'
+        config.update(schema_version=3 if asymmetric else 2, rectified_projection=dict(
+            K=nominal['rectified_K'], coefficient_order=list(terms),
+            coefficients_by_camera={name: values+[0.]*(len(terms)-len(values)) for name, values in optics.items()},
+            model=formula,
         ))
     return config
 

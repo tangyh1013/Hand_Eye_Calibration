@@ -14,6 +14,7 @@ from eno_web.network import default_ipv4
 from ...workflow import TERMINAL
 
 STATIC = Path(__file__).resolve().parent/'static'
+VIDEO_ENDED = TERMINAL | {'review'}
 
 
 def handler(session, token, closing):
@@ -58,7 +59,7 @@ def handler(session, token, closing):
             elif url.path == '/config.json':
                 state = session.snapshot()
                 if state['state'] != 'complete':
-                    self.reply(409, {'error': '本次标定尚未完成'})
+                    self.reply(409, {'error': '本次标定配置尚未保存'})
                     return
                 name, data = session.configuration()
                 self.reply(200, data, 'application/octet-stream', name)
@@ -68,7 +69,7 @@ def handler(session, token, closing):
                 if camera not in session.names and not (session.spec.simulation_only and camera=='scene'):
                     self.reply(404, {'error': '不属于当前相机组'})
                     return
-                if session.state in TERMINAL:
+                if session.state in VIDEO_ENDED:
                     frame = session.image(camera)
                     if frame is None:
                         self.reply(404, {'error': '本次会话没有该相机的画面'})
@@ -85,7 +86,7 @@ def handler(session, token, closing):
                     try:
                         frame = session.wait_image(camera,last,.5)
                         if frame is None:
-                            if session.state in TERMINAL:
+                            if session.state in VIDEO_ENDED:
                                 self.wfile.write(b'--frame--\r\n')
                                 break
                             continue
@@ -123,12 +124,18 @@ def handler(session, token, closing):
                     session.request_start()
                 elif path == '/api/stop':
                     session.cancel()
+                elif path == '/api/result/save' and getattr(session, 'group', None) != 'head-front':
+                    session.save_result()
+                elif path == '/api/result/discard' and getattr(session, 'group', None) != 'head-front':
+                    session.discard_result()
                 else:
                     self.reply(404, {'error': 'Not found'})
                     return
                 self.reply(200, session.snapshot())
             except (ValueError,KeyError,TypeError) as exc:
                 self.reply(409, {'error': str(exc)})
+            except OSError as exc:
+                self.reply(500, {'error': str(exc)})
 
     return Handler
 

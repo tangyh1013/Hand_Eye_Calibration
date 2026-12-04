@@ -5,7 +5,7 @@
 <header><a class="brand" href="/">ENO <span>CALIBRATION</span></a><span class="mode"><i></i>仿真模式</span></header>
 <main>
 <div class="heading"><div><p class="eyebrow">CAMERA CALIBRATION</p><h1>四相机联合标定</h1><p class="intro"><strong id="group">连接中</strong><span class="dot">·</span>固定标定板，完成同侧四相机外参标定</p></div><div class="target">QP12 <span>800 × 600 mm</span><small>图案 720 × 540 mm · 格宽 60 mm</small></div></div>
-<ol class="steps"><li class="active" data-step="0"><b>1</b>放置标定板</li><li data-step="1"><b>2</b>采集姿态</li><li data-step="2"><b>3</b>计算外参</li><li data-step="3"><b>4</b>导出配置</li></ol>
+<ol class="steps"><li class="active" data-step="0"><b>1</b>放置标定板</li><li data-step="1"><b>2</b>采集姿态</li><li data-step="2"><b>3</b>计算外参</li><li data-step="3"><b>4</b>确认结果</li></ol>
 <div class="workspace">
 <div class="visuals">
 <section id="scene-card" class="video-card" hidden><div class="video-header"><strong>机器人采集过程</strong><span id="scene-phase">准备场景</span></div><img id="scene-video" alt="固定标定板与移动采样的机器人"><div class="video-footer">板固定 · 底盘换站位 · 腰部与头部调整 · 到位采样</div></section>
@@ -19,6 +19,12 @@
 <div id="ready-banner" class="notice">只有四路画面均满足条件，才可以开始。</div>
 <ul id="start-checks" aria-label="启动前检查" hidden></ul>
 <div id="progress-area" hidden><div class="progress-label"><span id="progress-label">采集进度</span><strong id="progress-text">0 / —</strong></div><progress id="progress" max="1" value="0"></progress></div>
+<div id="result-panel" hidden>
+<table class="result-table"><caption>重投影 RMS（px）</caption>
+<thead><tr><th scope="col">相机</th><th scope="col">训练集</th><th scope="col">留出集</th></tr></thead><tbody id="result-rms"></tbody></table>
+<dl class="result-baselines"><div><dt>底盘双目基线</dt><dd id="chassis-baseline">—</dd></div><div><dt>头部双目基线</dt><dd id="head-baseline">—</dd></div></dl>
+</div>
+<div id="result-actions" hidden><button id="save-result" class="primary">保存外参</button><button id="discard-result" class="secondary">不保存</button></div>
 <button id="start" class="primary" disabled>开始标定 <span>→</span></button><button id="stop" class="secondary" hidden>停止本次标定</button><a id="download" class="primary download" href="/config.json" hidden>下载标定配置 ↓</a><p id="feedback" role="status" aria-live="polite"></p></section>
 <section id="manual-card" class="camera-card" hidden><h3>键盘遥控 <span>0.15 m/s · 0.3 rad/s</span></h3>
 <button id="manual-enable" class="secondary">启用键盘遥控</button>

@@ -1,13 +1,15 @@
 """One selected four-camera session, from preview to atomic export."""
 from datetime import datetime
 import json
+import math
 from pathlib import Path
 import threading
 import time
 import traceback
 import uuid
 
-from .export import config_for, write_configs
+from .export import acceptance_policy, config_for, write_configs
+from .geometry import stereo_baselines_mm
 from .storage import write_json
 from .live_preview import LivePreview
 from .retention import finish_session
@@ -18,9 +20,21 @@ LABELS = {
     'chassis_left': '底盘后左', 'chassis_right': '底盘后右',
     'head_rear_left': '头部后左', 'head_rear_right': '头部后右',
 }
-TERMINAL = {'complete', 'cancelled', 'error'}
+TERMINAL = {'complete', 'discarded', 'cancelled', 'error'}
 START_CHECKS = ('standstill', 'exposure')
 START_CHECK_MAX_AGE_S = 1.
+
+
+def fit_metrics(fit, names):
+    def rms(value):
+        return value if isinstance(value, (int, float)) and math.isfinite(value) else None
+
+    return {
+        split: dict(all_px=rms(fit[split]['rms_px']), per_camera_px={
+            name: rms(fit[split]['per_camera'].get(name, {}).get('rms_px')) for name in names
+        })
+        for split in ('train', 'validation')
+    }
 
 
 class Session:
@@ -45,9 +59,11 @@ class Session:
         self.lock = threading.RLock()
         self.start_event = threading.Event()
         self.cancel_event = threading.Event()
+        self.review_event = threading.Event()
         self.state = 'starting'
         self.error = None
         self.result = None
+        self._pending_config = None
         self.process = None
         self.thread = None
         self.names = list(self.spec.names)
@@ -82,9 +98,42 @@ class Session:
     def configuration(self):
         with self.lock:
             if self.state != 'complete':
-                raise ValueError('本次标定尚未完成')
+                raise ValueError('本次标定配置尚未保存')
             name = self.result['filename']
             return name, (self.directory/'config'/name).read_bytes()
+
+    def _resolve_review(self, state):
+        self._pending_config = None
+        try:
+            self._set(state)
+        finally:
+            self.review_event.set()
+
+    def save_result(self):
+        with self.lock:
+            if self.state == 'complete':
+                return
+            if self.state != 'review':
+                raise ValueError('当前没有待确认的标定结果')
+            if self._pending_config is None:
+                raise ValueError(self.result['quality_error'])
+            config = {self.group: self._pending_config}
+            session_config = self.directory/'config'
+            write_configs(config, session_config)
+            try:
+                write_configs(config, self.output)
+            except OSError:
+                (session_config/self.result['filename']).unlink(missing_ok=True)
+                raise
+            self._resolve_review('complete')
+
+    def discard_result(self):
+        with self.lock:
+            if self.state == 'discarded':
+                return
+            if self.state != 'review':
+                raise ValueError('当前没有待确认的标定结果')
+            self._resolve_review('discarded')
 
     def snapshot(self):
         with self.lock:
@@ -147,6 +196,9 @@ class Session:
     def cancel(self):
         with self.lock:
             if self.state in TERMINAL:
+                return
+            if self.state == 'review':
+                self.discard_result()
                 return
             self.state = 'cancelling'
             self._save()
@@ -212,23 +264,36 @@ class Session:
             self.process = self.solver.start(dataset, self.directory/'fit', self.directory/'fit.log')
             if not self._wait():
                 return
-            config = config_for(self.group, fit_path=self.directory/'fit/calibration.json',
-                                nominal_path=dataset/'nominal.json', simulation_only=self.spec.simulation_only)
-            config['source']['session_id'] = self.directory.name
-            if not self.spec.simulation_only:
-                hardware=json.loads((dataset/'hardware.json').read_text())
-                config['acquisition']=dict(camera_ids=hardware['camera_ids'],intrinsics=hardware['intrinsics'],
-                    intrinsics_status=hardware['intrinsics_status'],joint_clock_mapping=hardware['joint_clock_mapping'],
-                    mode='automatic_stations_stationary_capture',odometry_used_in_fit=False)
+            self._stop_process()
+            fit_path = self.directory/'fit/calibration.json'
+            fit = json.loads(fit_path.read_text())
+            quality_error = None
+            try:
+                config = config_for(self.group, fit_path=fit_path, nominal_path=dataset/'nominal.json',
+                                    simulation_only=self.spec.simulation_only)
+            except ValueError as exc:
+                config = None
+                quality_error = str(exc)
+            if config is not None:
+                config['source']['session_id'] = self.directory.name
+                if not self.spec.simulation_only:
+                    hardware = json.loads((dataset/'hardware.json').read_text())
+                    config['acquisition'] = dict(camera_ids=hardware['camera_ids'], intrinsics=hardware['intrinsics'],
+                        intrinsics_status=hardware['intrinsics_status'], joint_clock_mapping=hardware['joint_clock_mapping'],
+                        mode='automatic_stations_stationary_capture', odometry_used_in_fit=False)
+            reprojection = fit_metrics(fit, self.names)
+            baselines = stereo_baselines_mm([fit['camera_transforms'][n] for n in self.names])
             with self.lock:
                 if self.cancel_event.is_set():
                     return
-                write_configs({self.group: config}, self.directory/'config')
-                write_configs({self.group: config}, self.output)
+                self._pending_config = config
                 self.result = dict(filename=self.group+'_calibration.json',
-                                   reprojection_rms_px=config['validation']['held_out_reprojection_rms_px'])
-                self.state = 'complete'
-                self._save()
+                                   reprojection_rms_px=reprojection['validation']['all_px'],
+                                   reprojection=reprojection, stereo_baselines_mm=baselines,
+                                   rms_limit_px=acceptance_policy()['max_reprojection_rms_px'],
+                                   can_save=config is not None, quality_error=quality_error)
+                self._set('review')
+            self.review_event.wait()
         except Exception as exc:
             (self.directory/'error.log').write_text(traceback.format_exc())
             self._set('error', str(exc))

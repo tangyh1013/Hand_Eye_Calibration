@@ -2,6 +2,26 @@
 import cv2
 import numpy as np
 
+RADIAL_TERMS = ('dfx', 'dfy', 'k1', 'k2')
+ASYMMETRIC_TERMS = RADIAL_TERMS + (
+    'dx_x2', 'dx_xy', 'dx_y2', 'dx_x2y', 'dx_xy2', 'dx_y3',
+    'dy_x2', 'dy_xy', 'dy_y2', 'dy_x3', 'dy_x2y', 'dy_xy2',
+)
+
+
+def correct_rectified_rays(uv, coefficients):
+    dfx, dfy, k1, k2 = coefficients[:4]
+    x, y = uv.T
+    x2, y2 = x*x, y*y
+    radius2 = x2 + y2
+    corrected = uv * (1 + k1*radius2 + k2*radius2**2)[:, None]
+    if len(coefficients) == len(ASYMMETRIC_TERMS):
+        # The omitted x³ and y³ components are already represented by k1.
+        quadratic = (x2, x*y, y2)
+        corrected[:, 0] += np.column_stack((*quadratic, x2*y, x*y2, y2*y)) @ coefficients[4:10]
+        corrected[:, 1] += np.column_stack((*quadratic, x2*x, x2*y, x*y2)) @ coefficients[10:16]
+    return corrected * [1 + dfx, 1 + dfy]
+
 
 def mei_project(rays, K, D, xi):
     """Project 3-D optical coordinates into native Mei image pixels."""

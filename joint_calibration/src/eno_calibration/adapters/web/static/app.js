@@ -8,11 +8,14 @@ const stages = {
  preview:[0,'将标定板放入框内','完整板面应位于引导框内，保持清晰、无遮挡。请切换查看四路画面。'],
  capturing:[1,'正在采集姿态','保持标定板固定。正在按所选组的采集计划执行。'],
  fitting:[2,'正在计算外参','采集已完成，正在独立优化本组四个相机的外参与关节零偏。'],
- complete:[3,'标定完成','配置文件已保存，可下载本次结果。另一组相机的配置保持原样。'],
+ review:[3,'确认标定结果','查看各相机的重投影误差和双目基线，确认是否保存外参。'],
+ complete:[3,'标定完成','外参配置已保存，可下载本次结果。'],
+ discarded:[3,'本次外参未保存','采集数据和求解记录已保留。'],
  cancelling:[1,'正在停止','正在结束当前步骤，已采集的数据会保留。'],
  cancelled:[0,'本次标定已停止','没有发布本次配置。重新运行 run.sh，可在终端选择下一次标定。'],
  error:[0,'本次流程未完成','已保留本次记录。请查看错误提示后重新启动。']
 };
+const capturedStages=new Set(['fitting','review','complete','discarded']);
 function showPlacementGuide(s){
  const guide=$('placement-guide');
  const placement=s?.placement_guide;
@@ -41,7 +44,7 @@ function showPlacementGuide(s){
 }
 function showCameraStatus(s){
  showPlacementGuide(s);
- if(['error','cancelled'].includes(s.state)){
+ if(['error','cancelled','discarded'].includes(s.state)){
   $('fresh').textContent=cameraPreview==='ready'?'最后一帧（已停止更新）':'画面已停止';
   if(cameraPreview!=='ready'){
    const placeholder=$('placeholder');
@@ -52,7 +55,7 @@ function showCameraStatus(s){
  else if(cameraPreview==='error'){$('fresh').textContent='所选相机画面连接失败';}
  else{
   const liveVideo=s.state==='capturing'&&Number.isFinite(s.video?.timestamp)&&s.server_time-s.video.timestamp<=2;
-  $('fresh').textContent=s.fresh||liveVideo?'画面已更新':s.state==='fitting'||s.state==='complete'?'最后采集画面':'等待新画面';
+  $('fresh').textContent=s.fresh||liveVideo?'画面已更新':capturedStages.has(s.state)?'最后采集画面':'等待新画面';
  }
 }
 function changeCamera(){
@@ -71,6 +74,9 @@ function changeCamera(){
  placeholder.hidden=false;
  video.addEventListener('load',()=>{
   if(!video.isConnected)return;
+  if(video.naturalWidth&&video.naturalHeight){
+   video.parentElement.style.aspectRatio=video.naturalWidth+' / '+video.naturalHeight;
+  }
   cameraPreview='ready';
   showCameraStatus(currentState);
   placeholder.hidden=true;
@@ -87,6 +93,40 @@ function changeCamera(){
  video.src='/video.mjpg?camera='+encodeURIComponent(option.value);
 }
 $('camera').addEventListener('change',changeCamera);
+function showResult(s){
+ const result=s.result;
+ const metrics=result?.reprojection;
+ const waiting=s.state==='review';
+ $('result-panel').hidden=!metrics;
+ $('result-actions').hidden=!waiting;
+ $('save-result').disabled=busy||!result?.can_save;
+ $('discard-result').disabled=busy;
+ if(!metrics)return;
+ const format=value=>Number.isFinite(value)?value.toFixed(3):'—';
+ const row=(label,train,validation)=>{
+  const tr=document.createElement('tr');
+  const heading=document.createElement('th');
+  heading.scope='row';
+  heading.textContent=label;
+  tr.append(heading);
+  for(const value of [train,validation]){
+   const td=document.createElement('td');
+   td.textContent=format(value);
+   td.classList.toggle('above-limit',Number.isFinite(value)&&value>=result.rms_limit_px);
+   tr.append(td);
+  }
+  return tr;
+ };
+ const {train,validation}=metrics;
+ $('result-rms').replaceChildren(
+  row('四目整体',train.all_px,validation.all_px),
+  ...s.cameras.map(c=>row(c.label,train.per_camera_px[c.id],validation.per_camera_px[c.id]))
+ );
+ for(const label of ['chassis','head']){
+  const value=result.stereo_baselines_mm[label];
+  $(label+'-baseline').textContent=Number.isFinite(value)?format(value)+' mm':'—';
+ }
+}
 function draw(s){
  token=s.token||token;
  currentState=s;serverTime=s.server_time;clockReceipt=performance.now();
@@ -102,7 +142,7 @@ function draw(s){
  if(s.simulation_only){
   if(!$('scene-video').getAttribute('src'))$('scene-video').src='/video.mjpg?camera=scene';
   const v=s.scene_view||{};
-  $('scene-phase').textContent=['complete','fitting','cancelled','error'].includes(s.state)?({complete:'采集完成',fitting:'采集完成，正在计算',cancelled:'已停止',error:'流程已停止'}[s.state]):v.phase?('站位 '+v.station+' · '+v.phase):'准备场景';
+  $('scene-phase').textContent=capturedStages.has(s.state)?(s.state==='fitting'?'采集完成，正在计算':'采集完成'):['cancelled','error'].includes(s.state)?'流程已停止':v.phase?('站位 '+v.station+' · '+v.phase):'准备场景';
  }
  document.querySelector('.mode').textContent=s.simulation_only?'仿真模式':'真机标定';
  document.querySelector('.video-tag').textContent=s.simulation_only?'SIMULATION':'HARDWARE';
@@ -123,18 +163,19 @@ function draw(s){
  $('start').disabled=!s.ready||busy;$('start').hidden=!['starting','preview'].includes(s.state);
  $('stop').hidden=!['capturing','fitting','cancelling'].includes(s.state);$('stop').disabled=s.state==='cancelling'||busy;
  $('download').hidden=s.state!=='complete';
- $('progress-area').hidden=!['capturing','fitting','complete'].includes(s.state);
+ showResult(s);
+ $('progress-area').hidden=!['capturing','fitting'].includes(s.state);
  $('progress').max=s.total;
- $('progress').value=s.state==='capturing'?s.captured:s.state==='fitting'||s.state==='complete'?s.total:0;
- $('progress-text').textContent=(s.state==='fitting'||s.state==='complete'?s.total:s.captured)+' / '+s.total;
+ $('progress').value=capturedStages.has(s.state)?s.total:s.captured;
+ $('progress-text').textContent=$('progress').value+' / '+s.total;
  const placing=['starting','preview'].includes(s.state);
  const readyCamera=c=>placing&&!s.alignment_before_capture?c.in_guide:c.detected;
  if(s.state==='preview'&&s.alignment_before_capture){$('title').textContent='确认四路棋盘可见';$('instruction').textContent='开始后自动对齐计划首站，再进行采样；标定板保持固定。';}
- const good=s.cameras.filter(c=>readyCamera(c)&&(s.fresh||['fitting','complete'].includes(s.state))).length;$('ready-count').textContent=good+' / 4';
+ const good=s.cameras.filter(c=>readyCamera(c)&&(s.fresh||capturedStages.has(s.state))).length;$('ready-count').textContent=good+' / 4';
  $('camera-list').replaceChildren(...s.cameras.map(c=>{
   const row=document.createElement('div');row.className='camera-row'+(readyCamera(c)&&s.fresh?' good':'');
   const name=document.createElement('span');name.className='name';name.append(document.createElement('i'),document.createTextNode(c.label));
-  const check=document.createElement('span');check.className='check';check.textContent=s.fresh?(placing&&!s.alignment_before_capture?(reasons[c.reason]||'等待画面'):(c.detected?'已检测到完整板':reasons[c.reason]||'本帧未检测完整板')):(['fitting','complete'].includes(s.state)?'采集已结束':'等待新画面');row.append(name,check);return row;
+  const check=document.createElement('span');check.className='check';check.textContent=s.fresh?(placing&&!s.alignment_before_capture?(reasons[c.reason]||'等待画面'):(c.detected?'已检测到完整板':reasons[c.reason]||'本帧未检测完整板')):(capturedStages.has(s.state)?'采集已结束':'等待新画面');row.append(name,check);return row;
  }));
  const checks=$('start-checks');
  const showChecks=s.start_checks&&(placing||s.start_check_stage==='before_motion'&&s.state==='capturing');
@@ -153,20 +194,30 @@ function draw(s){
  const readyNotice=s.start_checks?'停稳、手动曝光和棋盘检查通过。':s.alignment_check?.passed?'四路棋盘可见，底盘双目位姿检查通过。':'四路检查通过，可以开始标定。';
  const pendingCheck=s.start_checks&&Object.values(s.start_checks).some(check=>!check.passed);
  banner.textContent=s.calibration_blocker|| (s.state==='preview'?(s.ready?readyNotice:!s.fresh?'等待四路新画面，暂不能开始。':failedAlignment?'起点预检未通过 · '+s.alignment_check.reason:pendingCheck?'正在等待下方启动条件通过。':good===4?'完整棋盘可见，正在连续验证。':(s.alignment_before_capture?'请让完整棋盘在四路画面中连续可见。':'请让完整板面进入四路画面的引导框。')):s.state==='complete'?'已导出 '+s.result.filename:s.state==='error'?s.error:s.state==='fitting'?'正在计算，请稍候。':s.state==='capturing'?'仅采集所选相机组，标定板保持固定。':s.state==='cancelled'?'已停止，没有覆盖已有配置。':'只有四路画面均满足条件，才可以开始。');
+ if(s.state==='review'){
+  const result=s.result;
+  banner.className=result.can_save?'notice ready':'notice error';
+  banner.textContent=result.can_save?'质量验收通过，等待确认保存。':
+   result.quality_error?.includes('quality acceptance')?'重投影质量未通过验收，各路 RMS 须低于 '+result.rms_limit_px+' px。':
+   '标定质量未通过验收。'+(result.quality_error||'');
+ }
+ banner.hidden=s.state==='discarded';
 }
 async function refresh(){
  try{const r=await fetch('/api/state',{cache:'no-store'});if(!r.ok)throw new Error('连接失败');draw(await r.json());}
- catch(e){$('fresh').textContent='连接中断';$('start').disabled=true;$('ready-banner').textContent='与服务连接中断，请检查终端中的运行状态。';document.querySelector('.video-wrap').classList.add('stale');}
+ catch(e){$('fresh').textContent='连接中断';$('start').disabled=true;$('save-result').disabled=true;$('discard-result').disabled=true;$('ready-banner').textContent='与服务连接中断，请检查终端中的运行状态。';document.querySelector('.video-wrap').classList.add('stale');}
  finally{setTimeout(refresh,500);}
 }
 async function command(path){
- if(busy)return;busy=true;$('start').disabled=true;$('feedback').textContent='';
+ if(busy)return;busy=true;$('start').disabled=true;$('save-result').disabled=true;$('discard-result').disabled=true;$('feedback').textContent='';
  try{const r=await fetch(path,{method:'POST',headers:{'X-Calibration-Token':token}});const s=await r.json();if(!r.ok)throw new Error(s.error||'操作失败');draw(s);}
  catch(e){$('feedback').textContent=e.message;}
  finally{busy=false;}
 }
 $('start').addEventListener('click',()=>{releaseKeys();command('/api/start');});
 $('stop').addEventListener('click',()=>{clearKeys();command('/api/stop');});
+$('save-result').addEventListener('click',()=>command('/api/result/save'));
+$('discard-result').addEventListener('click',()=>command('/api/result/discard'));
 const client=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
 const keys=new Set(), pointers=new Map();let sequence=0;
 const mapping={KeyW:'w',KeyS:'s',KeyQ:'q',KeyE:'e',KeyA:'a',KeyD:'d',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};
@@ -186,7 +237,7 @@ function stopKeys(){clearKeys();if(currentState?.state==='preview')manualSend('s
 document.addEventListener('keydown',e=>{
  if(e.code==='Space'){
   const motionActive=['capturing','fitting'].includes(currentState?.state)||currentState?.manual?.enabled;
-  if(e.target===$('camera')&&!motionActive)return;
+  if(!motionActive)return;
   e.preventDefault();if(!e.repeat)stopKeys();return;
  }
  const key=mapping[e.code];if(!key||['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName)||e.target?.isContentEditable)return;

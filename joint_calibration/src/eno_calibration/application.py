@@ -5,7 +5,7 @@ from pathlib import Path
 import signal
 import time
 from .terminal import select_group
-from .workflow import Session
+from .workflow import Session, TERMINAL
 from .jobs import SolverProcess
 from .paths import output_root
 
@@ -46,10 +46,12 @@ def run_batch(session):
                     phase=progress[2],ready=state['ready'],session=str(session.directory)),
                     ensure_ascii=False),flush=True)
                 last_progress=progress
-            if state['state'] in ('complete', 'error', 'cancelled'):
+            if state['state'] in TERMINAL:
                 if state['state'] != 'complete':
                     raise RuntimeError(state['error'] or state['state'])
                 return state
+            if state['state'] == 'review':
+                session.save_result()
             if not started and state['ready']:
                 session.request_start()
                 started = True

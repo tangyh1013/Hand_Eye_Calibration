@@ -14,6 +14,16 @@
 #start-checks .passed span{color:#256148}
 #start-checks .pending span{color:#87513b}
 
+#result-panel{margin:0 0 16px;color:#315345;font-size:12px}
+.result-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.result-table caption{text-align:left;font-weight:600;margin-bottom:8px}
+.result-table th,.result-table td{padding:6px 0 6px 6px;text-align:right;border-bottom:1px solid #e5ebe2}
+.result-table th:first-child{padding-left:0;text-align:left}
+.result-table thead th{color:#667767;font-weight:500}
+.result-table .above-limit{color:#a2462d;font-weight:600}
+.result-baselines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 0}
+.result-baselines div{padding:8px;background:#f4f7f2;border-radius:6px}
+.result-baselines dd{margin:4px 0 0;font-variant-numeric:tabular-nums;font-weight:600}
 .head-front .visuals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .head-front #instruction,.head-front #ready-banner{min-height:0}
 .head-front #output{overflow-wrap:anywhere}

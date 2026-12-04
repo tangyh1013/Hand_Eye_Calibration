@@ -231,9 +231,8 @@ def test_json_object_order_cannot_change_optimizer_camera_order():
         np.testing.assert_array_equal(parents[0,:2],np.tile(np.eye(4),(2,1,1)))
 
 
-@pytest.mark.parametrize('fit_error',[.2,999.])
-def test_complete_workflow_accepts_non_simulator_backend(tmp_path,fit_error):
-    """Alternate capture implementation uses the unchanged Session and exporter."""
+@pytest.mark.parametrize('decision',['save','discard','reject'])
+def test_complete_workflow_reviews_fit_before_export(tmp_path,decision):
     import shutil
     class CompleteBackend(FakeBackend):
         def capture(self,directory,publish):
@@ -241,6 +240,7 @@ def test_complete_workflow_accepts_non_simulator_backend(tmp_path,fit_error):
             shutil.copy2(ROOT/'configs/front/nominal.json',dataset/'nominal.json')
             write_json(dataset/'observations.json',dict(complete=True,frames=[{'id':i} for i in range(self.spec.total)]))
             return FakeJob(0),dataset
+    fit_error = 999. if decision == 'reject' else .2
     class ResultSolver:
         def start(self,dataset,output,log):
             nominal=json.loads((dataset/'nominal.json').read_text())
@@ -253,14 +253,35 @@ def test_complete_workflow_accepts_non_simulator_backend(tmp_path,fit_error):
     s.start_preview();await_state(s,'preview')
     s.preview_store.update('frame',dict(timestamp=time.monotonic(),placement_ready=True,cameras={n:dict(detected=True,in_guide=True) for n in s.names}))
     (out/'front_calibration.json').write_text('previous accepted config')
-    s.request_start();await_state(s,'complete' if fit_error < 1 else 'error');s.close()
-    if fit_error > 1:
+    try:
+        s.request_start()
+        await_state(s,'review')
+        result=s.snapshot()['result']
+        assert result['reprojection']['validation']['all_px']==fit_error
+        assert len(result['reprojection']['validation']['per_camera_px'])==4
+        assert result['stereo_baselines_mm']==pytest.approx(dict(chassis=60.,head=60.))
         assert (out/'front_calibration.json').read_text()=='previous accepted config'
-        assert (s.directory/'fit/calibration.json').exists()
-        assert (s.directory/'error.log').exists()
-        return
-    name,data=s.configuration()
-    assert data==(out/name).read_bytes()
+        assert not (s.directory/'config').exists()
+        with pytest.raises(ValueError,match='保存'):
+            s.configuration()
+        if decision == 'save':
+            assert result['can_save']
+            s.save_result()
+            s.save_result()
+            assert s.state=='complete'
+            name,data=s.configuration()
+            assert data==(out/name).read_bytes()
+        else:
+            if decision == 'reject':
+                assert not result['can_save']
+                with pytest.raises(ValueError,match='quality'):
+                    s.save_result()
+            s.discard_result()
+            assert s.state=='discarded'
+            assert (out/'front_calibration.json').read_text()=='previous accepted config'
+            assert (s.directory/'fit/calibration.json').exists()
+    finally:
+        s.close()
     assert (out/'rear_calibration.json').read_text()=='untouched'
     assert s.snapshot()['total']==3
 

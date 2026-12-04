@@ -6,9 +6,10 @@ from pathlib import Path
 import numpy as np
 from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation
-from .geometry import camera_order, corrected, fk
+from .geometry import camera_order, corrected, fk, stereo_baselines_mm
 from .frame_contract import resolve, station_id, validate_observation_domains
-from .export import acceptance_policy, check_fit_quality
+from .export import acceptance_policy, check_fit_quality, fit_is_well_constrained
+from .rectification import ASYMMETRIC_TERMS, RADIAL_TERMS, correct_rectified_rays
 from .stereo import fit_stereo_rigs
 from .storage import write_json
 from eno_localization.sources.planar_board import pose_candidates
@@ -101,11 +102,9 @@ class Problem:
         station_points=np.einsum('nij,nj->ni',B[:,:3,:3],d['object'])+B[:,:3,3]
         camera=np.einsum('nji,nj->ni',T[:,:3,:3],station_points-T[:,:3,3])
         uv=camera[:,:2]/np.maximum(camera[:,2:3],.01)
-        for index, (dfx, dfy, k1, k2) in optical_corrections:
+        for index, coefficients in optical_corrections:
             mask = d['camera_index'] == index
-            u = uv[mask]
-            radius2 = np.sum(u * u, axis=1, keepdims=True)
-            uv[mask] = u * [1 + dfx, 1 + dfy] * (1 + k1 * radius2 + k2 * radius2 ** 2)
+            uv[mask] = correct_rectified_rays(uv[mask], coefficients)
         uv=uv*np.array([self.K[0,0],self.K[1,1]])+self.K[:2,2]
         uv+=np.maximum(.02-camera[:,2:3],0)*10000
         return uv,camera[:,2]
@@ -150,8 +149,7 @@ def _fit_result(problem, label, p, fit, active, **correction):
         frame_contract=problem.frame_contract, source_domain=problem.source_domain,
         board_transform_scope='station_local_chassis_from_board', station_ids=problem.station_ids,
         joint_offsets_rad=offsets.tolist(), board_transforms=dict(zip(map(str, problem.station_ids), boards.tolist())),
-        stereo_baselines_mm={label: float(np.linalg.norm(mounts[i+1,:3,3]-mounts[i,:3,3])*1000)
-                            for i, label in ((0, 'chassis'), (2, 'head'))},
+        stereo_baselines_mm=stereo_baselines_mm(mounts),
         **{s: problem.metrics(p[:problem.count], s, **correction) for s in ('train', 'validation')},
     )
     if correction:
@@ -160,9 +158,38 @@ def _fit_result(problem, label, p, fit, active, **correction):
     return result
 
 
+def _fit_waist_model(problem, label, start, bound, scale, optics):
+    n = problem.count
+    stops = np.cumsum([width for _, width in optics])[:-1]
+
+    def projection(p):
+        blocks = np.split(p[n+4:], stops)
+        return dict(gains=1 + p[n:n+4],
+                    optical_corrections=tuple((index, block) for (index, _), block in zip(optics, blocks)))
+
+    def residual(p):
+        uv, _ = problem.prediction(p[:n], **projection(p))
+        return (uv - problem.data['train']['pixels']).ravel()
+
+    radial_size = len(RADIAL_TERMS)
+    extra_size = len(ASYMMETRIC_TERMS) - radial_size
+    optical_bound = np.r_[[.12, .12, .30, .30], [.10]*extra_size]
+    optical_step = np.r_[[.03, .03, .10, .10], [.03]*extra_size]
+    limit = np.concatenate((bound, [.10]*4, *(optical_bound[:width] for _, width in optics)))
+    step = np.concatenate((scale, [.05]*4, *(optical_step[:width] for _, width in optics)))
+    active = np.r_[problem.free_columns, np.arange(n, len(start))]
+    try:
+        p, fit = _optimize(residual, start, active, limit, step)
+        result = _fit_result(problem, label, p, fit, active, **projection(p))
+    except (ValueError, FloatingPointError, np.linalg.LinAlgError) as exc:
+        return dict(success=False, error=str(exc))
+    print(label, 'joint scales', result['joint_scales'],
+          'validation RMS', result['validation']['rms_px'], flush=True)
+    return result
+
+
 def fit_waist_candidates(problem, base_parameters, bound, scale):
     """Fit per-session waist and rectified projection corrections on training views."""
-    n = problem.count
     model_specs = (
         ('waist_only', ()),
         ('waist_and_head_optics', (2, 3)),
@@ -171,34 +198,32 @@ def fit_waist_candidates(problem, base_parameters, bound, scale):
     )
     seed = np.r_[base_parameters, np.zeros(4)]
     models = {}
+    radial_size = len(RADIAL_TERMS)
     for label, indices in model_specs:
-        def projection(p):
-            return dict(gains=1 + p[n:n+4],
-                        optical_corrections=tuple(zip(indices, p[n+4:].reshape(-1, 4))))
-
-        def residual(p):
-            uv, _ = problem.prediction(p[:n], **projection(p))
-            return (uv - problem.data['train']['pixels']).ravel()
-
-        limit = np.r_[bound, [.10]*4, np.tile([.12,.12,.30,.30], len(indices))]
-        step = np.r_[scale, [.05]*4, np.tile([.03,.03,.10,.10], len(indices))]
-        start = np.r_[seed, np.zeros(4*len(indices))]
-        active = np.r_[problem.free_columns, np.arange(n, len(start))]
-        try:
-            p, fit = _optimize(residual, start, active, limit, step)
-            result = _fit_result(problem, label, p, fit, active, **projection(p))
-        except (ValueError, FloatingPointError, np.linalg.LinAlgError) as exc:
-            models[label] = dict(success=False, error=str(exc))
-            continue
+        start = np.r_[seed, np.zeros(radial_size*len(indices))]
+        result = _fit_waist_model(problem, label, start, bound, scale,
+                                  tuple((i, radial_size) for i in indices))
         models[label] = result
-        if not indices and fit.success:
-            seed = p
-        print(label, 'joint scales', result['joint_scales'],
-              'validation RMS', result['validation']['rms_px'], flush=True)
+        if not indices and result['success']:
+            seed = np.array(result['parameters'])
     return dict(candidate=True, frame_contract=problem.frame_contract,
                 joint_names=[joint['name'] for joint in problem.nominal['chain']],
                 joint_angle_model='q_ref + scale*(q_measured-q_ref) + offset',
-                optical_parameter_order=['dfx','dfy','k1','k2'], models=models)
+                optical_parameter_order=list(RADIAL_TERMS), models=models)
+
+
+def _first_training_pass(models, names, policy, rejections):
+    for label, result in models:
+        if 'error' in result:
+            rejections[label] = result['error']
+            continue
+        try:
+            check_fit_quality(result, names, policy, splits=('train',))
+        except ValueError as exc:
+            rejections[label] = str(exc)
+            continue
+        return result
+    return None
 
 
 def solve(dataset, output):
@@ -224,25 +249,32 @@ def solve(dataset, output):
     print('rigid model train RMS', base['train']['rms_px'], 'validation RMS', base['validation']['rms_px'], flush=True)
 
     candidates = fit_waist_candidates(problem, p, bound, scale)
-    write_json(output/'waist_scale_candidates.json', candidates)
     policy = acceptance_policy()
-    best = base
+    models = candidates['models']
     training_rejections = {}
-    for label, result in [(base['model'], base), *candidates['models'].items()]:
-        if 'error' in result:
-            training_rejections[label] = result['error']
-            continue
-        try:
-            check_fit_quality(result, problem.cameras, policy, splits=('train',))
-        except ValueError as exc:
-            training_rejections[label] = str(exc)
-            continue
-        best = result
-        break
+    best = _first_training_pass([(base['model'], base), *models.items()], problem.cameras, policy, training_rejections)
+    if best is None:
+        seed = models['waist_and_four_camera_optics']
+        widths = [len(ASYMMETRIC_TERMS)]*2 + [len(RADIAL_TERMS)]*2
+        joint_seed = seed.get('parameters', np.r_[p, np.zeros(4)])[:problem.count+4]
+        optical_seed = seed.get('optical_corrections', {})
+        blocks = [np.pad(optical_seed.get(name, []), (0, width-len(optical_seed.get(name, []))))
+                  for name, width in zip(problem.cameras, widths)]
+        start = np.concatenate((joint_seed, *blocks))
+        label = 'waist_and_asymmetric_chassis_optics'
+        result = _fit_waist_model(problem, label, start, bound, scale, tuple(enumerate(widths)))
+        models[label] = result
+        candidates['asymmetric_optical_parameter_order'] = list(ASYMMETRIC_TERMS)
+        best = _first_training_pass([(label, result)], problem.cameras, policy, training_rejections)
+    write_json(output/'waist_scale_candidates.json', candidates)
+    if best is None:
+        completed = [result for result in (base, *models.values()) if fit_is_well_constrained(result)]
+        best = min(completed, key=lambda result: max(m['rms_px'] for m in result['train']['per_camera'].values()),
+                   default=base)
     best['stereo_constraints'] = [label for label, result in stereo.items() if result['constrain_joint_fit']]
     write_json(output/'calibration.json', best)
     write_json(output/'fit_summary.json', dict(
-        selection='First model in order of complexity to meet training quality; held-out views only scored',
+        selection='First model to meet training quality, or lowest worst-camera training RMS for review; held-out views only scored',
         selected_model=best['model'], training_rejections=training_rejections,
         stereo_rigs=stereo, rigid_kinematics={key: base[key] for key in ('train', 'validation', 'stereo_baselines_mm')},
         baseline=nominal_metrics, initialization=problem.initialization,

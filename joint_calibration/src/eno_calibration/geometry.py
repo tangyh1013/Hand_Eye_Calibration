@@ -36,6 +36,11 @@ def pose_error(a,b):
             'rotation_deg':float(np.rad2deg(Rotation.from_matrix(a[:3,:3]@b[:3,:3].T).magnitude()))}
 
 
+def stereo_baselines_mm(mounts):
+    centers = np.asarray(mounts)[:, :3, 3]
+    return {name: float(np.linalg.norm(centers[i + 1] - centers[i]) * 1000)
+            for i, name in ((0, 'chassis'), (2, 'head'))}
+
 def parent_poses(q, nominal):
     q=np.atleast_2d(q)
     names = camera_order(nominal)
